@@ -12,45 +12,6 @@ in
 {
   options.lab.services.tunnel = {
     enable = lib.mkEnableOption "Cloudflare Tunnel for public ingress";
-
-    # Hosts are defined here for Terraform to read, but ingress is managed
-    # remotely via cloudflare_zero_trust_tunnel_cloudflared_config.
-    hosts = lib.mkOption {
-      type = lib.types.attrsOf (
-        lib.types.submodule (
-          { name, ... }:
-          {
-            options = {
-              name = lib.mkOption {
-                type = lib.types.str;
-                default = name;
-                description = "Subdomain name (inferred from attribute key)";
-              };
-              service = lib.mkOption {
-                type = lib.types.str;
-                description = "Backend service URL (e.g., http://rpi4-002:8123)";
-              };
-              path = lib.mkOption {
-                type = lib.types.nullOr lib.types.str;
-                default = null;
-                description = "Optional path regex to match (e.g., /api/webhook/.*)";
-              };
-              tls.verify = lib.mkOption {
-                type = lib.types.bool;
-                default = true;
-                description = "Verify TLS certificates for HTTPS backends";
-              };
-              acl.tag = lib.mkOption {
-                type = lib.types.str;
-                description = "Tailscale ACL tag for the backend service";
-              };
-            };
-          }
-        )
-      );
-      default = { };
-      description = "Public endpoints to expose via Cloudflare Tunnel";
-    };
   };
 
   config = lib.mkIf cfg.enable {

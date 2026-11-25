@@ -154,6 +154,30 @@
         "type": "github"
       }
     },
+    "rhizome": {
+      "inputs": {
+        "nixpkgs": [
+          "nixpkgs"
+        ],
+        "systems": [
+          "systems"
+        ]
+      },
+      "locked": {
+        "lastModified": 1795568278,
+        "narHash": "sha256-TrsX2RXd/ftclTxJYHBBnNY+LRb+2VtQbox6o+9yi4g=",
+        "ref": "wip/channels",
+        "rev": "ddfc94c4a7ecb5c2472277eaedec372fa55fe97b",
+        "revCount": 3,
+        "type": "git",
+        "url": "file:///home/overlord/projects/psychollama/rhizome.nix"
+      },
+      "original": {
+        "ref": "wip/channels",
+        "type": "git",
+        "url": "file:///home/overlord/projects/psychollama/rhizome.nix"
+      }
+    },
     "root": {
       "inputs": {
         "agenix": "agenix",
@@ -163,6 +187,7 @@
         "import-tree": "import-tree",
         "nixpkgs": "nixpkgs",
         "nixpkgs-unstable": "nixpkgs-unstable",
+        "rhizome": "rhizome",
         "systems": "systems_2"
       }
     },

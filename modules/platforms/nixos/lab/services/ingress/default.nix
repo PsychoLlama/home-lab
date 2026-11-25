@@ -8,15 +8,12 @@
 let
   cfg = config.lab.services.ingress;
 
-  inherit (config.lab) domain tailnet;
+  inherit (config.lab) domain;
 
-  # Only names inside the lab's zone can be published by the router's
-  # CoreDNS. Anything else needs DNS managed wherever that domain lives.
+  # Only names inside the lab's zone can be served. Anything else needs DNS
+  # managed wherever that domain lives.
   inZone = host: host.name == domain || lib.hasSuffix ".${domain}" host.name;
   partitionedHosts = lib.partition inZone (lib.attrValues cfg.hosts);
-
-  # Zone-relative record name for an FQDN ("@" for the zone apex).
-  toRecordName = fqdn: if fqdn == domain then "@" else lib.removeSuffix ".${domain}" fqdn;
 
   # Build Caddy with Cloudflare DNS plugin
   caddyWithCloudflare = pkgs.caddy.withPlugins {
@@ -87,12 +84,6 @@ in
         default = 2019;
         description = "Port for Caddy Prometheus metrics";
       };
-      acl.tag = lib.mkOption {
-        type = lib.types.str;
-        readOnly = true;
-        default = "ingress";
-        description = "Tailscale ACL tag for monitoring access";
-      };
     };
 
     hosts = lib.mkOption {
@@ -126,36 +117,10 @@ in
                 default = false;
                 description = "Enable streaming mode for WebSocket/SSE backends (disables timeouts)";
               };
-              acl.tag = lib.mkOption {
-                type = lib.types.str;
-                description = "Tailscale ACL tag for the backend service (used by Terraform for firewall grants)";
-              };
             };
           }
         )
       );
-    };
-
-    dns.records = lib.mkOption {
-      type = lib.types.listOf (lib.types.attrsOf lib.types.str);
-      readOnly = true;
-
-      defaultText = lib.literalMD "One CNAME per in-zone entry in `hosts`, pointing at this node's MagicDNS name.";
-
-      default = map (host: {
-        type = "CNAME";
-        name = toRecordName host.name;
-        value = "${config.networking.hostName}.${tailnet}.";
-      }) partitionedHosts.right;
-
-      description = ''
-        DNS records publishing the names Caddy serves, shaped for
-        `lab.services.dns.zones.<zone>.records`. The router collects these
-        from every ingress node via `nodes`.
-
-        Every entry in `hosts` is published; an assertion rejects names
-        outside `lab.domain`.
-      '';
     };
   };
 

@@ -3,9 +3,7 @@
 {
   imports = [
     ./filesystems
-    ./host.nix
     ./networks.nix
-    ./stacks
     ./services
     ./ssh.nix
   ];

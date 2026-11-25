@@ -4,46 +4,60 @@ NixOS configurations for my home lab infrastructure.
 
 ## Architecture
 
-`flake.nix` declares inputs only. Outputs come from [`flake-parts`](https://flake.parts) modules under `modules/`:
+`flake.nix` declares inputs only. Outputs come from [`flake-parts`](https://flake.parts) modules under `modules/flake/`.
 
-- **`modules/flake/`**: Flake outputs, one file per concern. Flake-level options live in the `lab.*` namespace, mirroring the NixOS side.
-- **`modules/hosts/`**: One file per machine, declaring `lab.hosts.<name>`. `modules/flake/colmena.nix` turns those into colmena nodes and applies the shared baseline.
-- **`modules/platforms/<platform>/`**: NixOS and home-manager modules, imported by path rather than by `flake-parts`.
+The lab itself is described in `units/` with [rhizome](https://github.com/PsychoLlama/rhizome.nix): one tree (`units/fleet.nix`) holding every machine. `modules/flake/units.nix` evaluates it once and reads everything from the result: the colmena hive, the Terraform config, who decrypts which secret, and a graph.
 
-Modules live under `modules/platforms/<platform>/lab/` (nixos, home-manager). Three layers:
+- **`units/platform/`**: The vocabulary. Levels (`fleet` contains `host`), the channels units talk over, and the `fleet` and `host` scopes.
+- **`units/hosts/`**: One file per machine. A host is a short list: hardware, then what runs on it.
+- **`units/hardware/`**: Device profiles (`raspberry-pi-4`, `cm3588`).
+- **`units/services/`**, **`units/stacks/`**: What a machine can run. A stack is a role specific to this lab (`router`, `file-server`); a service is smaller.
+- **`units/system/baseline.nix`**: What every machine gets. The host scope includes it.
+- **`modules/platforms/<platform>/lab/`**: Plain NixOS and home-manager option modules (`presets/` configure one program, `services/` wrap one behind `lab.services.*`). Units turn these on. They know nothing about other machines.
 
-- **Presets** (`presets/`): Opinionated config for exactly one program. Self-contained and reusable.
-- **Services** (`services/`): Higher-level DSL abstracting a program. Reusable, but may reference other services and shared config (`lab.networks`, `lab.host`, etc).
-- **Stacks** (`stacks/`): Combine presets and services into a role (e.g., `router`, `file-server`). Specific to this lab.
+`units/default.nix` loads the directory as an attrset mirroring it: `units/services/ntfy.nix` is `units.services.ntfy`. A directory's `default.nix` is `units.<dir>.unit`. Files starting with `_` and `*.test.nix` are skipped.
 
-Hosts in `modules/hosts/` are minimal—they adopt stacks and add hardware-specific overrides. Hardware profiles live in `modules/flake/device-profiles/`.
+### Talking between machines
 
-## ACL Tags
+A unit never looks at another machine's config. It writes to a channel, and whoever cares reads it. Channels bounded by `fleet` cross machines; channels bounded by `host` stay on one.
 
-Services and stacks expose read-only `acl.tag` options for Tailscale ACL management. This centralizes tag definitions and enables type-safe cross-references.
+| Channel | Written by | Read by |
+| --- | --- | --- |
+| `lab.zone`, `lab.networks` | the fleet scope | anything |
+| `host.name`, `host.address`, `host.keys` | the host scope | units on that host |
+| `nixos.module` | every unit | the host scope, which hands colmena a machine |
+| `vpn.tag` | a unit, for its own host | `services.vpn`, which reports `vpn.node` to Terraform |
+| `prometheus.target` | anything with metrics | `stacks.observability`, and Terraform for ACL grants |
+| `ingress.private`, `ingress.public` | a service wanting a name | `stacks.ingress.private`, Terraform |
+| `dns.record` | `stacks.ingress.private` | the router's DNS |
+| `dns.nameserver`, `dns.authority` | the router's DNS | the router's DHCP, Terraform |
+| `secrets.recipients` | `secrets.use { file }` | `secrets.nix` |
 
-**Defining tags** (in services/stacks):
+So adding a service is one file: enable the module, then say where it listens (`ingress.private`), what to scrape (`prometheus.target`) and which tag it carries (`vpn.tag`). The proxy, DNS, Prometheus and the tailnet ACL follow.
 
 ```nix
-acl.tag = lib.mkOption {
-  type = lib.types.str;
-  readOnly = true;
-  default = "ntfy";  # or "router", "ingress", etc.
-  description = "Tailscale ACL tag for this service";
-};
-```
+rhizome.component "ntfy" {
+  uses = { inherit (lab) zone; inherit (host) name; };
 
-**Referencing tags** (via `nodes`):
-
-```nix
-# In a module that needs another host's tag
-{ nodes, ... }:
-{
-  acl.tag = nodes.rpi4-002.config.lab.services.ntfy.acl.tag;
+  config = { zone, name }: [
+    (vpn.tag "ntfy")
+    (ingress.private { name = "ntfy.${zone.domain}"; backend = "${name}:2586"; tag = "ntfy"; })
+    (prometheus.target { job = "ntfy"; host = name; port = 9095; tag = "ntfy"; })
+    (nixos.module { lab.services.ntfy.enable = true; })
+  ];
 }
 ```
 
-**Prometheus ACL tags**: Services exposing metrics also define `prometheus.acl.tag` (usually derived from their parent's `acl.tag`). These are collected by `pkgs/terraform-config` to generate monitoring grants automatically—no need to hard-code them in `tailscale.tf`.
+Rules worth knowing:
+
+- Rhizome checks the whole tree before anything is built: a channel nobody reads, a value nobody provides, and cycles between channels are errors.
+- A component that both reads a fleet channel and writes one makes every channel it writes depend on every channel it reads. If that forms a cycle, split it: see `router.offers` beside `router` in `units/stacks/router.nix`.
+- If the list of emissions depends on what was read (one `dns.record` per route), declare `emits`.
+- `just graph` draws who writes what to whom, as `lab.svg`.
+
+### Secrets
+
+A unit that reads an `.age` file says so with `secrets.use { file = "path/from/repo/root.age"; }`, beside the config that reads it. `secrets.nix` encrypts each file to the admin key and to the machines that asked.
 
 ## Testing
 
@@ -96,7 +110,7 @@ OpenTofu (`tofu`) manages external infrastructure in `terraform/`:
 - **Cloudflare**: DNS for `selfhosted.city`
 - **Tailscale**: ACL policies
 
-HCL files in `terraform/*.tf` consume JSON data exported from colmena nodes via `pkgs/terraform-config`. VirtualHosts become DNS records, service tags become ACL grants.
+HCL files in `terraform/*.tf` consume JSON assembled from channels by `units/platform/terraform.nix`. Ingress routes become DNS records, tags and scrape targets become ACL grants. It needs no machine to be evaluated, so it is cheap: `nix eval --json .#terraform`.
 
 ```sh
 just terraform build-inputs  # Generate terraform/config.json from Nix

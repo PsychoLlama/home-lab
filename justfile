@@ -20,6 +20,10 @@ test expr:
 test-unit file="":
   nix-unit --quiet --flake '.#libTests{{ if file == "" { "" } else { "." + '"' + file + '"' } }}'
 
+# Draw how the lab's units are connected, as `lab.svg`.
+graph:
+  nix eval --raw '.#graphs.lab' | nix shell nixpkgs#graphviz -c dot -Tsvg > lab.svg
+
 # Update all flake inputs.
 update:
   nix flake update

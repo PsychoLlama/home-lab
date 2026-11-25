@@ -3,6 +3,7 @@
 {
   imports = [
     ./cidr.nix
+    ./dns.nix
   ];
 
   options.flake.lib = lib.mkOption {

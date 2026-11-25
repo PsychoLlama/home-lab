@@ -1,5 +1,6 @@
 {
   config,
+  flake,
   lib,
   pkgs,
   ...
@@ -71,12 +72,6 @@ in
         type = types.int;
         default = 9153;
         description = "Port to expose Prometheus metrics";
-      };
-      acl.tag = mkOption {
-        type = types.str;
-        readOnly = true;
-        default = "router";
-        description = "Tailscale ACL tag for monitoring access";
       };
     };
 
@@ -232,20 +227,10 @@ in
 
       defaultText = lib.literalMD "Every discovery zone, plus one entry per record in `zones`.";
 
-      default = lib.unique (
-        cfg.discovery.zones
-        ++ lib.concatLists (
-          lib.mapAttrsToList (
-            zoneName: zone:
-            map (
-              record:
-              # A wildcard claims the whole zone, and "@" *is* the zone.
-              # Both collapse to the zone name, which still suffix-matches.
-              if record.name == "*" || record.name == "@" then zoneName else "${record.name}.${zoneName}"
-            ) zone.records
-          ) cfg.zones
-        )
-      );
+      default = flake.lib.dns.authoritative {
+        discovery = cfg.discovery.zones;
+        zones = lib.mapAttrs (_: zone: zone.records) cfg.zones;
+      };
 
       description = ''
         Names this server answers authoritatively, as DNS suffixes.

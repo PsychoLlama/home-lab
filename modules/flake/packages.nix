@@ -4,9 +4,9 @@
   perSystem =
     { pkgs, ... }:
     {
-      # Export node data as JSON for Terraform consumption
-      packages.terraform-config = pkgs.callPackage ../../pkgs/terraform-config {
-        inherit (config.flake.colmenaHive) nodes;
-      };
+      # What the lab's machines say about themselves, as JSON for Terraform.
+      packages.terraform-config =
+        (pkgs.formats.json { }).generate "terraform-config.json"
+          config.flake.terraform;
     };
 }

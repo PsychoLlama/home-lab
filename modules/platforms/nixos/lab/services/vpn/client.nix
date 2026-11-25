@@ -9,26 +9,10 @@ in
     enable = lib.mkEnableOption "the Tailscale VPN client";
 
     exitNode = lib.mkEnableOption "advertising this device as an exit node";
-
-    tags = lib.mkOption {
-      type = lib.types.listOf lib.types.str;
-      default = [ ];
-      description = "Additional Tailscale ACL tags to advertise.";
-    };
-
-    acl.tag = lib.mkOption {
-      type = lib.types.str;
-      readOnly = true;
-      default = "exit-node";
-      description = "Tailscale ACL tag for exit nodes";
-    };
   };
 
   config = lib.mkIf cfg.enable {
     age.secrets.tailscale-oauth.file = ./tailscale-oauth.age;
-
-    # Add exit-node tag when enabled
-    lab.services.vpn.client.tags = lib.mkIf cfg.exitNode [ cfg.acl.tag ];
 
     services.tailscale = {
       enable = true;

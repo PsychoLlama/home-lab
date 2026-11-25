@@ -44,9 +44,9 @@ Split-horizon DNS over my `selfhosted.city` domain. Internal services are only a
 ## Project Structure
 
 - `modules/platforms/home-manager`: QOL configs for remote administration.
-- `modules/platforms/nixos/lab`: Library modules for building a home lab, layered as services and stacks.
+- `units`: The lab, described with [rhizome](https://github.com/PsychoLlama/rhizome.nix). Hosts, hardware, and what runs where.
+- `modules/platforms/nixos/lab`: Library modules for building a home lab.
 - `modules/platforms/nixos/tests`: Virtual machine tests for services in `nixos/lab`.
-- `modules/hosts`: Per-host configurations. They are thin wrappers around stacks.
 
 ## Inspiration
 

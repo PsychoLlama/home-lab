@@ -1,11 +1,6 @@
 {
   imports = [
     ./checks.nix
-    ./colmena.nix
-    ./defaults.nix
-    ./device-profiles
-    ./hosts.nix
-    ./lab.nix
     ./lib
     ./platforms.nix
     ./nixpkgs.nix
@@ -13,5 +8,6 @@
     ./packages.nix
     ./shell.nix
     ./unit-tests.nix
+    ./units.nix
   ];
 }
