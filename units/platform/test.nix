@@ -5,6 +5,7 @@
   lib,
   rhizome,
   units,
+  inputs,
   ...
 }:
 
@@ -71,4 +72,35 @@ rhizome.unit "test" (test: {
     lib.listToAttrs (
       map (node: lib.nameValuePair node.name node.module) ((rhizome.eval { } tree).collect test.node)
     );
+
+  /**
+    A VM test: its machines as a tree, and a script to drive them. A unit
+    exports one as `vm-test`, and it becomes a flake check named for the
+    unit.
+
+    # Type
+
+    ```
+    vm :: { name :: String, tree :: Node | [Node], script :: String } -> Module
+    ```
+  */
+  vm =
+    {
+      name,
+      tree,
+      script,
+    }:
+    {
+      inherit name;
+      nodes = test.nodes tree;
+      testScript = script;
+
+      # What every machine in the lab has, that modules may rely on.
+      defaults.imports = [
+        inputs.colmena.nixosModules.deploymentOptions
+        inputs.colmena.nixosModules.assertionModule
+        inputs.agenix.nixosModules.default
+        inputs.self.nixosModules.nixos-platform
+      ];
+    };
 })

@@ -1,4 +1,4 @@
-{ defineLabTest, units, ... }:
+{ units, ... }:
 
 let
   inherit (units.platform) nixos test;
@@ -14,10 +14,10 @@ let
   };
 in
 
-defineLabTest {
+test.vm {
   name = "gateway";
 
-  nodes = test.nodes (
+  tree =
     test.datacenter
       {
         networks = {
@@ -90,10 +90,9 @@ defineLabTest {
             };
           })
         ])
-      ]
-  );
+      ];
 
-  testScript =
+  script =
     # python
     ''
       import json

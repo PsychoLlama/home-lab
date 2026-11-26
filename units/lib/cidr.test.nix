@@ -16,7 +16,7 @@ in
       subnet = {
         cidr = "10.0.1.0/24";
         mask = "255.255.255.0";
-        prefixLength = 24;
+        prefix-length = 24;
       };
 
       addresses = {
@@ -38,7 +38,7 @@ in
       subnet = {
         cidr = "10.0.0.0/24";
         mask = "255.255.255.0";
-        prefixLength = 24;
+        prefix-length = 24;
       };
 
       addresses = {
@@ -57,7 +57,7 @@ in
       subnet = {
         cidr = "172.16.0.0/12";
         mask = "255.240.0.0";
-        prefixLength = 12;
+        prefix-length = 12;
       };
 
       addresses = {
@@ -76,7 +76,7 @@ in
       subnet = {
         cidr = "10.0.0.1/32";
         mask = "255.255.255.255";
-        prefixLength = 32;
+        prefix-length = 32;
       };
 
       addresses = {
@@ -98,7 +98,7 @@ in
       subnet = {
         cidr = "10.0.0.0/31";
         mask = "255.255.255.254";
-        prefixLength = 31;
+        prefix-length = 31;
       };
 
       addresses = {
@@ -117,7 +117,7 @@ in
       subnet = {
         cidr = "0.0.0.0/0";
         mask = "0.0.0.0";
-        prefixLength = 0;
+        prefix-length = 0;
       };
 
       addresses = {

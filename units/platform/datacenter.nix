@@ -9,6 +9,7 @@
 
 let
   t = rhizome.types;
+  inherit (units.lib.cidr) v4;
 
   pool = {
     start = t.str;
@@ -36,32 +37,24 @@ rhizome.unit "datacenter" (datacenter: {
     };
   };
 
-  # Every network, by name, with everything derived from its CIDR.
+  # Every network, by name, with what `cidr.v4.parse` derives from its CIDR.
   networks = rhizome.channel {
     level = datacenter.level;
     merge = rhizome.merge.one;
     optional = true;
 
-    type = t.attrs-of {
-      name = t.str;
+    type = t.attrs-of (
+      v4.type
+      // {
+        name = t.str;
 
-      # As given: the gateway's address, and the size of the subnet.
-      cidr = t.str;
+        # The address its CIDR was written with.
+        gateway = t.str;
 
-      subnet = {
-        # Without host bits: `10.0.1.0/24`.
-        cidr = t.str;
-        mask = t.str;
-        prefix-length = t.int;
-      };
-
-      gateway = t.str;
-      network = t.str;
-      broadcast = t.str;
-
-      # Address ranges DHCP may hand out.
-      pools = t.list pool;
-    };
+        # Address ranges DHCP may hand out.
+        pools = t.list pool;
+      }
+    );
   };
 
   lib = {
@@ -81,18 +74,12 @@ rhizome.unit "datacenter" (datacenter: {
         pools ? [ ],
       }:
       let
-        parsed = units.lib.cidr.v4.parse cidr;
+        parsed = v4.parse cidr;
       in
-      {
-        inherit name cidr pools;
-
-        subnet = {
-          inherit (parsed.subnet) cidr mask;
-          prefix-length = parsed.subnet.prefixLength;
-        };
-
+      parsed
+      // {
+        inherit name pools;
         gateway = parsed.addresses.host;
-        inherit (parsed.addresses) network broadcast;
       };
   };
 

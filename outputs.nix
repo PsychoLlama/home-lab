@@ -25,6 +25,21 @@ let
   packages = lib.genAttrs (import inputs.systems) loadPkgs;
   eachSystem = lib.flip lib.mapAttrs packages;
 
+  # Every `vm-test` a unit exports, named for the unit. Definitions are
+  # passed over: only plain attrsets are searched.
+  vm-tests =
+    let
+      search =
+        path: value:
+        if !lib.isAttrs value || value ? kind || value ? __functor || lib.isDerivation value then
+          [ ]
+        else if value ? vm-test then
+          [ (lib.nameValuePair (lib.last path) value.vm-test) ]
+        else
+          lib.concatLists (lib.mapAttrsToList (name: search (path ++ [ name ])) value);
+    in
+    lib.listToAttrs (search [ ] units);
+
   # Tests live beside the file they cover: `foo.nix` is tested by
   # `foo.test.nix`.
   testFiles = lib.filter (file: lib.hasSuffix ".test.nix" (toString file)) (
@@ -93,16 +108,14 @@ in
     }
   );
 
-  # Virtual machine tests. A unit's test sits beside it, as `_vm-test.nix`.
+  # Virtual machine tests. A unit exports one as `vm-test`.
   checks = eachSystem (
     _: pkgs:
-    let
-      test = import ./modules/platforms/nixos/tests { inherit pkgs inputs units; };
-    in
-    {
-      dhcp = test ./units/services/dhcp/_vm-test.nix;
-      dns = test ./modules/platforms/nixos/tests/dns.nix;
-      gateway = test ./units/services/gateway/_vm-test.nix;
+    lib.mapAttrs (_: pkgs.testers.runNixOSTest) vm-tests
+    // {
+      dns = import ./modules/platforms/nixos/tests {
+        inherit pkgs inputs units;
+      } ./modules/platforms/nixos/tests/dns.nix;
     }
   );
 

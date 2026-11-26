@@ -1,5 +1,4 @@
 {
-  defineLabTest,
   lib,
   units,
   ...
@@ -13,10 +12,10 @@ let
   reserved = "10.0.5.68";
 in
 
-defineLabTest {
+test.vm {
   name = "dhcp-assignment";
 
-  nodes = test.nodes (
+  tree =
     test.datacenter
       {
         networks.test = {
@@ -96,10 +95,9 @@ defineLabTest {
             };
           })
         ])
-      ]
-  );
+      ];
 
-  testScript =
+  script =
     # python
     ''
       import json

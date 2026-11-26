@@ -238,7 +238,7 @@ rhizome.unit "dhcp" (dhcp: {
                         }
                         {
                           name = "broadcast-address";
-                          data = network.broadcast;
+                          data = network.addresses.broadcast;
                         }
                       ];
                   }) (lib.attrValues served);

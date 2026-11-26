@@ -1,4 +1,4 @@
-{ lib, ... }:
+{ lib, rhizome, ... }:
 
 let
   /**
@@ -138,7 +138,7 @@ let
     # Type
 
     ```
-    parseCidr :: String -> { address :: Int, prefixLength :: Int }
+    parseCidr :: String -> { address :: Int, prefix-length :: Int }
     ```
   */
   parseCidr =
@@ -153,7 +153,7 @@ let
 
       parsed = {
         address = parseAddress (lib.elemAt parts 0);
-        prefixLength = parsePrefixLength (lib.elemAt parts 1);
+        prefix-length = parsePrefixLength (lib.elemAt parts 1);
       };
     in
 
@@ -168,23 +168,23 @@ let
     # Type
 
     ```
-    describeSubnet :: { address :: Int, prefixLength :: Int } -> Subnet
+    describeSubnet :: { address :: Int, prefix-length :: Int } -> Subnet
     ```
   */
   describeSubnet =
-    { address, prefixLength }:
+    { address, prefix-length }:
 
     let
-      hostMask = pow2 (32 - prefixLength) - 1;
+      hostMask = pow2 (32 - prefix-length) - 1;
       subnetMask = lib.bitXor (pow2 32 - 1) hostMask;
       network = lib.bitAnd address subnetMask;
     in
 
     {
       subnet = {
-        cidr = "${formatAddress network}/${toString prefixLength}";
+        cidr = "${formatAddress network}/${toString prefix-length}";
         mask = formatAddress subnetMask;
-        inherit prefixLength;
+        inherit prefix-length;
       };
 
       addresses = {
@@ -214,7 +214,7 @@ let
       subnet = {
         cidr = "10.0.1.0/24";
         mask = "255.255.255.0";
-        prefixLength = 24;
+        prefix-length = 24;
       };
 
       addresses = {
@@ -231,7 +231,7 @@ let
     parseV4 :: String -> Subnet
 
     Subnet :: {
-      subnet :: { cidr :: String, mask :: String, prefixLength :: Int },
+      subnet :: { cidr :: String, mask :: String, prefix-length :: Int },
       addresses :: { host :: String, network :: String, broadcast :: String },
     }
     ```
@@ -247,5 +247,28 @@ let
 in
 
 {
-  v4.parse = parseV4;
+  v4 = {
+    parse = parseV4;
+
+    # What `parse` returns.
+    type =
+      let
+        t = rhizome.types;
+      in
+      {
+        subnet = {
+          # Without host bits: `10.0.1.0/24`.
+          cidr = t.str;
+          mask = t.str;
+          prefix-length = t.int;
+        };
+
+        addresses = {
+          # The address the CIDR was written with.
+          host = t.str;
+          network = t.str;
+          broadcast = t.str;
+        };
+      };
+  };
 }
