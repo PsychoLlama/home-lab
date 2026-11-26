@@ -1,9 +1,19 @@
 # A datacenter: every machine in it, and what is true of all of them. What
 # one host offers, another may use.
-{ rhizome, units, ... }:
+{
+  lib,
+  rhizome,
+  units,
+  ...
+}:
 
 let
   t = rhizome.types;
+
+  pool = {
+    start = t.str;
+    end = t.str;
+  };
 in
 
 rhizome.unit "datacenter" (datacenter: {
@@ -26,13 +36,64 @@ rhizome.unit "datacenter" (datacenter: {
     };
   };
 
-  # Every network, by name. Each is `{ ipv4 = { cidr; dhcp.pools; }; }`,
-  # where the address in `cidr` is the gateway.
+  # Every network, by name, with everything derived from its CIDR.
   networks = rhizome.channel {
     level = datacenter.level;
-    type = t.attrs;
     merge = rhizome.merge.one;
     optional = true;
+
+    type = t.attrs-of {
+      name = t.str;
+
+      # As given: the gateway's address, and the size of the subnet.
+      cidr = t.str;
+
+      subnet = {
+        # Without host bits: `10.0.1.0/24`.
+        cidr = t.str;
+        mask = t.str;
+        prefix-length = t.int;
+      };
+
+      gateway = t.str;
+      network = t.str;
+      broadcast = t.str;
+
+      # Address ranges DHCP may hand out.
+      pools = t.list pool;
+    };
+  };
+
+  lib = {
+    /**
+      Everything about a network that follows from its CIDR.
+
+      # Type
+
+      ```
+      network :: String -> { cidr :: String, pools? :: [Pool] } -> Network
+      ```
+    */
+    network =
+      name:
+      {
+        cidr,
+        pools ? [ ],
+      }:
+      let
+        parsed = units.lib.cidr.v4.parse cidr;
+      in
+      {
+        inherit name cidr pools;
+
+        subnet = {
+          inherit (parsed.subnet) cidr mask;
+          prefix-length = parsed.subnet.prefixLength;
+        };
+
+        gateway = parsed.addresses.host;
+        inherit (parsed.addresses) network broadcast;
+      };
   };
 
   scope = datacenter.level.scope (cfg: {
@@ -42,7 +103,12 @@ rhizome.unit "datacenter" (datacenter: {
       name = t.str;
       domain = t.str;
       tailnet = t.str;
-      networks = datacenter.networks.type;
+
+      # Each network's `cidr` holds the gateway's address.
+      networks = t.attrs-of {
+        cidr = t.str;
+        pools = t.default (t.list pool) [ ];
+      };
     };
 
     config = [
@@ -51,7 +117,7 @@ rhizome.unit "datacenter" (datacenter: {
         datacenter = cfg.name;
       })
 
-      (datacenter.networks cfg.networks)
+      (datacenter.networks (lib.mapAttrs datacenter.lib.network cfg.networks))
       units.platform.terraform.unit
     ];
   });

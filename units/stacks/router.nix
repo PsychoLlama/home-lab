@@ -1,8 +1,8 @@
 # Turns a machine into the lab's router: gateway, DHCP, DNS, service
 # discovery, and the controller for the access point.
 #
-# The network interface names MUST match the ones in `networks`. Name them
-# with udev on the host before adopting this.
+# The network interfaces MUST exist under the names in `interfaces`. Name
+# them with udev on the host before adopting this.
 {
   lib,
   rhizome,
@@ -13,7 +13,6 @@
 let
   inherit (units.platform)
     datacenter
-    device
     dns
     host
     ingress
@@ -22,18 +21,39 @@ let
     ;
   inherit (units.services) vpn;
 
+  t = rhizome.types;
+  inherit (units.services) dhcp gateway;
+
   tag = "router";
 
-  networks = {
-    datacenter.interface = "lan"; # Dongle to ethernet switch
-    home.interface = "wap"; # Dongle to WAP (no VLAN)
-    iot.interface = "vlan-iot";
-    work.interface = "vlan-work";
-    guest.interface = "vlan-guest";
+  # The interface each network is on, by network name. They MUST exist
+  # under these names: name them with udev on the host.
+  interfaces = {
+    datacenter = "lan"; # Dongle to ethernet switch
+    home = "wap"; # Dongle to WAP (no VLAN)
+    iot = "vlan-iot";
+    work = "vlan-work";
+    guest = "vlan-guest";
   };
+
+  wan = "wan"; # Dongle to WAN
 in
 
 rhizome.unit "router" (router: {
+  inherit interfaces wan;
+
+  # A DNS name for something that can't announce its own.
+  host-record = rhizome.channel {
+    level = datacenter.level;
+    merge = rhizome.merge.list;
+    optional = true;
+
+    type = {
+      name = t.str;
+      address = t.str;
+    };
+  };
+
   # The DNS server stands apart from the rest: it reads the records other
   # machines publish, and the router reads the nameservers it offers.
   dns = rhizome.component {
@@ -60,7 +80,7 @@ rhizome.unit "router" (router: {
         (dns.authority {
           host = name;
 
-          suffixes = units.lib.dns.authoritative {
+          suffixes = dns.lib.authoritative {
             discovery = [ discovered ];
             zones.${zone.domain} = records;
           };
@@ -83,7 +103,7 @@ rhizome.unit "router" (router: {
           {
             lab.services.dns = {
               enable = true;
-              interfaces = lib.mapAttrsToList (_: net: net.interface) networks ++ [ "tailscale0" ];
+              interfaces = lib.attrValues interfaces ++ [ "tailscale0" ];
               server.id = config.networking.fqdn;
               hosts.file = "${pkgs.unstable.stevenblack-blocklist}/hosts";
               prometheus.enable = true;
@@ -138,6 +158,15 @@ rhizome.unit "router" (router: {
       [
         (vpn.tag tag)
 
+        # Where the discovery server below keeps host records, so DHCP
+        # records its leases there: `/dns/city/selfhosted/nova/host`.
+        (dhcp.discovery-prefix (
+          "/"
+          + lib.concatStringsSep "/" (
+            lib.reverseList (lib.splitString "." "host.${zone.datacenter}.${zone.domain}.dns")
+          )
+        ))
+
         (ingress.private {
           name = "unifi.${zone.domain}";
           backend = "${name}:8443";
@@ -151,7 +180,7 @@ rhizome.unit "router" (router: {
         (prometheus.target {
           job = "kea";
           host = name;
-          port = 9547;
+          port = dhcp.metrics-port;
           inherit tag;
         })
 
@@ -169,8 +198,7 @@ rhizome.unit "router" (router: {
       inherit (datacenter) zone;
       inherit (host) address;
       nameservers = dns.nameserver;
-      reservations = device.reservation;
-      forwards = device.forward;
+      records = router.host-record;
     };
 
     config =
@@ -178,8 +206,7 @@ rhizome.unit "router" (router: {
         zone,
         address,
         nameservers,
-        reservations,
-        forwards,
+        records,
       }:
       [
         (nixos.module (
@@ -191,14 +218,6 @@ rhizome.unit "router" (router: {
           }:
 
           let
-            inherit (config.lab.services.gateway.networks)
-              home
-              iot
-              guest
-              datacenter
-              ;
-
-            inherit (config.lab.services.gateway) wan;
             inherit (config.lab.services) discovery;
 
             json = pkgs.formats.json { };
@@ -221,17 +240,17 @@ rhizome.unit "router" (router: {
             networking.vlans = {
               vlan-iot = {
                 id = 10;
-                interface = home.interface;
+                interface = interfaces.home;
               };
 
               vlan-work = {
                 id = 20;
-                interface = home.interface;
+                interface = interfaces.home;
               };
 
               vlan-guest = {
                 id = 30;
-                interface = home.interface;
+                interface = interfaces.home;
               };
             };
 
@@ -242,16 +261,16 @@ rhizome.unit "router" (router: {
               openFirewall = false;
               nssmdns4 = true;
               allowInterfaces = [
-                iot.interface
-                home.interface
-                guest.interface
-                datacenter.interface
+                interfaces.iot
+                interfaces.home
+                interfaces.guest
+                interfaces.datacenter
               ];
             };
 
             networking = {
               # Don't use DNS servers advertised by the ISP.
-              inherit (config.lab.services.dhcp) nameservers;
+              inherit nameservers;
 
               # Seriously, don't use DNS servers advertised by the ISP.
               # `resolv.conf` hook tries to insert them despite static nameservers.
@@ -259,12 +278,6 @@ rhizome.unit "router" (router: {
             };
 
             lab.services = {
-              gateway = {
-                enable = true;
-                wan.interface = "wan"; # Dongle to WAN
-                networks = networks;
-              };
-
               # Powers host and service discovery.
               discovery.server = {
                 enable = true;
@@ -285,68 +298,26 @@ rhizome.unit "router" (router: {
                     host = device.address;
                     type = "A";
                   };
-                }) (lib.filter (device: device.publish) reservations);
+                }) records;
 
                 allowInterfaces = [
-                  home.interface
-                  datacenter.interface
+                  interfaces.home
+                  interfaces.datacenter
                 ];
               };
-
-              dhcp = {
-                enable = true;
-                prometheus.enable = true;
-                networks = networks;
-
-                discovery = {
-                  enable = true;
-                  dns.prefix = discovery.server.dns.prefix.host.key;
-                };
-
-                # NOTE: DNS IP address may be in a different subnet. This still
-                # depends on the gateway to forward traffic.
-                inherit nameservers;
-
-                reservations = map (device: {
-                  type = "hw-address";
-                  id = device.mac;
-                  ip-address = device.address;
-                }) reservations;
-              };
-
             };
 
             # Although not technically part of the home lab, this is still my home
             # router and some networking requirements are bound to bleed over.
             networking = {
-              # What devices ask to have opened to the internet.
-              nat.forwardPorts = lib.concatMap (
-                forward:
-                lib.concatLists (
-                  lib.mapAttrsToList (
-                    proto:
-                    map (port: {
-                      inherit proto;
-                      sourcePort = port;
-                      destination = "${forward.address}:${toString port}";
-                    })
-                  ) { inherit (forward) tcp udp; }
-                )
-              ) forwards;
-
               firewall.interfaces =
                 let
                   mdns = [ 5353 ];
                 in
                 {
                   # Allow IoT devices to be discoverable from the Home LAN.
-                  ${iot.interface}.allowedUDPPorts = mdns;
-                  ${home.interface}.allowedUDPPorts = mdns;
-
-                  ${wan.interface} = {
-                    allowedUDPPorts = lib.concatMap (forward: forward.udp) forwards;
-                    allowedTCPPorts = lib.concatMap (forward: forward.tcp) forwards;
-                  };
+                  ${interfaces.iot}.allowedUDPPorts = mdns;
+                  ${interfaces.home}.allowedUDPPorts = mdns;
                 };
             };
           }
@@ -355,6 +326,13 @@ rhizome.unit "router" (router: {
   };
 
   unit = [
+    (gateway.unit { inherit interfaces wan; })
+
+    (dhcp.unit {
+      inherit interfaces;
+      metrics = true;
+    })
+
     router.dns
     router.offers
     router.main

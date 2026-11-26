@@ -6,15 +6,13 @@ let
 
   # A /24 whose gateway is `.1`, handing out the given range.
   network = prefix: start: end: {
-    ipv4 = {
-      cidr = "${prefix}.1/24";
-      dhcp.pools = [
-        {
-          start = "${prefix}.${toString start}";
-          end = "${prefix}.${toString end}";
-        }
-      ];
-    };
+    cidr = "${prefix}.1/24";
+    pools = [
+      {
+        start = "${prefix}.${toString start}";
+        end = "${prefix}.${toString end}";
+      }
+    ];
   };
 in
 

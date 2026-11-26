@@ -1,6 +1,9 @@
-{ defineLabTest, ... }:
+{ defineLabTest, units, ... }:
 
 let
+  inherit (units.platform) nixos test;
+  inherit (units.services) dhcp gateway;
+
   wan-vlan-id = 1;
   lan-vlan-id = 2;
   ip = {
@@ -14,85 +17,81 @@ in
 defineLabTest {
   name = "gateway";
 
-  defaults.lab.networks = {
-    lan.ipv4.cidr = "${ip.g8w_lan}/24";
-    wan.ipv4 = {
-      cidr = "${ip.world}/24";
-      dhcp.pools = [
-        {
-          start = ip.g8w_wan;
-          end = ip.g8w_wan;
-        }
-      ];
-    };
-  };
-
-  nodes = {
-    # `world` exists on the outer network segment.
-    world =
-      { config, ... }:
-
-      let
-        inherit (config.lab.networks) wan;
-      in
-
+  nodes = test.nodes (
+    test.datacenter
       {
-        services.httpd.enable = true;
-        networking.firewall.allowedTCPPorts = [ 80 ];
-        virtualisation.vlans = [ wan-vlan-id ];
-        networking.interfaces.eth1.ipv4.addresses = [
-          {
-            address = wan.ipv4.addresses.gateway;
-            prefixLength = wan.ipv4.subnet.prefixLength;
-          }
-        ];
+        networks = {
+          lan.cidr = "${ip.g8w_lan}/24";
 
-        lab.services.dhcp = {
-          enable = true;
-          networks.wan.interface = "eth1";
-        };
-      };
-
-    # `gateway` bridges between the outer and inner network segments.
-    gateway =
-      { config, lib, ... }:
-      {
-        services.openssh.enable = true;
-        virtualisation.vlans = [
-          wan-vlan-id
-          lan-vlan-id
-        ];
-
-        lab.services.gateway = {
-          enable = true;
-          wan.interface = "eth1";
-          networks.lan.interface = "eth2";
-        };
-      };
-
-    # `client` exists on the inner network segment.
-    client =
-      { config, ... }:
-      {
-        virtualisation.vlans = [ lan-vlan-id ];
-        services.httpd.enable = true;
-        networking.firewall.allowedTCPPorts = [ 80 ];
-
-        networking = {
-          defaultGateway = {
-            address = config.lab.networks.lan.ipv4.addresses.gateway;
-            interface = "eth1";
+          wan = {
+            cidr = "${ip.world}/24";
+            pools = [
+              {
+                start = ip.g8w_wan;
+                end = ip.g8w_wan;
+              }
+            ];
           };
-
-          interfaces.eth1.ipv4.addresses = [
-            {
-              address = ip.client;
-              prefixLength = 24;
-            }
-          ];
         };
-      };
-  };
+      }
+      [
+        # `world` exists on the outer network segment.
+        (test.host { name = "world"; } [
+          (dhcp.unit { interfaces.wan = "eth1"; })
+
+          (nixos.module {
+            services.httpd.enable = true;
+            networking.firewall.allowedTCPPorts = [ 80 ];
+            virtualisation.vlans = [ wan-vlan-id ];
+            networking.interfaces.eth1.ipv4.addresses = [
+              {
+                address = ip.world;
+                prefixLength = 24;
+              }
+            ];
+          })
+        ])
+
+        # `gateway` bridges between the outer and inner network segments.
+        (test.host { name = "gateway"; } [
+          (gateway.unit {
+            wan = "eth1";
+            interfaces.lan = "eth2";
+          })
+
+          (nixos.module {
+            services.openssh.enable = true;
+            virtualisation.vlans = [
+              wan-vlan-id
+              lan-vlan-id
+            ];
+          })
+        ])
+
+        # `client` exists on the inner network segment.
+        (test.host { name = "client"; } [
+          (nixos.module {
+            virtualisation.vlans = [ lan-vlan-id ];
+            services.httpd.enable = true;
+            networking.firewall.allowedTCPPorts = [ 80 ];
+
+            networking = {
+              defaultGateway = {
+                address = ip.g8w_lan;
+                interface = "eth1";
+              };
+
+              interfaces.eth1.ipv4.addresses = [
+                {
+                  address = ip.client;
+                  prefixLength = 24;
+                }
+              ];
+            };
+          })
+        ])
+      ]
+  );
 
   testScript =
     # python

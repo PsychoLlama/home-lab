@@ -93,16 +93,16 @@ in
     }
   );
 
-  # Virtual machine tests for the modules in `modules/platforms/nixos`.
+  # Virtual machine tests. A unit's test sits beside it, as `_vm-test.nix`.
   checks = eachSystem (
     _: pkgs:
     let
-      test = import ./modules/platforms/nixos/tests { inherit pkgs inputs; };
+      test = import ./modules/platforms/nixos/tests { inherit pkgs inputs units; };
     in
     {
-      dhcp = test ./modules/platforms/nixos/tests/dhcp.nix;
+      dhcp = test ./units/services/dhcp/_vm-test.nix;
       dns = test ./modules/platforms/nixos/tests/dns.nix;
-      gateway = test ./modules/platforms/nixos/tests/gateway.nix;
+      gateway = test ./units/services/gateway/_vm-test.nix;
     }
   );
 

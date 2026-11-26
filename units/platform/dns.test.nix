@@ -1,7 +1,7 @@
 { lib, units, ... }:
 
 let
-  inherit (units.lib.dns) authoritative;
+  inherit (units.platform.dns.lib) authoritative;
 in
 
 {

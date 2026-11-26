@@ -14,7 +14,7 @@ The lab itself is described in `units/` with [rhizome](https://github.com/Psycho
 - **`units/lib/`**: Plain functions.
 - **`modules/platforms/<platform>/lab/`**: NixOS and home-manager option modules that units turn on. They know nothing about other machines, or about units.
 
-Services are moving out of `modules/platforms` and into their units, where input is typed by rhizome and including the unit is what enables it. `services/ntfy.nix` and `stacks/ingress/private` are done this way. Prefer it for anything new.
+Services are moving out of `modules/platforms` and into their units, where input is typed by rhizome and including the unit is what enables it. `ntfy`, `dhcp`, `gateway` and `stacks/ingress/private` are done this way. DNS, discovery and the rest are not yet. Prefer it for anything new.
 
 ### Units
 
@@ -27,6 +27,8 @@ Every file is an attrset, usually built with `rhizome.unit "<name>"`, which name
 - A unit refers to its own definitions through its argument, named after it: `rhizome.unit "vpn" (vpn: { … vpn.tag … })`. Never `rec`.
 - Input is `cfg`: `rhizome.component (cfg: { type.exit-node = …; })`.
 - Build record types from the channels they carry: `name = host.name.type`, not `t.str`.
+- Helpers that belong to a unit live in its `lib`: `dhcp.lib.client-id`, `dns.lib.authoritative`. `units/lib/` is for what belongs to none (`cidr`).
+- A channel belongs to the unit that reads it: `dhcp.reservation` is in `services/dhcp`. `platform/` holds what several units read.
 
 ```nix
 { rhizome, units, ... }:
@@ -52,7 +54,7 @@ rhizome.unit "ntfy" {
 
 ### Devices
 
-A device is a component in the datacenter, outside any host. It says what it needs and whichever machine provides that picks it up: `device.reservation` (a fixed address, read by the router's DHCP), `device.forward` (ports opened to the internet, read by the router's NAT and firewall), `prometheus.target` (the ESP sensors).
+A device is a component in the datacenter, outside any host. It says what it needs, on the channel of the service that provides it: `dhcp.reservation` (a fixed address), `gateway.port-forward` (ports opened to the internet), `router.host-record` (a DNS name), `prometheus.target` (the ESP sensors).
 
 ### Talking between machines
 
@@ -60,13 +62,14 @@ A unit never looks at another machine's config. It writes to a channel, and whoe
 
 | Channel | Written by | Read by |
 | --- | --- | --- |
-| `datacenter.zone`, `datacenter.networks` | the datacenter scope | anything |
+| `datacenter.zone`, `datacenter.networks` | the datacenter scope (networks arrive with everything derived from their CIDR) | anything |
 | `host.name`, `host.system`, `host.address`, `host.keys` | the host scope | units on that host |
 | `nixos.module` | every unit | `platform.nixos.unit`, which hands colmena a machine |
 | `vpn.tag` | a unit, for its own host | `services.vpn`, which reports `vpn.node` to Terraform |
 | `prometheus.target` | anything with metrics | `stacks.observability`, and Terraform for ACL grants |
 | `ingress.private`, `ingress.public` | a service wanting a name | `stacks.ingress.private`, Terraform |
-| `device.reservation`, `device.forward` | devices in `nova/devices` | `stacks.router` |
+| `dhcp.reservation`, `gateway.port-forward`, `router.host-record` | devices in `nova/devices` | `services.dhcp`, `services.gateway`, `stacks.router` |
+| `dhcp.discovery-prefix` | the router | `services.dhcp`, to record leases for service discovery |
 | `dns.record` | `stacks.ingress.private` | the router's DNS |
 | `dns.nameserver`, `dns.authority` | the router's DNS | the router's DHCP, Terraform |
 | `secrets.recipients` | `secrets.use { file }` | `secrets.nix` |
@@ -86,13 +89,28 @@ A unit that reads an `.age` file says so with `secrets.use { file = "path/from/r
 
 ## Testing
 
-Tests mirror the filesystem under `modules/platforms/nixos/tests/` and are exposed as
-standard flake checks. Run them all with `nix flake check`, or run an
-individual test by name:
+VM tests are flake checks. Run them all with `nix flake check`, or one by name:
 
 ```sh
-just test dhcp  # modules/platforms/nixos/tests/dhcp.nix
+just test dhcp  # units/services/dhcp/_vm-test.nix
 ```
+
+A unit's VM test sits beside it as `_vm-test.nix` and is listed in `outputs.nix`. It describes its machines as a tree, the same way the lab is described, using the stand-in scopes in `units/platform/test.nix`:
+
+```nix
+nodes = test.nodes (
+  test.datacenter { networks.test.cidr = "10.0.5.3/24"; } [
+    (test.host { name = "server"; } [
+      (dhcp.unit { interfaces.test = "eth1"; })
+      (dhcp.reservation { address = "10.0.5.68"; mac = "…"; })
+      (nixos.module { virtualisation.vlans = [ 1 ]; })
+    ])
+    (test.host { name = "client"; } [ (nixos.module { /* … */ }) ])
+  ]
+);
+```
+
+A test host gets only what the test gives it: no baseline, no VPN. Tests for services still in `modules/platforms` live in `modules/platforms/nixos/tests/` and set `lab.*` options directly.
 
 ### Unit Tests
 

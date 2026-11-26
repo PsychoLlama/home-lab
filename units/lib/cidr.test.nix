@@ -1,12 +1,12 @@
-{ lib, ... }:
+{ units, ... }:
 
 let
-  inherit ((import ./cidr.nix { inherit lib; }).v4) parse;
+  inherit (units.lib.cidr.v4) parse;
 in
 
 {
   /**
-    The shape every other case is an edge of, and the one `lab.networks`
+    The shape every other case is an edge of, and the one the datacenter
     actually uses: an address that is the gateway, and a /24 around it.
   */
   testParsesGatewayNetwork = {

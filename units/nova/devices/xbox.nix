@@ -3,15 +3,14 @@
 { rhizome, units, ... }:
 
 let
-  inherit (units.platform) device;
+  inherit (units.services) dhcp gateway;
 
   address = "10.0.2.250";
 in
 
 rhizome.unit "xbox" {
   unit = rhizome.component [
-    (device.reservation {
-      name = "xbox";
+    (dhcp.reservation {
       inherit address;
 
       # Belongs to one network adapter. Switching between wired and wireless
@@ -20,7 +19,7 @@ rhizome.unit "xbox" {
     })
 
     # Multiplayer on Xbox Live.
-    (device.forward {
+    (gateway.port-forward {
       inherit address;
       tcp = [ 3074 ];
       udp = [

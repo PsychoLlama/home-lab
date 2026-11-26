@@ -17,16 +17,12 @@ in
 rhizome.unit "baseline" {
   unit = rhizome.component {
     uses = {
-      inherit (datacenter) zone networks;
+      inherit (datacenter) zone;
       inherit (host) name;
     };
 
     config =
-      {
-        zone,
-        networks,
-        name,
-      }:
+      { zone, name }:
       [
         (nixos.module (
           { config, lib, ... }:
@@ -90,7 +86,6 @@ rhizome.unit "baseline" {
 
             lab = {
               inherit (zone) datacenter domain tailnet;
-              inherit networks;
 
               ssh = {
                 enable = lib.mkDefault true;

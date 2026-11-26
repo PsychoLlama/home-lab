@@ -1,4 +1,9 @@
-{ rhizome, units, ... }:
+{
+  lib,
+  rhizome,
+  units,
+  ...
+}:
 
 let
   t = rhizome.types;
@@ -33,5 +38,34 @@ rhizome.unit "dns" {
     };
     merge = rhizome.merge.one;
     optional = true;
+  };
+
+  lib = {
+    /**
+      The names a DNS server answers for, as suffixes: every discovery
+      zone, plus one entry per record.
+
+      # Type
+
+      ```
+      authoritative :: { discovery :: [String], zones :: { [String] :: [Record] } } -> [String]
+      ```
+    */
+    authoritative =
+      { discovery, zones }:
+      lib.unique (
+        discovery
+        ++ lib.concatLists (
+          lib.mapAttrsToList (
+            zone:
+            map (
+              record:
+              # A wildcard claims the whole zone, and "@" *is* the zone. Both
+              # collapse to the zone name, which still suffix-matches.
+              if record.name == "*" || record.name == "@" then zone else "${record.name}.${zone}"
+            )
+          ) zones
+        )
+      );
   };
 }

@@ -1,4 +1,8 @@
-{ pkgs, inputs }:
+{
+  pkgs,
+  inputs,
+  units,
+}:
 
 let
   inherit (pkgs) lib;
@@ -32,4 +36,4 @@ let
 in
 
 # Import a single VM test module, injecting the shared test helpers.
-path: import path { inherit defineLabTest lib; }
+path: import path { inherit defineLabTest lib units; }
