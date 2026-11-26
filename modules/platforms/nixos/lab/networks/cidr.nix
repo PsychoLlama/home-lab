@@ -247,5 +247,5 @@ let
 in
 
 {
-  flake.lib.cidr.v4.parse = parseV4;
+  v4.parse = parseV4;
 }

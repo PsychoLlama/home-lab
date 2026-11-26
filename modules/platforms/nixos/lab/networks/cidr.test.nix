@@ -1,7 +1,7 @@
-{ flake, ... }:
+{ lib, ... }:
 
 let
-  inherit (flake.lib.cidr.v4) parse;
+  inherit ((import ./cidr.nix { inherit lib; }).v4) parse;
 in
 
 {

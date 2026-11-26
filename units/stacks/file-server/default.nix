@@ -3,26 +3,22 @@
 
 let
   inherit (units.platform)
+    datacenter
     host
     ingress
-    lab
     nixos
     prometheus
     secrets
-    vpn
     ;
+  inherit (units.services) vpn;
 
   tag = "nas";
 in
 
-[
-  # Restic REST server htpasswd file for client authentication.
-  # Generate entries with: htpasswd -nB workstation-hostname
-  (secrets.use { file = "modules/platforms/nixos/lab/services/restic-server/restic-htpasswd.age"; })
-
-  (rhizome.component "file-server" {
+rhizome.unit "file-server" (self: {
+  main = rhizome.component {
     uses = {
-      inherit (lab) zone;
+      inherit (datacenter) zone;
       inherit (host) name;
     };
 
@@ -178,5 +174,13 @@ in
           }
         ))
       ];
-  })
-]
+  };
+
+  unit = [
+    # Restic REST server htpasswd file for client authentication.
+    # Generate entries with: htpasswd -nB workstation-hostname
+    (secrets.use { file = "modules/platforms/nixos/lab/services/restic-server/restic-htpasswd.age"; })
+
+    self.main
+  ];
+})

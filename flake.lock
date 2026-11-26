@@ -45,26 +45,6 @@
         "type": "github"
       }
     },
-    "flake-parts": {
-      "inputs": {
-        "nixpkgs-lib": [
-          "nixpkgs"
-        ]
-      },
-      "locked": {
-        "lastModified": 1793576659,
-        "narHash": "sha256-V1h85lUaJBQoHFrB2vpXZOE0Ju1MYSnIpsehoVZYlDo=",
-        "owner": "hercules-ci",
-        "repo": "flake-parts",
-        "rev": "ea2630b7470978622c7689a1ff75d2b389175399",
-        "type": "github"
-      },
-      "original": {
-        "owner": "hercules-ci",
-        "repo": "flake-parts",
-        "type": "github"
-      }
-    },
     "home-manager": {
       "inputs": {
         "nixpkgs": [
@@ -83,21 +63,6 @@
         "owner": "nix-community",
         "ref": "release-26.05",
         "repo": "home-manager",
-        "type": "github"
-      }
-    },
-    "import-tree": {
-      "locked": {
-        "lastModified": 1788467110,
-        "narHash": "sha256-ljEMTXP/rH0tOvDzc9gzwww6KcHRPRnEHzd9lK48V7s=",
-        "owner": "denful",
-        "repo": "import-tree",
-        "rev": "eb1b52eaecc57f7c136d07ae8a93e724dfecac46",
-        "type": "github"
-      },
-      "original": {
-        "owner": "denful",
-        "repo": "import-tree",
         "type": "github"
       }
     },
@@ -164,11 +129,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1795568278,
-        "narHash": "sha256-TrsX2RXd/ftclTxJYHBBnNY+LRb+2VtQbox6o+9yi4g=",
+        "lastModified": 1795714043,
+        "narHash": "sha256-egWpRAl4dwhg+jNl/6+sdoMl9NpAQKfl9HDfJvvB6HE=",
         "ref": "wip/channels",
-        "rev": "ddfc94c4a7ecb5c2472277eaedec372fa55fe97b",
-        "revCount": 3,
+        "rev": "b0eab5bc806902966baea026f72f26d783bcfcb5",
+        "revCount": 4,
         "type": "git",
         "url": "file:///home/overlord/projects/psychollama/rhizome.nix"
       },
@@ -182,9 +147,7 @@
       "inputs": {
         "agenix": "agenix",
         "colmena": "colmena",
-        "flake-parts": "flake-parts",
         "home-manager": "home-manager",
-        "import-tree": "import-tree",
         "nixpkgs": "nixpkgs",
         "nixpkgs-unstable": "nixpkgs-unstable",
         "rhizome": "rhizome",

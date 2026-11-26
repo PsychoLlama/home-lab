@@ -1,6 +1,5 @@
 {
   config,
-  flake,
   lib,
   pkgs,
   ...
@@ -218,26 +217,6 @@ in
       description = ''
         DNS zones to serve. Each attribute name is the zone name (e.g.,
         "example.com") and the value contains the zone configuration.
-      '';
-    };
-
-    authoritative = mkOption {
-      type = types.listOf types.str;
-      readOnly = true;
-
-      defaultText = lib.literalMD "Every discovery zone, plus one entry per record in `zones`.";
-
-      default = flake.lib.dns.authoritative {
-        discovery = cfg.discovery.zones;
-        zones = lib.mapAttrs (_: zone: zone.records) cfg.zones;
-      };
-
-      description = ''
-        Names this server answers authoritatively, as DNS suffixes.
-
-        Split-horizon resolvers use this to delegate only what CoreDNS
-        actually serves. Delegating a whole zone instead would shadow public
-        records for any name in that zone hosted outside the lab.
       '';
     };
 

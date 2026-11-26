@@ -4,28 +4,59 @@ NixOS configurations for my home lab infrastructure.
 
 ## Architecture
 
-`flake.nix` declares inputs only. Outputs come from [`flake-parts`](https://flake.parts) modules under `modules/flake/`.
+`flake.nix` declares inputs. `outputs.nix` is every output, in one file.
 
-The lab itself is described in `units/` with [rhizome](https://github.com/PsychoLlama/rhizome.nix): one tree (`units/fleet.nix`) holding every machine. `modules/flake/units.nix` evaluates it once and reads everything from the result: the colmena hive, the Terraform config, who decrypts which secret, and a graph.
+The lab itself is described in `units/` with [rhizome](https://github.com/PsychoLlama/rhizome.nix): one tree per datacenter (`units/datacenters/nova.nix`) holding every machine. `outputs.nix` evaluates it once and reads everything from the result: the colmena hive, the Terraform config, who decrypts which secret, and a graph.
 
-- **`units/platform/`**: The vocabulary. Levels (`fleet` contains `host`), the channels units talk over, and the `fleet` and `host` scopes.
-- **`units/hosts/`**: One file per machine. A host is a short list: hardware, then what runs on it.
+- **`units/platform/`**: The vocabulary. The `datacenter` and `host` levels and scopes, and the channels units talk over.
+- **`units/datacenters/`**, **`units/hosts/`**: One file each. A host is a short list: hardware, then what runs on it.
 - **`units/hardware/`**: Device profiles (`raspberry-pi-4`, `cm3588`).
 - **`units/services/`**, **`units/stacks/`**: What a machine can run. A stack is a role specific to this lab (`router`, `file-server`); a service is smaller.
 - **`units/system/baseline.nix`**: What every machine gets. The host scope includes it.
-- **`modules/platforms/<platform>/lab/`**: Plain NixOS and home-manager option modules (`presets/` configure one program, `services/` wrap one behind `lab.services.*`). Units turn these on. They know nothing about other machines.
+- **`units/devices/`**, **`units/lib/`**: Plain data about things on the network that aren't ours to configure, and plain functions.
+- **`modules/platforms/<platform>/lab/`**: Plain NixOS and home-manager option modules (`presets/` configure one program, `services/` wrap one behind `lab.services.*`). Units turn these on. They know nothing about other machines, or about units.
 
-`units/default.nix` loads the directory as an attrset mirroring it: `units/services/ntfy.nix` is `units.services.ntfy`. A directory's `default.nix` is `units.<dir>.unit`. Files starting with `_` and `*.test.nix` are skipped.
+### Units
+
+`rhizome.load` mirrors the directory: `units/services/ntfy.nix` is `units.services.ntfy`. A directory's `default.nix` sits beside its files. Files starting with `_` and `*.test.nix` are skipped.
+
+Every file is an attrset, usually built with `rhizome.unit "<name>"`, which names each definition after its attribute (`dns.record`, `router.offers`).
+
+- **`unit` is what you include**: `services.ntfy.unit`, `stacks.router.unit`, `hosts.nas-001.unit`. It may be one component or a list of things that belong together; the consumer doesn't care which.
+- Anything else is what the unit offers alongside: channels (`services.vpn.tag`), parts, values.
+- Inside `rhizome.unit`, refer to siblings through `self`, never `rec`.
+
+```nix
+{ rhizome, units, ... }:
+
+let
+  inherit (units.platform) datacenter host ingress nixos prometheus;
+  inherit (units.services) vpn;
+in
+
+rhizome.unit "ntfy" {
+  unit = rhizome.component {
+    uses = { inherit (datacenter) zone; inherit (host) name; };
+
+    config = { zone, name }: [
+      (vpn.tag "ntfy")
+      (ingress.private { name = "ntfy.${zone.domain}"; backend = "${name}:2586"; tag = "ntfy"; })
+      (prometheus.target { job = "ntfy"; host = name; port = 9095; tag = "ntfy"; })
+      (nixos.module { lab.services.ntfy.enable = true; })
+    ];
+  };
+}
+```
 
 ### Talking between machines
 
-A unit never looks at another machine's config. It writes to a channel, and whoever cares reads it. Channels bounded by `fleet` cross machines; channels bounded by `host` stay on one.
+A unit never looks at another machine's config. It writes to a channel, and whoever cares reads it. Channels bounded by the datacenter cross machines; channels bounded by the host stay on one.
 
 | Channel | Written by | Read by |
 | --- | --- | --- |
-| `lab.zone`, `lab.networks` | the fleet scope | anything |
-| `host.name`, `host.address`, `host.keys` | the host scope | units on that host |
-| `nixos.module` | every unit | the host scope, which hands colmena a machine |
+| `datacenter.zone`, `datacenter.networks` | the datacenter scope | anything |
+| `host.name`, `host.system`, `host.address`, `host.keys` | the host scope | units on that host |
+| `nixos.module` | every unit | `platform.nixos.unit`, which hands colmena a machine |
 | `vpn.tag` | a unit, for its own host | `services.vpn`, which reports `vpn.node` to Terraform |
 | `prometheus.target` | anything with metrics | `stacks.observability`, and Terraform for ACL grants |
 | `ingress.private`, `ingress.public` | a service wanting a name | `stacks.ingress.private`, Terraform |
@@ -33,25 +64,12 @@ A unit never looks at another machine's config. It writes to a channel, and whoe
 | `dns.nameserver`, `dns.authority` | the router's DNS | the router's DHCP, Terraform |
 | `secrets.recipients` | `secrets.use { file }` | `secrets.nix` |
 
-So adding a service is one file: enable the module, then say where it listens (`ingress.private`), what to scrape (`prometheus.target`) and which tag it carries (`vpn.tag`). The proxy, DNS, Prometheus and the tailnet ACL follow.
-
-```nix
-rhizome.component "ntfy" {
-  uses = { inherit (lab) zone; inherit (host) name; };
-
-  config = { zone, name }: [
-    (vpn.tag "ntfy")
-    (ingress.private { name = "ntfy.${zone.domain}"; backend = "${name}:2586"; tag = "ntfy"; })
-    (prometheus.target { job = "ntfy"; host = name; port = 9095; tag = "ntfy"; })
-    (nixos.module { lab.services.ntfy.enable = true; })
-  ];
-}
-```
+So adding a service is one file: enable the module, then say where it listens, what to scrape and which tag it carries. The proxy, DNS, Prometheus and the tailnet ACL follow.
 
 Rules worth knowing:
 
 - Rhizome checks the whole tree before anything is built: a channel nobody reads, a value nobody provides, and cycles between channels are errors.
-- A component that both reads a fleet channel and writes one makes every channel it writes depend on every channel it reads. If that forms a cycle, split it: see `router.offers` beside `router` in `units/stacks/router.nix`.
+- A component that both reads a datacenter channel and writes one makes every channel it writes depend on every channel it reads. If that forms a cycle, split it: see `offers` beside `main` in `units/stacks/router.nix`.
 - If the list of emissions depends on what was read (one `dns.record` per route), declare `emits`.
 - `just graph` draws who writes what to whom, as `lab.svg`.
 
@@ -73,7 +91,7 @@ just test dhcp  # modules/platforms/nixos/tests/dhcp.nix
 
 - Powered by `nix-unit`, grouped by filename.
 - Run with `just test-unit [file_path]`. Omitting the arg runs all of them.
-- Files matching `{name}.test.nix` load automatically.
+- Files matching `{name}.test.nix` under `units/` and `modules/` load automatically. Each receives `{ lib, rhizome, units }`.
 - Co-locate unit tests with the file they test and a symmetric name.
 - Useful for standalone Nix functions with significant complexity (rare).
 

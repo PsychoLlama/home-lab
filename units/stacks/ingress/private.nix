@@ -9,28 +9,23 @@
 
 let
   inherit (units.platform)
+    datacenter
     dns
     host
     ingress
-    lab
     nixos
     prometheus
     secrets
-    vpn
     ;
+  inherit (units.services) vpn;
 
   tag = "ingress";
 in
 
-[
-  # Cloudflare API token for ACME DNS-01 challenge.
-  # Create at: https://dash.cloudflare.com/profile/api-tokens
-  # Permissions: Zone DNS Edit + Zone Read for selfhosted.city
-  (secrets.use { file = "modules/platforms/nixos/lab/services/ingress/cloudflare-api-token.age"; })
-
-  (rhizome.component "ingress.private" {
+rhizome.unit "ingress.private" (self: {
+  main = rhizome.component {
     uses = {
-      inherit (lab) zone;
+      inherit (datacenter) zone;
       inherit (host) name;
       routes = ingress.private;
     };
@@ -92,5 +87,14 @@ in
           };
         })
       ];
-  })
-]
+  };
+
+  unit = [
+    # Cloudflare API token for ACME DNS-01 challenge.
+    # Create at: https://dash.cloudflare.com/profile/api-tokens
+    # Permissions: Zone DNS Edit + Zone Read for selfhosted.city
+    (secrets.use { file = "modules/platforms/nixos/lab/services/ingress/cloudflare-api-token.age"; })
+
+    self.main
+  ];
+})

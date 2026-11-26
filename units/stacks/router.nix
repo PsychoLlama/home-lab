@@ -7,42 +7,23 @@
   lib,
   rhizome,
   units,
-  inputs,
   ...
 }:
 
 let
   inherit (units.platform)
+    datacenter
     dns
     host
     ingress
-    lab
     nixos
     prometheus
-    vpn
     ;
+  inherit (units.services) vpn;
+
+  inherit (units.devices) access-point xbox;
 
   tag = "router";
-
-  ap = {
-    ip4 = "10.0.1.2";
-    mac = "24:5A:4C:13:7D:A0";
-  };
-
-  xbox = {
-    ip4 = "10.0.2.250";
-    ports = {
-      tcp = [ 3074 ];
-      udp = [
-        3074
-        3075
-        88
-        500
-        3544
-        4500
-      ];
-    };
-  };
 
   networks = {
     datacenter.interface = "lan"; # Dongle to ethernet switch
@@ -53,12 +34,12 @@ let
   };
 in
 
-[
+rhizome.unit "router" (self: {
   # The DNS server stands apart from the rest: it reads the records other
   # machines publish, and the router reads the nameservers it offers.
-  (rhizome.component "router.dns" {
+  dns = rhizome.component {
     uses = {
-      inherit (lab) zone;
+      inherit (datacenter) zone;
       inherit (host) name address;
       records = dns.record;
     };
@@ -80,7 +61,7 @@ in
         (dns.authority {
           host = name;
 
-          suffixes = inputs.self.lib.dns.authoritative {
+          suffixes = units.lib.dns.authoritative {
             discovery = [ discovered ];
             zones.${zone.domain} = records;
           };
@@ -142,14 +123,14 @@ in
           }
         ))
       ];
-  })
+  };
 
   # What the router offers the rest of the lab. Kept apart from the
   # component below, which reads what the lab offers it: one component
   # doing both would make every channel here depend on every channel there.
-  (rhizome.component "router.offers" {
+  offers = rhizome.component {
     uses = {
-      inherit (lab) zone;
+      inherit (datacenter) zone;
       inherit (host) name;
     };
 
@@ -182,11 +163,11 @@ in
           inherit tag;
         })
       ];
-  })
+  };
 
-  (rhizome.component "router" {
+  main = rhizome.component {
     uses = {
-      inherit (lab) zone;
+      inherit (datacenter) zone;
       inherit (host) name address;
       nameservers = dns.nameserver;
     };
@@ -298,7 +279,7 @@ in
                   {
                     key = "${discovery.server.dns.prefix.host.key}/access-point";
                     value = json.generate "access-point-record.json" {
-                      host = ap.ip4;
+                      host = access-point.address;
                       type = "A";
                     };
                   }
@@ -328,14 +309,14 @@ in
                   # UniFi U6-Lite access point
                   {
                     type = "hw-address";
-                    id = ap.mac;
-                    ip-address = ap.ip4;
+                    id = access-point.mac;
+                    ip-address = access-point.address;
                   }
 
                   {
                     type = "hw-address";
-                    id = "C4:CB:76:F1:58:EC";
-                    ip-address = xbox.ip4;
+                    id = xbox.mac;
+                    ip-address = xbox.address;
                   }
 
                   # Withings Scale
@@ -373,7 +354,7 @@ in
                   lib.forEach ports (port: {
                     inherit proto;
                     sourcePort = port;
-                    destination = "${xbox.ip4}:${toString port}";
+                    destination = "${xbox.address}:${toString port}";
                   })
                 ) xbox.ports
               );
@@ -396,5 +377,11 @@ in
           }
         ))
       ];
-  })
-]
+  };
+
+  unit = [
+    self.dns
+    self.offers
+    self.main
+  ];
+})

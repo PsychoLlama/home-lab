@@ -11,23 +11,23 @@ let
   t = rhizome.types;
 
   inherit (units.platform)
+    datacenter
     dns
     ingress
-    lab
     prometheus
-    vpn
     ;
+  inherit (units.services) vpn;
 in
 
-rec {
-  config = rhizome.channel "terraform.config" {
-    type.input = t.attrs;
+rhizome.unit "terraform" (self: {
+  config = rhizome.channel {
+    type = t.attrs;
     merge = rhizome.merge.one;
   };
 
-  component = rhizome.component "terraform" {
+  unit = rhizome.component {
     uses = {
-      inherit (lab) zone;
+      inherit (datacenter) zone;
       inherit (dns) authority;
       inherit (ingress) private public;
       nodes = vpn.node;
@@ -44,7 +44,7 @@ rec {
         targets,
       }:
       [
-        (config {
+        (self.config {
           lab = { inherit (zone) domain datacenter; };
 
           router = {
@@ -87,4 +87,4 @@ rec {
         })
       ];
   };
-}
+})

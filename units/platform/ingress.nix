@@ -4,15 +4,15 @@
 
 let
   t = rhizome.types;
-  inherit (units.platform) level;
+  inherit (units.platform) datacenter;
 in
 
-{
+rhizome.unit "ingress" {
   # Reachable from the tailnet, behind the reverse proxy.
-  private = rhizome.channel "ingress.private" {
-    level = level.fleet;
+  private = rhizome.channel {
+    level = datacenter.level;
 
-    type.input = {
+    type = {
       # The name it is served under.
       name = t.str;
 
@@ -39,10 +39,10 @@ in
   };
 
   # Reachable from the internet, through the tunnel.
-  public = rhizome.channel "ingress.public" {
-    level = level.fleet;
+  public = rhizome.channel {
+    level = datacenter.level;
 
-    type.input = {
+    type = {
       # Subdomain of the lab's domain.
       name = t.str;
 

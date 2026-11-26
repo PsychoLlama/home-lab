@@ -2,16 +2,16 @@
 
 let
   t = rhizome.types;
-  inherit (units.platform) level;
+  inherit (units.platform) datacenter;
 in
 
-{
+rhizome.unit "prometheus" {
   # Somewhere metrics can be scraped. Prometheus reads these to know where
   # to look, and Terraform reads them to let it through.
-  target = rhizome.channel "prometheus.target" {
-    level = level.fleet;
+  target = rhizome.channel {
+    level = datacenter.level;
 
-    type.input = {
+    type = {
       # The scrape job this belongs to.
       job = t.str;
       host = t.str;

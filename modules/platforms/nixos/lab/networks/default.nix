@@ -1,14 +1,16 @@
-{ flake, lib, ... }:
+{ lib, ... }:
 
 let
   inherit (lib) types mkOption;
+
+  cidr = import ./cidr.nix { inherit lib; };
 
   networkOption =
     { config, name, ... }:
     let
       # WARN: `cidr` isn't set when evaluating documentation. Mark any derived
       # properties as `visible = false`.
-      ipv4 = flake.lib.cidr.v4.parse config.ipv4.cidr;
+      ipv4 = cidr.v4.parse config.ipv4.cidr;
     in
     {
       options.name = mkOption {

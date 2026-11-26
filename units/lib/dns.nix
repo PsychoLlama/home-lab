@@ -1,6 +1,6 @@
 { lib, ... }:
 
-let
+{
   /**
     The names a DNS server answers for, as suffixes: every discovery zone,
     plus one entry per record.
@@ -31,8 +31,4 @@ let
         ) zones
       )
     );
-in
-
-{
-  flake.lib.dns.authoritative = authoritative;
 }
