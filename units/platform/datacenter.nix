@@ -9,7 +9,7 @@
 
 let
   t = rhizome.types;
-  inherit (units.lib.cidr) v4;
+  inherit (units.platform.network) v4;
 
   pool = {
     start = t.str;
@@ -37,7 +37,7 @@ rhizome.unit "datacenter" (datacenter: {
     };
   };
 
-  # Every network, by name, with what `cidr.v4.parse` derives from its CIDR.
+  # Every network, by name, with what `network.v4.parse` derives from its CIDR.
   networks = rhizome.channel {
     level = datacenter.level;
     merge = rhizome.merge.one;

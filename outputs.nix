@@ -7,11 +7,14 @@ let
   rhizome = inputs.rhizome.lib;
   units = rhizome.load ./units { inherit inputs lib; };
 
-  # The whole lab, evaluated once. Everything about it is read from here.
-  lab = rhizome.eval { } units.nova.unit;
+  # The datacenter, evaluated once. Everything about it is read from here.
+  nova = rhizome.eval { } units.nova.unit;
+
+  # The VM tests, each holding a small datacenter of its own.
+  tests = rhizome.eval { } units.tests.unit;
 
   machines = lib.listToAttrs (
-    map (machine: lib.nameValuePair machine.name machine) (lab.collect units.platform.nixos.machine)
+    map (machine: lib.nameValuePair machine.name machine) (nova.collect units.platform.nixos.machine)
   );
 
   # The only place that knows how nixpkgs is instantiated for this lab.
@@ -24,21 +27,6 @@ let
 
   packages = lib.genAttrs (import inputs.systems) loadPkgs;
   eachSystem = lib.flip lib.mapAttrs packages;
-
-  # Every `vm-test` a unit exports, named for the unit. Definitions are
-  # passed over: only plain attrsets are searched.
-  vm-tests =
-    let
-      search =
-        path: value:
-        if !lib.isAttrs value || value ? kind || value ? __functor || lib.isDerivation value then
-          [ ]
-        else if value ? vm-test then
-          [ (lib.nameValuePair (lib.last path) value.vm-test) ]
-        else
-          lib.concatLists (lib.mapAttrsToList (name: search (path ++ [ name ])) value);
-    in
-    lib.listToAttrs (search [ ] units);
 
   # Tests live beside the file they cover: `foo.nix` is tested by
   # `foo.test.nix`.
@@ -80,15 +68,15 @@ in
   colmenaHive = inputs.colmena.lib.makeHive self.colmena;
 
   # What Terraform reads, as data. `packages.terraform-config` is the file.
-  terraform = lab.collect units.platform.terraform.config;
+  terraform = nova.collect units.platform.terraform.config;
 
   # Which machines decrypt each secret, by file. Read by `secrets.nix`.
   secrets = lib.mapAttrs (_: lib.concatMap (entry: entry.keys)) (
-    lib.groupBy (entry: entry.file) (lab.collect units.platform.secrets.recipients)
+    lib.groupBy (entry: entry.file) (nova.collect units.platform.secrets.recipients)
   );
 
   # Who writes what to whom, as Graphviz. See `just graph`.
-  graphs.lab = rhizome.graph.dot lab.routes;
+  graphs.nova = rhizome.graph.dot nova.routes;
 
   # The unit test suite as data, for `nix-unit --flake .#libTests`.
   libTests = lib.listToAttrs (
@@ -102,8 +90,15 @@ in
     }
   );
 
-  # Virtual machine tests. A unit exports one as `vm-test`.
-  checks = eachSystem (_: pkgs: lib.mapAttrs (_: pkgs.testers.runNixOSTest) vm-tests);
+  # Virtual machine tests, listed in `units/tests.nix`.
+  checks = eachSystem (
+    _: pkgs:
+    lib.listToAttrs (
+      map (check: lib.nameValuePair check.name (pkgs.testers.runNixOSTest check.module)) (
+        tests.collect units.platform.test.check
+      )
+    )
+  );
 
   devShells = eachSystem (
     system: pkgs: {

@@ -5,9 +5,7 @@ let
   inherit (units.services) discovery dns;
 in
 
-test.vm {
-  name = "dns-lookup";
-
+test.vm "dns" {
   tree =
     test.datacenter
       {

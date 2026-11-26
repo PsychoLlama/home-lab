@@ -4,13 +4,17 @@
 let
   inherit (units.nova) devices hosts;
 
-  # A /24 whose gateway is `.1`, handing out the given range.
-  network = prefix: start: end: {
-    cidr = "${prefix}.1/24";
+  inherit (units.platform.network) v4;
+
+  # A network named by its gateway's address, handing out the hosts from
+  # `start` to `end`.
+  network = cidr: start: end: {
+    inherit cidr;
+
     pools = [
       {
-        start = "${prefix}.${toString start}";
-        end = "${prefix}.${toString end}";
+        start = v4.host cidr start;
+        end = v4.host cidr end;
       }
     ];
   };
@@ -25,11 +29,11 @@ in
         tailnet = "taila3423a.ts.net";
 
         networks = {
-          datacenter = network "10.0.0" 10 200;
-          home = network "10.0.1" 10 250;
-          iot = network "10.0.2" 10 250;
-          work = network "10.0.3" 10 250;
-          guest = network "10.0.4" 10 250;
+          datacenter = network "10.0.0.1/24" 10 200;
+          home = network "10.0.1.1/24" 10 250;
+          iot = network "10.0.2.1/24" 10 250;
+          work = network "10.0.3.1/24" 10 250;
+          guest = network "10.0.4.1/24" 10 250;
         };
       }
       [

@@ -12,9 +12,7 @@ let
   reserved = "10.0.5.68";
 in
 
-test.vm {
-  name = "dhcp-assignment";
-
+test.vm "dhcp" {
   tree =
     test.datacenter
       {

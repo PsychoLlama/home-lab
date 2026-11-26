@@ -1,7 +1,7 @@
 { units, ... }:
 
 let
-  inherit (units.lib.cidr.v4) parse;
+  inherit (units.platform.network.v4) host parse;
 in
 
 {
@@ -145,6 +145,26 @@ in
     expectedError = {
       type = "ThrownError";
       msg = "prefix length 33 is out of range";
+    };
+  };
+
+  # Hosts are counted from the network address, whatever the CIDR's own.
+  testCountsHostsFromTheNetwork = {
+    expr = host "10.0.1.1/24" 250;
+    expected = "10.0.1.250";
+  };
+
+  testCountsHostsAcrossOctets = {
+    expr = host "10.0.4.9/22" 300;
+    expected = "10.0.5.44";
+  };
+
+  testRejectsHostOutsideTheSubnet = {
+    expr = host "10.0.1.1/24" 256;
+
+    expectedError = {
+      type = "ThrownError";
+      msg = "host 256 is outside '10.0.1.1/24'";
     };
   };
 }

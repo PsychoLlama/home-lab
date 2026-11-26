@@ -11,7 +11,6 @@ The lab itself is described in `units/` with [rhizome](https://github.com/Psycho
 - **`units/nova/`**: What exists. The datacenter (`default.nix`), its machines (`hosts/`), and things on the network that aren't ours to configure (`devices/`).
 - **`units/hardware/`**, **`units/services/`**, **`units/stacks/`**, **`units/programs/`**: What a machine can be and run. A stack is a role specific to this lab (`router`, `file-server`); a service is smaller; a program is for whoever logs in.
 - **`units/platform/`**: The vocabulary. The `datacenter` and `host` levels and scopes, the channels units talk over, and the baseline every machine gets.
-- **`units/lib/`**: Plain functions.
 
 There are no NixOS option modules. A service is a unit: its input is typed by rhizome, including it is what enables it, and it writes straight to `nixos.module` (or `home-manager.module`). What others need to know about it is an attribute (`dns.metrics-port`, `zfs.decryption-target`) or a channel.
 
@@ -26,7 +25,7 @@ Every file is an attrset, usually built with `rhizome.unit "<name>"`, which name
 - A unit refers to its own definitions through its argument, named after it: `rhizome.unit "vpn" (vpn: { … vpn.tag … })`. Never `rec`.
 - Input is `cfg`: `rhizome.component (cfg: { type.exit-node = …; })`.
 - Build record types from the channels they carry: `name = host.name.type`, not `t.str`.
-- Helpers that belong to a unit live in its `lib`: `dhcp.lib.client-id`, `dns.lib.authoritative`. `units/lib/` is for what belongs to none (`cidr`).
+- Helpers that belong to a unit live in its `lib`: `dhcp.lib.client-id`, `dns.lib.authoritative`. What belongs to none is a plain file in `units/platform/` (`network`).
 - A channel belongs to the unit that reads it: `dhcp.reservation` is in `services/dhcp`. `platform/` holds what several units read.
 
 ```nix
@@ -80,7 +79,7 @@ Rules worth knowing:
 - Rhizome checks the whole tree before anything is built: a channel nobody reads, a value nobody provides, and cycles between channels are errors.
 - A component that both reads a datacenter channel and writes one makes every channel it writes depend on every channel it reads. If that forms a cycle, split it: see `offers` beside `main` in `units/stacks/router.nix`.
 - If the list of emissions depends on what was read (one `dns.record` per route), declare `emits`.
-- `just graph` draws who writes what to whom, as `lab.svg`.
+- `just graph` draws who writes what to whom, as `nova.svg`.
 
 ### Secrets
 
@@ -94,12 +93,10 @@ VM tests are flake checks. Run them all with `nix flake check`, or one by name:
 just test dhcp  # units/services/dhcp/vm-test.nix
 ```
 
-A unit exports its VM test as `vm-test`: a `vm-test.nix` beside its `default.nix`. Every one found becomes a check named for the unit. It describes its machines as a tree, the same way the lab is described, using the stand-in scopes in `units/platform/test.nix`:
+A VM test is a `vm-test.nix` beside the unit it covers, listed in `units/tests.nix`. It is an emission on `test.check`, and each one collected becomes a flake check of the same name. It describes its machines as a tree, the same way the lab is described, using the stand-in scopes in `units/platform/test.nix`:
 
 ```nix
-test.vm {
-  name = "dhcp-assignment";
-
+test.vm "dhcp" {
   tree = test.datacenter { networks.test.cidr = "10.0.5.3/24"; } [
     (test.host { name = "server"; } [
       (dhcp.unit { interfaces.test = "eth1"; })

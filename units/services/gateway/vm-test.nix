@@ -14,9 +14,7 @@ let
   };
 in
 
-test.vm {
-  name = "gateway";
-
+test.vm "gateway" {
   tree =
     test.datacenter
       {

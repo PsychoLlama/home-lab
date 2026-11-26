@@ -1,3 +1,4 @@
+# Network arithmetic: what follows from an address and a prefix length.
 { lib, rhizome, ... }:
 
 let
@@ -244,11 +245,39 @@ let
         describeSubnet
       ]
     );
+
+  /**
+    An address in a CIDR's subnet, counted from the network address.
+
+    # Example
+
+    ```nix
+    hostV4 "10.0.1.1/24" 250
+    => "10.0.1.250"
+    ```
+
+    # Type
+
+    ```
+    hostV4 :: String -> Int -> String
+    ```
+  */
+  hostV4 =
+    cidr: number:
+    let
+      parsed = parseCidr cidr;
+      size = pow2 (32 - parsed.prefix-length);
+      network = parsed.address - lib.mod parsed.address size;
+    in
+    lib.throwIfNot (number >= 0 && number < size) "host ${toString number} is outside '${cidr}'" (
+      formatAddress (network + number)
+    );
 in
 
 {
   v4 = {
     parse = parseV4;
+    host = hostV4;
 
     # What `parse` returns.
     type =

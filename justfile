@@ -12,7 +12,7 @@ fmt:
 fmt-check:
   treefmt --fail-on-change
 
-# Run one of the VM tests under `nixos/tests`.
+# Run one of the VM tests listed in `units/tests.nix`.
 test expr:
   @nix run ".#checks.$(nix eval --impure --raw --expr builtins.currentSystem).{{ expr }}.driver"
 
@@ -20,9 +20,9 @@ test expr:
 test-unit file="":
   nix-unit --quiet --flake '.#libTests{{ if file == "" { "" } else { "." + '"' + file + '"' } }}'
 
-# Draw how the lab's units are connected, as `lab.svg`.
+# Draw how the lab's units are connected, as `nova.svg`.
 graph:
-  nix eval --raw '.#graphs.lab' | nix shell nixpkgs#graphviz -c dot -Tsvg > lab.svg
+  nix eval --raw '.#graphs.nova' | nix shell nixpkgs#graphviz -c dot -Tsvg > nova.svg
 
 # Update all flake inputs.
 update:

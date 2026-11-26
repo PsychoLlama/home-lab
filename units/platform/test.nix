@@ -1,6 +1,6 @@
-# Stand-ins for the datacenter and host scopes, for VM tests. A test
-# describes its machines as a tree, the same way the lab is described, and
-# gets back a module per node.
+# VM tests, and stand-ins for the datacenter and host scopes to write them
+# with. A test describes its machines as a tree, the same way the lab is
+# described.
 {
   lib,
   rhizome,
@@ -93,33 +93,43 @@ rhizome.unit "test" (test: {
       map (node: lib.nameValuePair node.name node.module) ((rhizome.eval { } tree).collect test.node)
     );
 
+  # A VM test, as a NixOS test module. Reaches the root.
+  check = rhizome.channel {
+    merge = rhizome.merge.list;
+
+    type = {
+      name = t.str;
+      module = t.any;
+    };
+  };
+
   /**
-    A VM test: its machines as a tree, and a script to drive them. A unit
-    exports one as `vm-test`, and it becomes a flake check named for the
-    unit.
+    A VM test: its machines as a tree, and a script to drive them. Include
+    it in `units.tests.unit` to make it a flake check of the same name.
 
     # Type
 
     ```
-    vm :: { name :: String, tree :: Node | [Node], script :: String } -> Module
+    vm :: String -> { tree :: Node | [Node], script :: String } -> Emission
     ```
   */
   vm =
-    {
-      name,
-      tree,
-      script,
-    }:
-    {
+    name:
+    { tree, script }:
+    test.check {
       inherit name;
-      nodes = test.nodes tree;
-      testScript = script;
 
-      # What every machine in the lab has, that modules may rely on.
-      defaults.imports = [
-        inputs.colmena.nixosModules.deploymentOptions
-        inputs.colmena.nixosModules.assertionModule
-        inputs.agenix.nixosModules.default
-      ];
+      module = {
+        inherit name;
+        nodes = test.nodes tree;
+        testScript = script;
+
+        # What every machine in the lab has, that modules may rely on.
+        defaults.imports = [
+          inputs.colmena.nixosModules.deploymentOptions
+          inputs.colmena.nixosModules.assertionModule
+          inputs.agenix.nixosModules.default
+        ];
+      };
     };
 })
