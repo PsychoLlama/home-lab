@@ -6,15 +6,15 @@ NixOS configurations for my home lab infrastructure.
 
 `flake.nix` declares inputs. `outputs.nix` is every output, in one file.
 
-The lab itself is described in `units/` with [rhizome](https://github.com/PsychoLlama/rhizome.nix): one tree per datacenter (`units/datacenters/nova.nix`) holding every machine. `outputs.nix` evaluates it once and reads everything from the result: the colmena hive, the Terraform config, who decrypts which secret, and a graph.
+The lab itself is described in `units/` with [rhizome](https://github.com/PsychoLlama/rhizome.nix): one tree per datacenter (`units/nova/`) holding everything in it. `outputs.nix` evaluates it once and reads everything from the result: the colmena hive, the Terraform config, who decrypts which secret, and a graph.
 
-- **`units/platform/`**: The vocabulary. The `datacenter` and `host` levels and scopes, and the channels units talk over.
-- **`units/datacenters/`**, **`units/hosts/`**: One file each. A host is a short list: hardware, then what runs on it.
-- **`units/hardware/`**: Device profiles (`raspberry-pi-4`, `cm3588`).
-- **`units/services/`**, **`units/stacks/`**: What a machine can run. A stack is a role specific to this lab (`router`, `file-server`); a service is smaller.
-- **`units/system/baseline.nix`**: What every machine gets. The host scope includes it.
-- **`units/devices/`**, **`units/lib/`**: Plain data about things on the network that aren't ours to configure, and plain functions.
-- **`modules/platforms/<platform>/lab/`**: Plain NixOS and home-manager option modules (`presets/` configure one program, `services/` wrap one behind `lab.services.*`). Units turn these on. They know nothing about other machines, or about units.
+- **`units/nova/`**: What exists. The datacenter (`default.nix`), its machines (`hosts/`), and things on the network that aren't ours to configure (`devices/`).
+- **`units/hardware/`**, **`units/services/`**, **`units/stacks/`**: What a machine can be and run. A stack is a role specific to this lab (`router`, `file-server`); a service is smaller.
+- **`units/platform/`**: The vocabulary. The `datacenter` and `host` levels and scopes, the channels units talk over, and the baseline every machine gets.
+- **`units/lib/`**: Plain functions.
+- **`modules/platforms/<platform>/lab/`**: NixOS and home-manager option modules that units turn on. They know nothing about other machines, or about units.
+
+Services are moving out of `modules/platforms` and into their units, where input is typed by rhizome and including the unit is what enables it. `services/ntfy.nix` and `stacks/ingress/private` are done this way. Prefer it for anything new.
 
 ### Units
 
@@ -22,9 +22,11 @@ The lab itself is described in `units/` with [rhizome](https://github.com/Psycho
 
 Every file is an attrset, usually built with `rhizome.unit "<name>"`, which names each definition after its attribute (`dns.record`, `router.offers`).
 
-- **`unit` is what you include**: `services.ntfy.unit`, `stacks.router.unit`, `hosts.nas-001.unit`. It may be one component or a list of things that belong together; the consumer doesn't care which.
+- **`unit` is what you include**: `services.ntfy.unit`, `stacks.router.unit`, `nova.hosts.nas-001.unit`. It may be one component or a list of things that belong together; the consumer doesn't care which.
 - Anything else is what the unit offers alongside: channels (`services.vpn.tag`), parts, values.
-- Inside `rhizome.unit`, refer to siblings through `self`, never `rec`.
+- A unit refers to its own definitions through its argument, named after it: `rhizome.unit "vpn" (vpn: { … vpn.tag … })`. Never `rec`.
+- Input is `cfg`: `rhizome.component (cfg: { type.exit-node = …; })`.
+- Build record types from the channels they carry: `name = host.name.type`, not `t.str`.
 
 ```nix
 { rhizome, units, ... }:
@@ -42,11 +44,15 @@ rhizome.unit "ntfy" {
       (vpn.tag "ntfy")
       (ingress.private { name = "ntfy.${zone.domain}"; backend = "${name}:2586"; tag = "ntfy"; })
       (prometheus.target { job = "ntfy"; host = name; port = 9095; tag = "ntfy"; })
-      (nixos.module { lab.services.ntfy.enable = true; })
+      (nixos.module { services.ntfy-sh = { enable = true; /* … */ }; })
     ];
   };
 }
 ```
+
+### Devices
+
+A device is a component in the datacenter, outside any host. It says what it needs and whichever machine provides that picks it up: `device.reservation` (a fixed address, read by the router's DHCP), `device.forward` (ports opened to the internet, read by the router's NAT and firewall), `prometheus.target` (the ESP sensors).
 
 ### Talking between machines
 
@@ -60,6 +66,7 @@ A unit never looks at another machine's config. It writes to a channel, and whoe
 | `vpn.tag` | a unit, for its own host | `services.vpn`, which reports `vpn.node` to Terraform |
 | `prometheus.target` | anything with metrics | `stacks.observability`, and Terraform for ACL grants |
 | `ingress.private`, `ingress.public` | a service wanting a name | `stacks.ingress.private`, Terraform |
+| `device.reservation`, `device.forward` | devices in `nova/devices` | `stacks.router` |
 | `dns.record` | `stacks.ingress.private` | the router's DNS |
 | `dns.nameserver`, `dns.authority` | the router's DNS | the router's DHCP, Terraform |
 | `secrets.recipients` | `secrets.use { file }` | `secrets.nix` |

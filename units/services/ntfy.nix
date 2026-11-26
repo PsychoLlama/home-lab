@@ -12,6 +12,8 @@ let
   inherit (units.services) vpn;
 
   tag = "ntfy";
+  port = 2586;
+  metrics-port = 9095;
 in
 
 rhizome.unit "ntfy" {
@@ -23,12 +25,15 @@ rhizome.unit "ntfy" {
 
     config =
       { zone, name }:
+      let
+        address = "ntfy.${zone.domain}";
+      in
       [
         (vpn.tag tag)
 
         (ingress.private {
-          name = "ntfy.${zone.domain}";
-          backend = "${name}:2586";
+          name = address;
+          backend = "${name}:${toString port}";
           inherit tag;
           streaming = true;
         })
@@ -36,14 +41,20 @@ rhizome.unit "ntfy" {
         (prometheus.target {
           job = "ntfy";
           host = name;
-          port = 9095;
+          port = metrics-port;
           inherit tag;
         })
 
         (nixos.module {
-          lab.services.ntfy = {
+          services.ntfy-sh = {
             enable = true;
-            prometheus.enable = true;
+
+            settings = {
+              base-url = "https://${address}";
+              listen-http = "0.0.0.0:${toString port}";
+              enable-metrics = true;
+              metrics-listen-http = "0.0.0.0:${toString metrics-port}";
+            };
           };
         })
       ];

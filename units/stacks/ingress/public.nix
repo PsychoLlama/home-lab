@@ -10,7 +10,7 @@ let
   inherit (units.services) vpn;
 in
 
-rhizome.unit "ingress.public" (self: {
+rhizome.unit "ingress.public" (public: {
   main = rhizome.component [
     (vpn.tag "public-gateway")
     (nixos.module { lab.services.tunnel.enable = true; })
@@ -20,6 +20,6 @@ rhizome.unit "ingress.public" (self: {
     # Cloudflare Tunnel token.
     (secrets.use { file = "modules/platforms/nixos/lab/services/tunnel/cloudflare-tunnel-token.age"; })
 
-    self.main
+    public.main
   ];
 })

@@ -13,6 +13,7 @@
 let
   inherit (units.platform)
     datacenter
+    device
     dns
     host
     ingress
@@ -20,8 +21,6 @@ let
     prometheus
     ;
   inherit (units.services) vpn;
-
-  inherit (units.devices) access-point xbox;
 
   tag = "router";
 
@@ -34,7 +33,7 @@ let
   };
 in
 
-rhizome.unit "router" (self: {
+rhizome.unit "router" (router: {
   # The DNS server stands apart from the rest: it reads the records other
   # machines publish, and the router reads the nameservers it offers.
   dns = rhizome.component {
@@ -168,16 +167,19 @@ rhizome.unit "router" (self: {
   main = rhizome.component {
     uses = {
       inherit (datacenter) zone;
-      inherit (host) name address;
+      inherit (host) address;
       nameservers = dns.nameserver;
+      reservations = device.reservation;
+      forwards = device.forward;
     };
 
     config =
       {
         zone,
-        name,
         address,
         nameservers,
+        reservations,
+        forwards,
       }:
       [
         (nixos.module (
@@ -276,14 +278,14 @@ rhizome.unit "router" (self: {
                       type = "A";
                     };
                   }
-                  {
-                    key = "${discovery.server.dns.prefix.host.key}/access-point";
-                    value = json.generate "access-point-record.json" {
-                      host = access-point.address;
-                      type = "A";
-                    };
-                  }
-                ];
+                ]
+                ++ map (device: {
+                  key = "${discovery.server.dns.prefix.host.key}/${device.name}";
+                  value = json.generate "${device.name}-record.json" {
+                    host = device.address;
+                    type = "A";
+                  };
+                }) (lib.filter (device: device.publish) reservations);
 
                 allowInterfaces = [
                   home.interface
@@ -305,41 +307,11 @@ rhizome.unit "router" (self: {
                 # depends on the gateway to forward traffic.
                 inherit nameservers;
 
-                reservations = [
-                  # UniFi U6-Lite access point
-                  {
-                    type = "hw-address";
-                    id = access-point.mac;
-                    ip-address = access-point.address;
-                  }
-
-                  {
-                    type = "hw-address";
-                    id = xbox.mac;
-                    ip-address = xbox.address;
-                  }
-
-                  # Withings Scale
-                  {
-                    type = "hw-address";
-                    id = "00:24:E4:D0:77:56";
-                    ip-address = "10.0.2.240";
-                  }
-
-                  # Withings BPM
-                  {
-                    type = "hw-address";
-                    id = "00:24:E4:C9:CA:0A";
-                    ip-address = "10.0.2.241";
-                  }
-
-                  # Withings Sleep
-                  {
-                    type = "hw-address";
-                    id = "00:24:E4:AB:2E:FE";
-                    ip-address = "10.0.2.242";
-                  }
-                ];
+                reservations = map (device: {
+                  type = "hw-address";
+                  id = device.mac;
+                  ip-address = device.address;
+                }) reservations;
               };
 
             };
@@ -347,17 +319,20 @@ rhizome.unit "router" (self: {
             # Although not technically part of the home lab, this is still my home
             # router and some networking requirements are bound to bleed over.
             networking = {
-              # Open ports for multiplayer gaming on Xbox Live.
-              nat.forwardPorts = lib.flatten (
-                lib.mapAttrsToList (
-                  proto: ports:
-                  lib.forEach ports (port: {
-                    inherit proto;
-                    sourcePort = port;
-                    destination = "${xbox.address}:${toString port}";
-                  })
-                ) xbox.ports
-              );
+              # What devices ask to have opened to the internet.
+              nat.forwardPorts = lib.concatMap (
+                forward:
+                lib.concatLists (
+                  lib.mapAttrsToList (
+                    proto:
+                    map (port: {
+                      inherit proto;
+                      sourcePort = port;
+                      destination = "${forward.address}:${toString port}";
+                    })
+                  ) { inherit (forward) tcp udp; }
+                )
+              ) forwards;
 
               firewall.interfaces =
                 let
@@ -369,8 +344,8 @@ rhizome.unit "router" (self: {
                   ${home.interface}.allowedUDPPorts = mdns;
 
                   ${wan.interface} = {
-                    allowedUDPPorts = xbox.ports.udp;
-                    allowedTCPPorts = xbox.ports.tcp;
+                    allowedUDPPorts = lib.concatMap (forward: forward.udp) forwards;
+                    allowedTCPPorts = lib.concatMap (forward: forward.tcp) forwards;
                   };
                 };
             };
@@ -380,8 +355,8 @@ rhizome.unit "router" (self: {
   };
 
   unit = [
-    self.dns
-    self.offers
-    self.main
+    router.dns
+    router.offers
+    router.main
   ];
 })

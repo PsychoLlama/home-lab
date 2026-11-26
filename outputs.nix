@@ -8,7 +8,7 @@ let
   units = rhizome.load ./units { inherit inputs lib; };
 
   # The whole lab, evaluated once. Everything about it is read from here.
-  lab = rhizome.eval { } units.datacenters.nova.unit;
+  lab = rhizome.eval { } units.nova.unit;
 
   machines = lib.listToAttrs (
     map (machine: lib.nameValuePair machine.name machine) (lab.collect units.platform.nixos.machine)

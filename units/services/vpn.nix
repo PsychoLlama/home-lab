@@ -17,7 +17,7 @@ let
     ;
 in
 
-rhizome.unit "vpn" (self: {
+rhizome.unit "vpn" (vpn: {
   # A tag this machine carries, written by whatever runs on it.
   tag = rhizome.channel {
     level = host.level;
@@ -32,41 +32,41 @@ rhizome.unit "vpn" (self: {
     optional = true;
 
     type = {
-      name = t.str;
-      tags = t.list t.str;
+      name = host.name.type;
+      tags = t.list vpn.tag.type;
     };
   };
 
   # Joins the machine to the tailnet, carrying whatever tags the units on
   # it ask for.
-  client = rhizome.component (input: {
+  client = rhizome.component (cfg: {
     # Offer this machine as a way out to the internet.
     type.exit-node = t.default t.bool false;
 
     uses = {
       inherit (host) name;
-      tags = self.tag;
+      tags = vpn.tag;
     };
 
     config =
       { name, tags }:
       [
-        (self.node {
+        (vpn.node {
           inherit name;
-          tags = lib.optional input.exit-node "exit-node" ++ tags;
+          tags = lib.optional cfg.exit-node "exit-node" ++ tags;
         })
 
         (nixos.module {
           lab.services.vpn.client = {
             enable = true;
-            exitNode = input.exit-node;
+            exitNode = cfg.exit-node;
           };
         })
       ];
   });
 
-  unit = input: [
-    (self.client input)
+  unit = cfg: [
+    (vpn.client cfg)
 
     # Tailscale OAuth client secret for automatic node authentication.
     # Create at: https://login.tailscale.com/admin/settings/oauth

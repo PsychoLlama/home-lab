@@ -2,7 +2,7 @@
 { units, ... }:
 
 let
-  inherit (units) hosts;
+  inherit (units.nova) devices hosts;
 
   # A /24 whose gateway is `.1`, handing out the given range.
   network = prefix: start: end: {
@@ -39,5 +39,10 @@ in
         hosts.rpi4-001.unit
         hosts.rpi4-002.unit
         hosts.rpi4-003.unit
+
+        devices.access-point.unit
+        devices.xbox.unit
+        devices.withings.unit
+        devices.sensors.unit
       ];
 }

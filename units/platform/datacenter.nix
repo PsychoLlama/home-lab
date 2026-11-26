@@ -6,11 +6,11 @@ let
   t = rhizome.types;
 in
 
-rhizome.unit "datacenter" (self: {
+rhizome.unit "datacenter" (datacenter: {
   level = rhizome.level { within = rhizome.root; };
 
   zone = rhizome.channel {
-    level = self.level;
+    level = datacenter.level;
     merge = rhizome.merge.one;
     optional = true;
 
@@ -29,30 +29,29 @@ rhizome.unit "datacenter" (self: {
   # Every network, by name. Each is `{ ipv4 = { cidr; dhcp.pools; }; }`,
   # where the address in `cidr` is the gateway.
   networks = rhizome.channel {
-    level = self.level;
+    level = datacenter.level;
     type = t.attrs;
     merge = rhizome.merge.one;
     optional = true;
   };
 
-  scope = rhizome.scope (input: {
-    level = self.level;
-    label = input.name;
+  scope = datacenter.level.scope (cfg: {
+    label = cfg.name;
 
     type = {
       name = t.str;
       domain = t.str;
       tailnet = t.str;
-      networks = t.attrs;
+      networks = datacenter.networks.type;
     };
 
-    members = [
-      (self.zone {
-        inherit (input) domain tailnet;
-        datacenter = input.name;
+    config = [
+      (datacenter.zone {
+        inherit (cfg) domain tailnet;
+        datacenter = cfg.name;
       })
 
-      (self.networks input.networks)
+      (datacenter.networks cfg.networks)
       units.platform.terraform.unit
     ];
   });

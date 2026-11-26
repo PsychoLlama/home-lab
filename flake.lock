@@ -129,11 +129,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1795714043,
-        "narHash": "sha256-egWpRAl4dwhg+jNl/6+sdoMl9NpAQKfl9HDfJvvB6HE=",
+        "lastModified": 1795717702,
+        "narHash": "sha256-YMc2FBEmipLLd92VlCMGvAzUsBoh6Q2g8oo2zYZ287k=",
         "ref": "wip/channels",
-        "rev": "b0eab5bc806902966baea026f72f26d783bcfcb5",
-        "revCount": 4,
+        "rev": "10daa05856f45167734b212e3c07c036e8536f5e",
+        "revCount": 6,
         "type": "git",
         "url": "file:///home/overlord/projects/psychollama/rhizome.nix"
       },

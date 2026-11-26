@@ -7,13 +7,13 @@ let
 in
 
 rhizome.unit "host" (
-  self:
+  host:
 
   let
     fact =
       type:
       rhizome.channel {
-        level = self.level;
+        level = host.level;
         inherit type;
         merge = rhizome.merge.one;
         optional = true;
@@ -32,24 +32,23 @@ rhizome.unit "host" (
     # SSH host keys, for encrypting secrets to this machine.
     keys = fact (t.list t.str);
 
-    scope = rhizome.scope (input: {
-      level = self.level;
-      label = input.name;
+    scope = host.level.scope (cfg: {
+      label = cfg.name;
 
       type = {
-        name = t.str;
-        system = t.str;
-        address = t.str;
-        keys = t.default (t.list t.str) [ ];
+        name = host.name.type;
+        system = host.system.type;
+        address = host.address.type;
+        keys = t.default host.keys.type [ ];
       };
 
-      members = [
-        (self.name input.name)
-        (self.system input.system)
-        (self.address input.address)
-        (self.keys input.keys)
+      config = [
+        (host.name cfg.name)
+        (host.system cfg.system)
+        (host.address cfg.address)
+        (host.keys cfg.keys)
 
-        units.system.baseline.unit
+        units.platform.baseline.unit
         units.services.node-exporter.unit
         units.platform.nixos.unit
       ];

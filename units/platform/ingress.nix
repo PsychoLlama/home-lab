@@ -20,11 +20,11 @@ rhizome.unit "ingress" {
       backend = t.str;
 
       # The tag carried by the machine it runs on.
-      tag = t.str;
+      tag = units.services.vpn.tag.type;
 
       # Whether the backend speaks TLS: null for no, true to verify its
       # certificate, false to accept any.
-      tls-verify = t.default t.any null;
+      tls-verify = t.default (t.either t.bool t.null) null;
 
       # Strip Origin and Referer, for backends that reject proxied
       # requests as cross-origin.
@@ -50,7 +50,7 @@ rhizome.unit "ingress" {
       service = t.str;
 
       # Only paths matching this regex, when given.
-      path = t.default t.any null;
+      path = t.default (t.either t.str t.null) null;
 
       tls-verify = t.default t.bool true;
     };

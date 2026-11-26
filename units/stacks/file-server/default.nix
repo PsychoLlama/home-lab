@@ -15,7 +15,7 @@ let
   tag = "nas";
 in
 
-rhizome.unit "file-server" (self: {
+rhizome.unit "file-server" (server: {
   main = rhizome.component {
     uses = {
       inherit (datacenter) zone;
@@ -181,6 +181,6 @@ rhizome.unit "file-server" (self: {
     # Generate entries with: htpasswd -nB workstation-hostname
     (secrets.use { file = "modules/platforms/nixos/lab/services/restic-server/restic-htpasswd.age"; })
 
-    self.main
+    server.main
   ];
 })

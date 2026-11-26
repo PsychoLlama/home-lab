@@ -19,7 +19,7 @@ let
   inherit (units.services) vpn;
 in
 
-rhizome.unit "terraform" (self: {
+rhizome.unit "terraform" (terraform: {
   config = rhizome.channel {
     type = t.attrs;
     merge = rhizome.merge.one;
@@ -44,7 +44,7 @@ rhizome.unit "terraform" (self: {
         targets,
       }:
       [
-        (self.config {
+        (terraform.config {
           lab = { inherit (zone) domain datacenter; };
 
           router = {
@@ -82,7 +82,7 @@ rhizome.unit "terraform" (self: {
 
           # Tag to ports. Prometheus is granted these, and nothing else.
           monitoring.grants = lib.mapAttrs (_: group: lib.unique (map (target: target.port) group)) (
-            lib.groupBy (target: target.tag) targets
+            lib.groupBy (target: target.tag) (lib.filter (target: target.tag != null) targets)
           );
         })
       ];

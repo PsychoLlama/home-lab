@@ -6,7 +6,7 @@ let
   t = rhizome.types;
 in
 
-rhizome.unit "secrets" (self: {
+rhizome.unit "secrets" (secrets: {
   # Reaches the root: `secrets.nix` reads it from outside the lab.
   recipients = rhizome.channel {
     merge = rhizome.merge.list;
@@ -15,20 +15,20 @@ rhizome.unit "secrets" (self: {
     type = {
       # Path of the encrypted file, from the repository root.
       file = t.str;
-      keys = t.list t.str;
+      keys = units.platform.host.keys.type;
     };
   };
 
   # This machine decrypts the file.
-  use = rhizome.component (input: {
+  use = rhizome.component (cfg: {
     type.file = t.str;
     uses = { inherit (units.platform.host) keys; };
 
     config =
       { keys }:
       [
-        (self.recipients {
-          inherit (input) file;
+        (secrets.recipients {
+          inherit (cfg) file;
           inherit keys;
         })
       ];

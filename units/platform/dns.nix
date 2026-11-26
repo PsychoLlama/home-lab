@@ -28,7 +28,7 @@ rhizome.unit "dns" {
   authority = rhizome.channel {
     level = datacenter.level;
     type = {
-      host = t.str;
+      host = units.platform.host.name.type;
       suffixes = t.list t.str;
     };
     merge = rhizome.merge.one;

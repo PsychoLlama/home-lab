@@ -13,7 +13,7 @@ let
     };
 in
 
-rhizome.unit "nixos" (self: {
+rhizome.unit "nixos" (nixos: {
   # A NixOS module for the machine.
   module = rhizome.channel {
     level = host.level;
@@ -36,7 +36,7 @@ rhizome.unit "nixos" (self: {
   unit = rhizome.component {
     uses = {
       inherit (host) name system;
-      entries = self.module;
+      entries = nixos.module;
     };
 
     config =
@@ -46,7 +46,7 @@ rhizome.unit "nixos" (self: {
         entries,
       }:
       [
-        (self.machine {
+        (nixos.machine {
           inherit name system;
           modules = map locate entries;
         })
