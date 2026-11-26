@@ -1,0 +1,133 @@
+# The tailnet. Access between machines is granted by tag, and Terraform
+# applies the tags, so a machine only has to say which ones it carries.
+{
+  lib,
+  rhizome,
+  units,
+  ...
+}:
+
+let
+  t = rhizome.types;
+  inherit (units.platform)
+    datacenter
+    host
+    nixos
+    secrets
+    ;
+in
+
+rhizome.unit "vpn" (vpn: {
+  # A tag this machine carries, written by whatever runs on it.
+  tag = rhizome.channel {
+    level = host.level;
+    type = t.str;
+    merge = rhizome.merge.list;
+  };
+
+  # A machine on the tailnet, with every tag it carries.
+  node = rhizome.channel {
+    level = datacenter.level;
+    merge = rhizome.merge.list;
+    optional = true;
+
+    type = {
+      name = host.name.type;
+      tags = t.list vpn.tag.type;
+    };
+  };
+
+  # Joins the machine to the tailnet, carrying whatever tags the units on
+  # it ask for.
+  client = rhizome.component (cfg: {
+    # Offer this machine as a way out to the internet.
+    type.exit-node = t.default t.bool false;
+
+    uses = {
+      inherit (datacenter) zone;
+      inherit (host) name;
+      tags = vpn.tag;
+    };
+
+    config =
+      {
+        zone,
+        name,
+        tags,
+      }:
+      [
+        (vpn.node {
+          inherit name;
+          tags = lib.optional cfg.exit-node "exit-node" ++ tags;
+        })
+
+        (nixos.module (
+          { config, ... }:
+          {
+            age.secrets.tailscale-oauth.file = ./tailscale-oauth.age;
+
+            services.tailscale = {
+              enable = true;
+              authKeyFile = config.age.secrets.tailscale-oauth.path;
+
+              # OAuth client secrets register ephemeral nodes by default, which the
+              # control plane purges after a node is offline past a timeout. A single
+              # extended outage (e.g. an ISP blip) then silently deletes every lab node
+              # from the tailnet. Force non-ephemeral registration so nodes persist
+              # across outages. preauthorized skips manual device approval.
+              authKeyParameters = {
+                ephemeral = false;
+                preauthorized = true;
+              };
+
+              extraUpFlags =
+                let
+                  # Minimal tags for initial auth - Terraform manages the full set
+                  initial = lib.concatMapStringsSep "," (tag: "tag:${tag}") [
+                    "lab"
+                    zone.datacenter
+                  ];
+                in
+                [ "--advertise-tags=${initial}" ] ++ lib.optionals cfg.exit-node [ "--advertise-exit-node" ];
+            };
+
+            # tailscaled reads the host's base resolver once at startup and never
+            # re-reads it. It also registers itself with resolvconf exclusively, so
+            # the merged `/etc/resolv.conf` lists only tailscaled, which it discards
+            # as a loop. Starting before the DHCP client therefore leaves it with no
+            # upstreams permanently: every name outside the tailnet SERVFAILs until
+            # something re-triggers the config, and a host that builds on itself
+            # can't resolve the binary cache.
+            #
+            # dhcpcd is `Type=forking`, so `network-online.target` is only reached
+            # once the lease is in and the resolvconf record is written.
+            #
+            # Hosts that set `networking.nameservers` get a static resolvconf record
+            # from early boot and never race. Ordering them here would stall
+            # tailscaled behind a WAN lease, and on a router it would drag CoreDNS
+            # (which starts after tailscaled) along with it — leaving the LAN
+            # without DNS during an ISP outage, exactly when it's least welcome.
+            systemd.services.tailscaled = lib.mkIf (config.networking.nameservers == [ ]) {
+              wants = [ "network-online.target" ];
+              after = [ "network-online.target" ];
+            };
+
+            # Exit nodes require IP forwarding
+            boot.kernel.sysctl = lib.mkIf cfg.exit-node {
+              "net.ipv4.ip_forward" = 1;
+              "net.ipv6.conf.all.forwarding" = 1;
+            };
+          }
+        ))
+      ];
+  });
+
+  unit = cfg: [
+    (vpn.client cfg)
+
+    # Tailscale OAuth client secret for automatic node authentication.
+    # Create at: https://login.tailscale.com/admin/settings/oauth
+    # Scope: auth_keys (write), with tags containing all lab node tags.
+    (secrets.use { file = "units/services/vpn/tailscale-oauth.age"; })
+  ];
+})

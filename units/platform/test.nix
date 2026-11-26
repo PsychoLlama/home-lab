@@ -120,7 +120,6 @@ rhizome.unit "test" (test: {
         inputs.colmena.nixosModules.deploymentOptions
         inputs.colmena.nixosModules.assertionModule
         inputs.agenix.nixosModules.default
-        inputs.self.nixosModules.nixos-platform
       ];
     };
 })

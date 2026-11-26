@@ -19,7 +19,7 @@ Run 'em with `just test <name>`:
 just test dns
 ```
 
-See [all the tests here](https://github.com/PsychoLlama/home-lab/tree/main/modules/platforms/nixos/tests). Or, cripple your machine by running all the tests:
+Each test is a `vm-test.nix` beside the unit it covers, under [`units`](https://github.com/PsychoLlama/home-lab/tree/main/units). Or, cripple your machine by running all the tests:
 
 ```bash
 nix flake check
@@ -43,10 +43,11 @@ Split-horizon DNS over my `selfhosted.city` domain. Internal services are only a
 
 ## Project Structure
 
-- `modules/platforms/home-manager`: QOL configs for remote administration.
-- `units`: The lab, described with [rhizome](https://github.com/PsychoLlama/rhizome.nix). Hosts, hardware, and what runs where.
-- `modules/platforms/nixos/lab`: Library modules for building a home lab.
-- `modules/platforms/nixos/tests`: Virtual machine tests for services in `nixos/lab`.
+- `units`: The lab, described with [rhizome](https://github.com/PsychoLlama/rhizome.nix).
+  - `nova`: The datacenter, its hosts, and the devices on its network.
+  - `hardware`, `services`, `stacks`, `programs`: What a machine can be and run.
+  - `platform`: Levels, shared channels, and what every machine gets.
+- `terraform`: Cloud resources, configured from the same description.
 
 ## Inspiration
 

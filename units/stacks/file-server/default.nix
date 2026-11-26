@@ -8,9 +8,8 @@ let
     ingress
     nixos
     prometheus
-    secrets
     ;
-  inherit (units.services) vpn;
+  inherit (units.services) restic-server vpn zfs;
 
   tag = "nas";
 in
@@ -35,7 +34,7 @@ rhizome.unit "file-server" (server: {
 
         (ingress.private {
           name = "restic.${zone.domain}";
-          backend = "${name}:8000";
+          backend = "${name}:${toString restic-server.port}";
           inherit tag;
         })
 
@@ -54,66 +53,22 @@ rhizome.unit "file-server" (server: {
             ...
           }:
 
-          let
-            inherit (config.lab.filesystems.zfs) decryption pools;
-          in
-
           {
             deployment.tags = [ "file-server" ];
-            lab.filesystems.zfs = {
-              enable = true;
-              mounts = {
-                "/mnt/pool0" = "pool0";
-                "/mnt/pool0/restic" = "pool0/restic";
-                "/mnt/pool0/syncthing" = "pool0/syncthing";
-              };
-
-              pools.pool0 = {
-                vdevs = [
-                  {
-                    type = "raidz1";
-                    sources = [
-                      "nvme0n1"
-                      "nvme1n1"
-                      "nvme2n1"
-                    ];
-                  }
-                ];
-
-                # NOTE: Some properties must be set at creation time.
-                properties = {
-                  xattr = "on";
-                  acltype = "posix";
-                  atime = "off";
-                  keylocation = "prompt";
-                  compression = "on";
-                  mountpoint = "none";
-                };
-
-                datasets.restic.properties."com.sun:auto-snapshot" = "true";
-                datasets.syncthing.properties."com.sun:auto-snapshot" = "true";
-              };
-            };
-
             systemd.services.syncthing = {
-              requires = [ decryption.target ];
-              after = [ decryption.target ];
+              requires = [ zfs.decryption-target ];
+              after = [ zfs.decryption-target ];
 
               # Don't start automatically. Wait for pool decryption.
-              wantedBy = lib.mkForce [ decryption.target ];
+              wantedBy = lib.mkForce [ zfs.decryption-target ];
             };
 
             systemd.services.restic-rest-server = {
-              requires = [ decryption.target ];
-              after = [ decryption.target ];
+              requires = [ zfs.decryption-target ];
+              after = [ zfs.decryption-target ];
 
               # Don't start automatically. Wait for pool decryption.
-              wantedBy = lib.mkForce [ decryption.target ];
-            };
-
-            lab.services.restic-server = {
-              enable = true;
-              dataDir = "/mnt/pool0/restic";
+              wantedBy = lib.mkForce [ zfs.decryption-target ];
             };
 
             services = {
@@ -159,7 +114,7 @@ rhizome.unit "file-server" (server: {
 
                 autoScrub = {
                   enable = true;
-                  pools = lib.attrNames pools;
+                  pools = [ "pool0" ];
                 };
               };
             };
@@ -177,10 +132,20 @@ rhizome.unit "file-server" (server: {
   };
 
   unit = [
-    # Restic REST server htpasswd file for client authentication.
-    # Generate entries with: htpasswd -nB workstation-hostname
-    (secrets.use { file = "modules/platforms/nixos/lab/services/restic-server/restic-htpasswd.age"; })
+    # The pool itself is created by hand: see the README. For the record,
+    # `pool0` is a raidz1 of nvme0n1, nvme1n1 and nvme2n1, created with
+    # xattr=on, acltype=posix, atime=off, keylocation=prompt,
+    # compression=on and mountpoint=none. The `restic` and `syncthing`
+    # datasets set `com.sun:auto-snapshot=true`.
+    (zfs.unit {
+      mounts = {
+        "/mnt/pool0" = "pool0";
+        "/mnt/pool0/restic" = "pool0/restic";
+        "/mnt/pool0/syncthing" = "pool0/syncthing";
+      };
+    })
 
+    (restic-server.unit { data-dir = "/mnt/pool0/restic"; })
     server.main
   ];
 })

@@ -7,6 +7,8 @@ let
     nixos
     prometheus
     ;
+
+  port = 9100;
 in
 
 rhizome.unit "node-exporter" {
@@ -16,12 +18,18 @@ rhizome.unit "node-exporter" {
     config =
       { name }:
       [
-        (nixos.module { lab.services.node-exporter.enable = true; })
+        (nixos.module {
+          services.prometheus.exporters.node = {
+            enable = true;
+            enabledCollectors = [ "systemd" ];
+            inherit port;
+          };
+        })
 
         (prometheus.target {
           job = "node";
           host = name;
-          port = 9100;
+          inherit port;
 
           # Carried by every machine in the lab.
           tag = "lab";

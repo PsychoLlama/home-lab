@@ -43,10 +43,7 @@ let
   # Tests live beside the file they cover: `foo.nix` is tested by
   # `foo.test.nix`.
   testFiles = lib.filter (file: lib.hasSuffix ".test.nix" (toString file)) (
-    lib.concatMap lib.filesystem.listFilesRecursive [
-      ./modules
-      ./units
-    ]
+    lib.filesystem.listFilesRecursive ./units
   );
 
   # Keyed by the test file's path from the repo root, so nix-unit reports
@@ -55,9 +52,6 @@ let
 in
 
 {
-  nixosModules.nixos-platform = ./modules/platforms/nixos;
-  homeModules.home-manager-platform = ./modules/platforms/home-manager;
-
   # Add `pkgs.unstable` to the package set.
   overlays.unstable-packages = final: prev: {
     unstable = import inputs.nixpkgs-unstable {

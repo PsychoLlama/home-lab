@@ -25,6 +25,7 @@ let
     discovery
     dns
     gateway
+    unifi
     ;
 
   tag = "router";
@@ -61,7 +62,7 @@ rhizome.unit "router" (router: {
 
         (ingress.private {
           name = "unifi.${zone.domain}";
-          backend = "${name}:8443";
+          backend = "${name}:${toString unifi.port}";
           inherit tag;
           tls-verify = false;
 
@@ -110,8 +111,6 @@ rhizome.unit "router" (router: {
 
           {
             deployment.tags = [ "router" ];
-            # UniFi Network Controller for managing the U6-Lite AP
-            lab.services.unifi.enable = true;
 
             environment.systemPackages = [
               pkgs.unstable.bottom # System load observer
@@ -214,6 +213,13 @@ rhizome.unit "router" (router: {
           servername = "cloudflare-dns.com";
         }
       ];
+    })
+
+    # For managing the U6-Lite access point.
+    (unifi.unit {
+      network = "home";
+      interface = interfaces.home;
+      tailscale-address = "100.65.115.63";
     })
 
     router.offers

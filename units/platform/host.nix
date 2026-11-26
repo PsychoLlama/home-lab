@@ -49,8 +49,13 @@ rhizome.unit "host" (
         (host.keys cfg.keys)
 
         units.platform.baseline.unit
-        units.services.node-exporter.unit
+        units.platform.home-manager.unit
         units.platform.nixos.unit
+
+        units.services.node-exporter.unit
+        units.programs.nushell.unit
+        units.programs.starship.unit
+        units.programs.tmux.unit
       ];
     });
   }

@@ -27,16 +27,8 @@ rhizome.unit "baseline" {
         (nixos.module (
           { config, lib, ... }:
 
-          let
-            home = config.home-manager.users.root;
-          in
-
           {
-            imports = [
-              inputs.home-manager.nixosModules.home-manager
-              inputs.agenix.nixosModules.default
-              inputs.self.nixosModules.nixos-platform
-            ];
+            imports = [ inputs.agenix.nixosModules.default ];
 
             # Deploy over Tailscale (MagicDNS resolves short hostnames)
             deployment.targetHost = config.networking.hostName;
@@ -71,32 +63,11 @@ rhizome.unit "baseline" {
               settings.PasswordAuthentication = false;
             };
 
-            home-manager = {
-              useGlobalPkgs = lib.mkDefault true;
-              useUserPackages = lib.mkDefault true;
-
-              sharedModules = [
-                inputs.self.homeModules.home-manager-platform
-
-                {
-                  lab.stacks.host-defaults.enable = lib.mkDefault true;
-                }
-              ];
-            };
-
-            lab = {
-              inherit (zone) datacenter domain tailnet;
-
-              ssh = {
-                enable = lib.mkDefault true;
-                authorizedKeys = [
-                  ../../lib/keys/deploy.pub
-                  ../../lib/keys/admin.pub
-                ];
-              };
-            };
-
-            users.defaultUserShell = home.programs.nushell.package;
+            # Root access for deploys, and for me.
+            users.users.root.openssh.authorizedKeys.keyFiles = [
+              ../../lib/keys/deploy.pub
+              ../../lib/keys/admin.pub
+            ];
 
             system = {
               configurationRevision = inputs.self.rev or inputs.self.dirtyRev or "dirty";
