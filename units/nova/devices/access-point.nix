@@ -13,7 +13,7 @@ rhizome.unit "access-point" {
     })
 
     # It sends no hostname for service discovery to record.
-    (units.stacks.router.host-record {
+    (units.services.discovery.host-record {
       name = "access-point";
       inherit address;
     })

@@ -12,11 +12,10 @@ let
 
   inherit (units.platform)
     datacenter
-    dns
     ingress
     prometheus
     ;
-  inherit (units.services) vpn;
+  inherit (units.services) dns vpn;
 in
 
 rhizome.unit "terraform" (terraform: {

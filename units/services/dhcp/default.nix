@@ -9,7 +9,8 @@
 
 let
   t = rhizome.types;
-  inherit (units.platform) datacenter dns nixos;
+  inherit (units.platform) datacenter nixos;
+  inherit (units.services) discovery dns;
 
   optional = type: t.default (t.either type t.null) null;
 in
@@ -29,16 +30,6 @@ rhizome.unit "dhcp" (dhcp: {
       mac = optional t.str;
       client-id = optional t.str;
     };
-  };
-
-  # Where service discovery keeps host records in etcd. When something in
-  # the datacenter says, leases are synced there, so clients get DNS names.
-  # Uses the reverse scheme: `/dns/com/example/subdomain`.
-  discovery-prefix = rhizome.channel {
-    level = datacenter.level;
-    type = t.str;
-    merge = rhizome.merge.one-or-none;
-    optional = true;
   };
 
   lib = {
@@ -114,7 +105,7 @@ rhizome.unit "dhcp" (dhcp: {
       inherit (datacenter) networks;
       nameservers = dns.nameserver;
       reservations = dhcp.reservation;
-      inherit (dhcp) discovery-prefix;
+      inherit (discovery) registry;
     };
 
     config =
@@ -122,7 +113,7 @@ rhizome.unit "dhcp" (dhcp: {
         networks,
         nameservers,
         reservations,
-        discovery-prefix,
+        registry,
       }:
       let
         served = lib.mapAttrs (
@@ -182,7 +173,8 @@ rhizome.unit "dhcp" (dhcp: {
                     socket-name = "/run/kea/dhcp4.sock";
                   };
 
-                  hooks-libraries = lib.mkIf (discovery-prefix != null) [
+                  # Record leases for service discovery, so clients get DNS names.
+                  hooks-libraries = lib.mkIf (registry != null) [
                     {
                       library = "${kea}/lib/kea/hooks/libdhcp_run_script.so";
                       parameters = {
@@ -200,7 +192,7 @@ rhizome.unit "dhcp" (dhcp: {
                             "--set"
                             "SETTINGS"
                             (json.generate "settings.json" {
-                              etcd_prefix = discovery-prefix;
+                              etcd_prefix = registry.prefix;
                             })
                           ];
                         } ./sync-records-to-etcd.nu;

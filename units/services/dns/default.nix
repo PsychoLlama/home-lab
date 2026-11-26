@@ -1,0 +1,303 @@
+# The lab's DNS server: CoreDNS. Serves the records the datacenter's
+# machines publish, hosts found by service discovery, a hosts file, and
+# forwards the rest.
+{
+  lib,
+  rhizome,
+  units,
+  ...
+}:
+
+let
+  t = rhizome.types;
+  inherit (units.platform) datacenter host nixos;
+  inherit (units.services) discovery;
+
+  optional = type: t.default (t.either type t.null) null;
+
+  # How long answers are cached, in seconds.
+  ttl = "60";
+
+  forward =
+    upstream:
+    {
+      tls = ''
+        forward ${upstream.zone} tls://${upstream.ip} {
+          tls_servername ${upstream.servername}
+          health_check 1h
+        }
+      '';
+
+      udp = ''
+        forward ${upstream.zone} ${upstream.ip} {
+          health_check 1h
+        }
+      '';
+
+      "resolv.conf" = ''
+        forward ${upstream.zone} /etc/resolv.conf
+      '';
+    }
+    .${upstream.method};
+in
+
+rhizome.unit "dns" (dns: {
+  # Where metrics are served, when asked for.
+  metrics-port = 9153;
+
+  # A record for whichever machine serves the zone.
+  record = rhizome.channel {
+    level = datacenter.level;
+    merge = rhizome.merge.list;
+    optional = true;
+
+    type = {
+      zone = t.str;
+
+      # Any record type: `A`, `CNAME`, `TXT`.
+      type = t.str;
+
+      # Any BIND zone record identifier, usually a subdomain. `@` for the
+      # zone itself.
+      name = t.str;
+
+      value = t.str;
+      ttl = t.default t.str ttl;
+    };
+  };
+
+  # The address of a DNS server, for DHCP to hand out.
+  nameserver = rhizome.channel {
+    level = datacenter.level;
+    type = t.str;
+    merge = rhizome.merge.list;
+    optional = true;
+  };
+
+  # The names the lab's server answers for, as DNS suffixes. Split-horizon
+  # resolvers delegate exactly these: delegating the whole zone would shadow
+  # public records for names hosted outside the lab.
+  authority = rhizome.channel {
+    level = datacenter.level;
+    merge = rhizome.merge.one;
+    optional = true;
+
+    type = {
+      host = host.name.type;
+      suffixes = t.list t.str;
+    };
+  };
+
+  lib = {
+    /**
+      The names a DNS server answers for, as suffixes: every discovery
+      zone, plus one entry per record.
+
+      # Type
+
+      ```
+      authoritative :: { discovery :: [String], zones :: { [String] :: [Record] } } -> [String]
+      ```
+    */
+    authoritative =
+      { discovery, zones }:
+      lib.unique (
+        discovery
+        ++ lib.concatLists (
+          lib.mapAttrsToList (
+            zone:
+            map (
+              record:
+              # A wildcard claims the whole zone, and "@" *is* the zone. Both
+              # collapse to the zone name, which still suffix-matches.
+              if record.name == "*" || record.name == "@" then zone else "${record.name}.${zone}"
+            )
+          ) zones
+        )
+      );
+  };
+
+  unit = rhizome.component (cfg: {
+    type = {
+      # Network interfaces to listen on. Loopback is always included.
+      interfaces = t.default (t.list t.str) [ ];
+
+      # Expose Prometheus metrics on `metrics-port`.
+      metrics = t.default t.bool false;
+
+      # An `/etc/hosts` structured file, given the package set. Can be used
+      # with `pkgs.stevenblack-blocklist` for DNS-level adblock.
+      hosts = optional t.function;
+
+      # Where queries for other zones go. ORDER MATTERS. The first matching
+      # zone is used even if a more specific zone is later in the list.
+      forward = t.default (t.list {
+        # The domain pattern being forwarded. `.` matches everything.
+        zone = t.str;
+
+        # `tls` (recommended), `udp`, or `resolv.conf`.
+        method = t.default t.str "tls";
+
+        # Address of the upstream server.
+        ip = optional t.str;
+
+        # Hostname used for session validation, for `tls`.
+        servername = optional t.str;
+      }) [ ];
+    };
+
+    uses = {
+      inherit (host) name address;
+      inherit (discovery) registry;
+      records = dns.record;
+    };
+
+    config =
+      {
+        name,
+        address,
+        registry,
+        records,
+      }:
+      let
+        zones = lib.groupBy (record: record.zone) records;
+        tailnet = lib.elem "tailscale0" cfg.interfaces;
+        forwards = lib.concatMapStringsSep "\n" forward cfg.forward;
+      in
+      [
+        (dns.nameserver address)
+
+        (dns.authority {
+          host = name;
+
+          suffixes = dns.lib.authoritative {
+            discovery = lib.optional (registry != null) registry.zone;
+            inherit zones;
+          };
+        })
+
+        (nixos.module (
+          { config, pkgs, ... }:
+
+          let
+            # A BIND zone file.
+            file =
+              zone: records:
+              pkgs.unstable.writeText "${zone}.zone" ''
+                $ORIGIN ${zone}.
+                @       IN SOA dns trash (
+                        1         ; Version number
+                        60        ; Zone refresh interval
+                        30        ; Zone update retry timeout
+                        180       ; Zone TTL
+                        3600)     ; Negative response TTL
+
+                ; Custom records
+                ${lib.concatMapStrings (record: ''
+                  ${record.name}  ${record.ttl} IN ${record.type} ${record.value}
+                '') records}
+              '';
+          in
+
+          {
+            # CoreDNS caches interface addresses at startup and won't rebind later.
+            # Start after tailscaled so tailscale0 exists, but don't wait for
+            # autoconnect (circular: Tailscale needs DNS to reach control plane).
+            # Instead, restart CoreDNS after autoconnect assigns the Tailscale IPv4.
+            systemd.services.coredns = lib.mkIf tailnet {
+              wants = [ "tailscaled.service" ];
+              after = [ "tailscaled.service" ];
+            };
+
+            systemd.services.tailscaled-autoconnect = lib.mkIf tailnet {
+              serviceConfig.ExecStartPost = [ "${config.systemd.package}/bin/systemctl restart coredns.service" ];
+            };
+
+            networking = {
+              # Ignore advertised DNS servers and resolve queries locally,
+              # before any other. In HA setups, other nameservers may be
+              # unresponsive.
+              nameservers = lib.mkBefore [ "127.0.0.1" ];
+
+              # Expose DNS+UDP (no TCP support).
+              firewall.interfaces = lib.genAttrs cfg.interfaces (_: {
+                allowedUDPPorts = [ 53 ];
+                allowedTCPPorts = lib.mkIf cfg.metrics [ dns.metrics-port ];
+              });
+            };
+
+            services.coredns = {
+              enable = true;
+              package = pkgs.coredns;
+
+              # The server's name is sent as its Name Server Identifier, with
+              # `OPT` records. Useful in HA setups to tell servers apart. At
+              # the moment, only `dig` shows it.
+              config = ''
+                (common) {
+                  bind ${toString ([ "lo" ] ++ cfg.interfaces)}
+
+                  log
+                  errors
+                  local
+
+                  nsid ${config.networking.fqdnOrHostName}
+                }
+
+                ${lib.optionalString (registry != null) ''
+                  # Discovery zones get their own server block to avoid being
+                  # shadowed by wildcard zones in parent domains.
+                  ${registry.zone} {
+                    import common
+                    cache ${ttl}
+
+                    etcd {
+                      path ${registry.path}
+                      fallthrough
+                    }
+
+                    ${forwards}
+                  }
+                ''}
+
+                ${lib.concatStrings (
+                  lib.mapAttrsToList (zone: records: ''
+                    # Zone server block for ${zone}
+                    ${zone} {
+                      import common
+                      cache ${ttl}
+
+                      file ${file zone records} {
+                        reload 0
+                        fallthrough
+                      }
+
+                      ${forwards}
+                    }
+                  '') zones
+                )}
+
+                . {
+                  import common
+                  cache ${ttl}
+
+                  ${lib.optionalString cfg.metrics ''
+                    prometheus 0.0.0.0:${toString dns.metrics-port}
+                  ''}
+
+                  hosts ${if cfg.hosts == null then pkgs.emptyFile else cfg.hosts pkgs} {
+                    fallthrough
+                    reload 0
+                    ttl ${ttl}
+                  }
+
+                  # Upstream DNS servers
+                  ${forwards}
+                }
+              '';
+            };
+          }
+        ))
+      ];
+  });
+})

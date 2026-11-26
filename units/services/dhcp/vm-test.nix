@@ -5,8 +5,8 @@
 }:
 
 let
-  inherit (units.platform) dns nixos test;
-  inherit (units.services) dhcp;
+  inherit (units.platform) nixos test;
+  inherit (units.services) dhcp dns;
 
   gateway = "10.0.5.3";
   reserved = "10.0.5.68";

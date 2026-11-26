@@ -25,19 +25,39 @@ rhizome.unit "test" (test: {
     };
   };
 
-  # A datacenter holding only its networks.
+  # A datacenter holding only its name and networks.
   datacenter = datacenter.level.scope (cfg: {
-    type.networks = t.default t.attrs { };
-    config = [ (datacenter.networks (lib.mapAttrs datacenter.lib.network cfg.networks)) ];
+    type = {
+      name = t.default t.str "test";
+      domain = t.default t.str "example.com";
+      networks = t.default t.attrs { };
+    };
+
+    config = [
+      (datacenter.networks (lib.mapAttrs datacenter.lib.network cfg.networks))
+
+      (datacenter.zone {
+        inherit (cfg) domain;
+        datacenter = cfg.name;
+        tailnet = "example.ts.net";
+      })
+    ];
   });
 
   # A machine holding only what the test gives it: no baseline.
   host = host.level.scope (cfg: {
-    type.name = host.name.type;
+    type = {
+      name = host.name.type;
+
+      # Needed only by units that tell others where the machine is.
+      address = t.default host.address.type "192.0.2.1";
+    };
+
     label = cfg.name;
 
     config = [
       (host.name cfg.name)
+      (host.address cfg.address)
       test.collect
     ];
   });

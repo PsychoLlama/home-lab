@@ -13,7 +13,6 @@
 let
   inherit (units.platform)
     datacenter
-    dns
     host
     ingress
     nixos
@@ -21,8 +20,12 @@ let
     ;
   inherit (units.services) vpn;
 
-  t = rhizome.types;
-  inherit (units.services) dhcp gateway;
+  inherit (units.services)
+    dhcp
+    discovery
+    dns
+    gateway
+    ;
 
   tag = "router";
 
@@ -42,108 +45,6 @@ in
 rhizome.unit "router" (router: {
   inherit interfaces wan;
 
-  # A DNS name for something that can't announce its own.
-  host-record = rhizome.channel {
-    level = datacenter.level;
-    merge = rhizome.merge.list;
-    optional = true;
-
-    type = {
-      name = t.str;
-      address = t.str;
-    };
-  };
-
-  # The DNS server stands apart from the rest: it reads the records other
-  # machines publish, and the router reads the nameservers it offers.
-  dns = rhizome.component {
-    uses = {
-      inherit (datacenter) zone;
-      inherit (host) name address;
-      records = dns.record;
-    };
-
-    config =
-      {
-        zone,
-        name,
-        address,
-        records,
-      }:
-      let
-        # Where service discovery keeps host records.
-        discovered = "host.${zone.datacenter}.${zone.domain}";
-      in
-      [
-        (dns.nameserver address)
-
-        (dns.authority {
-          host = name;
-
-          suffixes = dns.lib.authoritative {
-            discovery = [ discovered ];
-            zones.${zone.domain} = records;
-          };
-        })
-
-        (prometheus.target {
-          job = "coredns";
-          host = name;
-          port = 9153;
-          inherit tag;
-        })
-
-        (nixos.module (
-          { config, pkgs, ... }:
-
-          let
-            inherit (config.lab.services) discovery;
-          in
-
-          {
-            lab.services.dns = {
-              enable = true;
-              interfaces = lib.attrValues interfaces ++ [ "tailscale0" ];
-              server.id = config.networking.fqdn;
-              hosts.file = "${pkgs.unstable.stevenblack-blocklist}/hosts";
-              prometheus.enable = true;
-
-              # Explicit CNAMEs for the names Caddy actually serves, collected
-              # from every ingress node. A wildcard here would be simpler, but it
-              # swallows the whole domain: any name not behind the reverse proxy
-              # resolves to Caddy, which has neither a route nor a cert for it.
-              zones.${zone.domain}.records = records;
-
-              discovery = {
-                enable = true;
-                dns.prefix = "/${discovery.server.dns.prefix.name}";
-
-                zones = [
-                  "host.${discovery.server.dns.zone}"
-                ];
-              };
-
-              forward = [
-                # MagicDNS for Tailscale hostnames (used by split-horizon CNAMEs)
-                {
-                  zone = "ts.net";
-                  method = "udp";
-                  udp.ip = "100.100.100.100";
-                }
-                {
-                  zone = ".";
-                  tls = {
-                    ip = "1.1.1.1";
-                    servername = "cloudflare-dns.com";
-                  };
-                }
-              ];
-            };
-          }
-        ))
-      ];
-  };
-
   # What the router offers the rest of the lab. Kept apart from the
   # component below, which reads what the lab offers it: one component
   # doing both would make every channel here depend on every channel there.
@@ -158,15 +59,6 @@ rhizome.unit "router" (router: {
       [
         (vpn.tag tag)
 
-        # Where the discovery server below keeps host records, so DHCP
-        # records its leases there: `/dns/city/selfhosted/nova/host`.
-        (dhcp.discovery-prefix (
-          "/"
-          + lib.concatStringsSep "/" (
-            lib.reverseList (lib.splitString "." "host.${zone.datacenter}.${zone.domain}.dns")
-          )
-        ))
-
         (ingress.private {
           name = "unifi.${zone.domain}";
           backend = "${name}:8443";
@@ -175,6 +67,13 @@ rhizome.unit "router" (router: {
 
           # UniFi checks Origin/Referer against its local address.
           strip-origin = true;
+        })
+
+        (prometheus.target {
+          job = "coredns";
+          host = name;
+          port = dns.metrics-port;
+          inherit tag;
         })
 
         (prometheus.target {
@@ -187,7 +86,7 @@ rhizome.unit "router" (router: {
         (prometheus.target {
           job = "etcd";
           host = name;
-          port = 2379;
+          inherit (discovery) port;
           inherit tag;
         })
       ];
@@ -195,19 +94,11 @@ rhizome.unit "router" (router: {
 
   main = rhizome.component {
     uses = {
-      inherit (datacenter) zone;
-      inherit (host) address;
       nameservers = dns.nameserver;
-      records = router.host-record;
     };
 
     config =
-      {
-        zone,
-        address,
-        nameservers,
-        records,
-      }:
+      { nameservers }:
       [
         (nixos.module (
           {
@@ -216,12 +107,6 @@ rhizome.unit "router" (router: {
             pkgs,
             ...
           }:
-
-          let
-            inherit (config.lab.services) discovery;
-
-            json = pkgs.formats.json { };
-          in
 
           {
             deployment.tags = [ "router" ];
@@ -277,36 +162,6 @@ rhizome.unit "router" (router: {
               dhcpcd.extraConfig = "nohook resolv.conf";
             };
 
-            lab.services = {
-              # Powers host and service discovery.
-              discovery.server = {
-                enable = true;
-                dns.zone = "${zone.datacenter}.${zone.domain}";
-
-                static-values = [
-                  {
-                    key = "${discovery.server.dns.prefix.host.key}/${config.networking.hostName}";
-                    value = json.generate "host-record.json" {
-                      host = address;
-                      type = "A";
-                    };
-                  }
-                ]
-                ++ map (device: {
-                  key = "${discovery.server.dns.prefix.host.key}/${device.name}";
-                  value = json.generate "${device.name}-record.json" {
-                    host = device.address;
-                    type = "A";
-                  };
-                }) records;
-
-                allowInterfaces = [
-                  interfaces.home
-                  interfaces.datacenter
-                ];
-              };
-            };
-
             # Although not technically part of the home lab, this is still my home
             # router and some networking requirements are bound to bleed over.
             networking = {
@@ -328,12 +183,39 @@ rhizome.unit "router" (router: {
   unit = [
     (gateway.unit { inherit interfaces wan; })
 
+    # Powers host and service discovery.
+    (discovery.unit {
+      interfaces = [
+        interfaces.home
+        interfaces.datacenter
+      ];
+    })
+
     (dhcp.unit {
       inherit interfaces;
       metrics = true;
     })
 
-    router.dns
+    (dns.unit {
+      interfaces = lib.attrValues interfaces ++ [ "tailscale0" ];
+      metrics = true;
+      hosts = pkgs: "${pkgs.unstable.stevenblack-blocklist}/hosts";
+
+      forward = [
+        # MagicDNS for Tailscale hostnames (used by split-horizon CNAMEs)
+        {
+          zone = "ts.net";
+          method = "udp";
+          ip = "100.100.100.100";
+        }
+        {
+          zone = ".";
+          ip = "1.1.1.1";
+          servername = "cloudflare-dns.com";
+        }
+      ];
+    })
+
     router.offers
     router.main
   ];

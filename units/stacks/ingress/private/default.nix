@@ -11,14 +11,13 @@
 let
   inherit (units.platform)
     datacenter
-    dns
     host
     ingress
     nixos
     prometheus
     secrets
     ;
-  inherit (units.services) vpn;
+  inherit (units.services) dns vpn;
 
   tag = "ingress";
   metrics-port = 2019;
@@ -114,6 +113,7 @@ rhizome.unit "ingress.private" (private: {
         (map (
           route:
           dns.record {
+            zone = zone.domain;
             type = "CNAME";
             name = if route.name == zone.domain then "@" else lib.removeSuffix ".${zone.domain}" route.name;
             value = "${name}.${zone.tailnet}.";

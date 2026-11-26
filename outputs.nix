@@ -109,15 +109,7 @@ in
   );
 
   # Virtual machine tests. A unit exports one as `vm-test`.
-  checks = eachSystem (
-    _: pkgs:
-    lib.mapAttrs (_: pkgs.testers.runNixOSTest) vm-tests
-    // {
-      dns = import ./modules/platforms/nixos/tests {
-        inherit pkgs inputs units;
-      } ./modules/platforms/nixos/tests/dns.nix;
-    }
-  );
+  checks = eachSystem (_: pkgs: lib.mapAttrs (_: pkgs.testers.runNixOSTest) vm-tests);
 
   devShells = eachSystem (
     system: pkgs: {
