@@ -1,5 +1,5 @@
 # Nova, the lab's only datacenter.
-{ units, define, ... }:
+{ units, ... }:
 
 let
   inherit (units.nova) devices hosts;
@@ -21,34 +21,30 @@ let
 in
 
 {
-  unit = define.group {
-    includes = [
-      (units.platform.datacenter.instance
-        {
-          name = "nova";
-          domain = "selfhosted.city";
-          tailnet = "taila3423a.ts.net";
+  unit =
+    units.platform.datacenter.instance
+      {
+        name = "nova";
+        domain = "selfhosted.city";
+        tailnet = "taila3423a.ts.net";
 
-          networks = {
-            datacenter = network "10.0.0.1/24" 10 200;
-            home = network "10.0.1.1/24" 10 250;
-            iot = network "10.0.2.1/24" 10 250;
-            work = network "10.0.3.1/24" 10 250;
-            guest = network "10.0.4.1/24" 10 250;
-          };
-        }
-        [
-          hosts.nas-001.unit
-          hosts.rpi4-001.unit
-          hosts.rpi4-002.unit
-          hosts.rpi4-003.unit
+        networks = {
+          datacenter = network "10.0.0.1/24" 10 200;
+          home = network "10.0.1.1/24" 10 250;
+          iot = network "10.0.2.1/24" 10 250;
+          work = network "10.0.3.1/24" 10 250;
+          guest = network "10.0.4.1/24" 10 250;
+        };
+      }
+      [
+        hosts.nas-001.unit
+        hosts.rpi4-001.unit
+        hosts.rpi4-002.unit
+        hosts.rpi4-003.unit
 
-          devices.access-point.unit
-          devices.xbox.unit
-          devices.withings.unit
-          devices.sensors.unit
-        ]
-      )
-    ];
-  };
+        devices.access-point.unit
+        devices.xbox.unit
+        devices.withings.unit
+        devices.sensors.unit
+      ];
 }

@@ -30,8 +30,8 @@ Conventions:
 - A file refers to its own definitions through `self`: `self.tag`. Never `rec` or a `let`: a definition has no name until the file has returned it.
 - A unit is a record. What it states goes in `provides`.
 - A definition that takes input is a function of it, typed by `type`: `define.unit (input: { type.exit-node = …; })`.
-- A group holds members and may take input, but reads nothing: `define.group { includes = [ … ]; }`. Hosts and the datacenter are groups around their instance.
-- An instance is made from its scope: `self.scope.instance (input: { … })`. Using one takes its input, then its members: `host.instance { name = "nas"; } [ … ]`.
+- A group holds members and may take input, but reads nothing: `define.group { includes = [ … ]; }`.
+- An instance is made from its scope: `self.scope.instance (input: { … })`. Using one takes its input, then its members: `host.instance { name = "nas"; } [ … ]`. A host file exports exactly that as its `unit`.
 - One value is a fact: `define.fact { scope; type; }`, stated exactly once, or at most once with a `default`. Any number of values is a collection: `define.collection { scope; type; }`, read as a list unless it has a `combine`. `allow-unread = true` lets either go unread.
 - Build record types from the facts they carry: `name = host.name.type`, not `t.str`.
 - What belongs to no unit is a file in `units/platform/` exporting only `lib` (`network`).
