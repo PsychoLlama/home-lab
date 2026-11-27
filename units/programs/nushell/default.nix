@@ -1,11 +1,11 @@
-{ units, module, ... }:
+{ units, define, ... }:
 
 let
   inherit (units.platform) home-manager nixos;
 in
 
 {
-  unit = module.component {
+  unit = define.unit {
     config = [
       (home-manager.module (
         { lib, pkgs, ... }:

@@ -4,7 +4,7 @@
   lib,
   units,
   self,
-  module,
+  define,
   ...
 }:
 
@@ -25,7 +25,7 @@ in
 {
   # Offered apart from the component below, which reads what the lab
   # offers Prometheus.
-  offers = module.component {
+  offers = define.unit {
     uses = {
       inherit (datacenter) zone;
       inherit (host) name;
@@ -44,7 +44,7 @@ in
       ];
   };
 
-  main = module.component {
+  main = define.unit {
     uses = {
       inherit (datacenter) zone;
       inherit (host) name;
@@ -194,7 +194,7 @@ in
       ];
   };
 
-  unit = module.group {
+  unit = define.group {
     config = [
       # Home Assistant long-lived access token for Prometheus scraping.
       # Create at: HA Profile → Long-Lived Access Tokens

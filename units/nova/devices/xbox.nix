@@ -1,6 +1,6 @@
 # The Xbox. It gets a fixed address so Xbox Live's ports can be forwarded
 # to it.
-{ units, module, ... }:
+{ units, define, ... }:
 
 let
   inherit (units.services) dhcp gateway;
@@ -9,7 +9,7 @@ let
 in
 
 {
-  unit = module.component {
+  unit = define.unit {
     config = [
       (dhcp.reservation {
         inherit address;

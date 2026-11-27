@@ -5,7 +5,7 @@
   rhizome,
   units,
   self,
-  module,
+  define,
   ...
 }:
 
@@ -21,12 +21,12 @@ let
 in
 
 {
-  config = module.channel {
+  config = define.fact {
     type = t.attrs;
     merge = rhizome.merge.one;
   };
 
-  unit = module.component {
+  unit = define.unit {
     uses = {
       inherit (datacenter) zone;
       inherit (dns) authority;

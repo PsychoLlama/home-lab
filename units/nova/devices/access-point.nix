@@ -1,12 +1,12 @@
 # UniFi U6-Lite access point.
-{ units, module, ... }:
+{ units, define, ... }:
 
 let
   address = "10.0.1.2";
 in
 
 {
-  unit = module.component {
+  unit = define.unit {
     config = [
       (units.services.dhcp.reservation {
         inherit address;

@@ -5,7 +5,7 @@
   rhizome,
   units,
   self,
-  module,
+  define,
   ...
 }:
 
@@ -19,7 +19,7 @@ in
   values.port = 2379;
 
   # A DNS name for something that can't announce its own.
-  host-record = module.channel {
+  host-record = define.fact {
     level = datacenter.level;
     merge = rhizome.merge.list;
     optional = true;
@@ -32,7 +32,7 @@ in
 
   # Where host records are kept, for whoever writes them or serves them.
   # Null when the datacenter has no discovery server.
-  registry = module.channel {
+  registry = define.fact {
     level = datacenter.level;
     merge = rhizome.merge.one-or-none;
     optional = true;
@@ -49,7 +49,7 @@ in
     };
   };
 
-  unit = module.component (cfg: {
+  unit = define.unit (cfg: {
     input = {
       # Non-firewalled network interfaces allowed to reach etcd.
       interfaces = t.default (t.list t.str) [ ];

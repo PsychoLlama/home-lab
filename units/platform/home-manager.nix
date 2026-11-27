@@ -4,7 +4,7 @@
   units,
   inputs,
   self,
-  module,
+  define,
   ...
 }:
 
@@ -15,13 +15,13 @@ in
 
 {
   # A Home Manager module, for every user on the machine.
-  module = module.channel {
+  module = define.fact {
     level = host.level;
     type = t.any;
     merge = rhizome.merge.entries;
   };
 
-  unit = module.component {
+  unit = define.unit {
     uses.entries = self.module;
 
     config =

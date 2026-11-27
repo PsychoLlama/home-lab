@@ -5,7 +5,7 @@
   rhizome,
   units,
   self,
-  module,
+  define,
   ...
 }:
 
@@ -22,7 +22,7 @@ in
   values.metrics-port = 9547;
 
   # A fixed address for one client, known by its MAC or by a client ID.
-  reservation = module.channel {
+  reservation = define.fact {
     level = datacenter.level;
     merge = rhizome.merge.list;
     optional = true;
@@ -94,7 +94,7 @@ in
       ];
   };
 
-  unit = module.component (cfg: {
+  unit = define.unit (cfg: {
     input = {
       # The interface each network is served on, by network name.
       interfaces = t.attrs-of t.str;

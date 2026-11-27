@@ -4,7 +4,7 @@
   rhizome,
   units,
   self,
-  module,
+  define,
   ...
 }:
 
@@ -16,7 +16,7 @@ in
 {
   values.port = 8000;
 
-  server = module.component (cfg: {
+  server = define.unit (cfg: {
     # Directory where backups are stored.
     input.data-dir = t.default t.str "/var/lib/restic";
 
@@ -46,7 +46,7 @@ in
     ];
   });
 
-  unit = module.group (cfg: {
+  unit = define.group (cfg: {
     input.data-dir = t.default t.str "/var/lib/restic";
 
     config = [

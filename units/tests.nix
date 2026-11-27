@@ -1,12 +1,12 @@
 # Every VM test. Each becomes a flake check: `just test dhcp`.
-{ units, module, ... }:
+{ units, define, ... }:
 
 let
   inherit (units) services;
 in
 
 {
-  unit = module.group {
+  unit = define.group {
     config = [
       services.dhcp.vm-test.unit
       services.dns.vm-test.unit

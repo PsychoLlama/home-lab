@@ -1,5 +1,5 @@
 # Monitoring, home automation, and notifications.
-{ units, module, ... }:
+{ units, define, ... }:
 
 let
   inherit (units.platform) host nixos;
@@ -7,9 +7,9 @@ let
 in
 
 {
-  unit = module.group {
+  unit = define.group {
     config = [
-      (host.scope
+      (host.instance
         {
           name = "rpi4-002";
           system = "aarch64-linux";

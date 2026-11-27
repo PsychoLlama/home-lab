@@ -4,7 +4,7 @@
   rhizome,
   units,
   self,
-  module,
+  define,
   ...
 }:
 
@@ -13,7 +13,7 @@ let
 
   fact =
     type:
-    module.channel {
+    define.fact {
       level = self.level;
       inherit type;
       merge = rhizome.merge.one;
@@ -22,7 +22,7 @@ let
 in
 
 {
-  level = module.level { within = units.platform.datacenter.level; };
+  level = define.level { within = units.platform.datacenter.level; };
 
   name = fact t.str;
   system = fact t.str;
@@ -33,7 +33,7 @@ in
   # SSH host keys, for encrypting secrets to this machine.
   keys = fact (t.list t.str);
 
-  scope = self.level.scope (cfg: {
+  instance = self.level.instance (cfg: {
     label = cfg.name;
 
     input = {

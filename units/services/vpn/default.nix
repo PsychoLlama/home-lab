@@ -5,7 +5,7 @@
   rhizome,
   units,
   self,
-  module,
+  define,
   ...
 }:
 
@@ -21,14 +21,14 @@ in
 
 {
   # A tag this machine carries, written by whatever runs on it.
-  tag = module.channel {
+  tag = define.fact {
     level = host.level;
     type = t.str;
     merge = rhizome.merge.list;
   };
 
   # A machine on the tailnet, with every tag it carries.
-  node = module.channel {
+  node = define.fact {
     level = datacenter.level;
     merge = rhizome.merge.list;
     optional = true;
@@ -41,7 +41,7 @@ in
 
   # Joins the machine to the tailnet, carrying whatever tags the units on
   # it ask for.
-  client = module.component (cfg: {
+  client = define.unit (cfg: {
     # Offer this machine as a way out to the internet.
     input.exit-node = t.default t.bool false;
 
@@ -124,7 +124,7 @@ in
       ];
   });
 
-  unit = module.group (cfg: {
+  unit = define.group (cfg: {
     # Offer this machine as a way out to the internet.
     input.exit-node = t.default t.bool false;
 

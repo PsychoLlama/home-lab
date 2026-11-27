@@ -10,34 +10,34 @@ The lab itself is described in `units/` with [rhizome](https://github.com/Psycho
 
 - **`units/nova/`**: What exists. The datacenter (`default.nix`), its machines (`hosts/`), and things on the network that aren't ours to configure (`devices/`).
 - **`units/hardware/`**, **`units/services/`**, **`units/stacks/`**, **`units/programs/`**: What a machine can be and run. A stack is a role specific to this lab (`router`, `file-server`); a service is smaller; a program is for whoever logs in.
-- **`units/platform/`**: The vocabulary. The `datacenter` and `host` levels and scopes, the channels units talk over, and the baseline every machine gets.
+- **`units/platform/`**: The vocabulary. The `datacenter` and `host` levels and instances, the facts units talk over, and the baseline every machine gets.
 
-There are no NixOS option modules. A service is a unit: its input is typed by rhizome, including it is what enables it, and it writes straight to `nixos.module` (or `home-manager.module`). What others need to know about it is a value (`dns.values.metrics-port`, `zfs.values.decryption-target`) or a channel.
+There are no NixOS option modules. A service is a unit: its input is typed by rhizome, including it is what enables it, and it writes straight to `nixos.module` (or `home-manager.module`). What others need to know about it is a value (`dns.values.metrics-port`, `zfs.values.decryption-target`) or a fact.
 
 ### Units
 
 `rhizome.load` mirrors the directory: `units/services/ntfy.nix` is `units.services.ntfy`. A directory's `default.nix` sits beside its files, and may not share a name with one. Files starting with `_` and `*.test.nix` are skipped.
 
-Every file receives `module`, the builders, and `self`, what the file returns. A file returns an attrset, and `load` checks it:
+Every file receives `define`, the builders, and `self`, what the file returns. A file returns an attrset, and `load` checks it:
 
-- Every attribute is a definition made with `module`, and takes its name from the attribute and the file's path: `tag = module.channel { … }` in `units/services/vpn` is `services.vpn.tag`.
+- Every attribute is a definition made with `define`, and takes its name from the attribute and the file's path: `tag = define.fact { … }` in `units/services/vpn` is `services.vpn.tag`.
 - Two attributes are not definitions: `lib` holds functions (`dhcp.lib.client-id`, `test.lib.vm`) and `values` holds constants (`dns.values.metrics-port`, `router.values.interfaces`).
 
 Conventions:
 
-- **`unit` is what you include**: `services.ntfy.unit`, `stacks.router.unit`, `nova.hosts.nas-001.unit`. It is a component, or a group of things that belong together; the consumer doesn't care which.
-- Anything else is what the unit offers alongside: channels (`services.vpn.tag`), parts, `lib`, `values`.
+- **`unit` is what you include**: `services.ntfy.unit`, `stacks.router.unit`, `nova.hosts.nas-001.unit`. It is one unit, or a group of things that belong together; the consumer doesn't care which.
+- Anything else is what the unit offers alongside: facts (`services.vpn.tag`), parts, `lib`, `values`.
 - A file refers to its own definitions through `self`: `self.tag`. Never `rec` or a `let`: a definition has no name until the file has returned it.
-- A component is a record. Its emissions go in `config`.
-- Input is `cfg`, typed by `input`: `module.component (cfg: { input.exit-node = …; })`.
-- A group holds members and may take input, but reads nothing: `module.group { config = [ … ]; }`. Hosts and the datacenter are groups around their scope.
-- A scope is made from its level: `self.level.scope (cfg: { … })`.
-- Build record types from the channels they carry: `name = host.name.type`, not `t.str`.
+- A unit is a record. Its emissions go in `config`.
+- Input is `cfg`, typed by `input`: `define.unit (cfg: { input.exit-node = …; })`.
+- A group holds members and may take input, but reads nothing: `define.group { config = [ … ]; }`. Hosts and the datacenter are groups around their instance.
+- An instance is made from its level: `self.level.instance (cfg: { … })`.
+- Build record types from the facts they carry: `name = host.name.type`, not `t.str`.
 - What belongs to no unit is a file in `units/platform/` exporting only `lib` (`network`).
-- A channel belongs to the unit that reads it: `dhcp.reservation` is in `services/dhcp`. `platform/` holds what several units read.
+- A fact belongs to the unit that reads it: `dhcp.reservation` is in `services/dhcp`. `platform/` holds what several units read.
 
 ```nix
-{ units, module, ... }:
+{ units, define, ... }:
 
 let
   inherit (units.platform) datacenter host ingress nixos prometheus;
@@ -45,7 +45,7 @@ let
 in
 
 {
-  unit = module.component {
+  unit = define.unit {
     uses = { inherit (datacenter) zone; inherit (host) name; };
 
     config = { zone, name }: [
@@ -60,16 +60,16 @@ in
 
 ### Devices
 
-A device is a component in the datacenter, outside any host. It says what it needs, on the channel of the service that provides it: `dhcp.reservation` (a fixed address), `gateway.port-forward` (ports opened to the internet), `discovery.host-record` (a DNS name), `prometheus.target` (the ESP sensors).
+A device is a unit in the datacenter, outside any host. It says what it needs by stating a fact of the service that provides it: `dhcp.reservation` (a fixed address), `gateway.port-forward` (ports opened to the internet), `discovery.host-record` (a DNS name), `prometheus.target` (the ESP sensors).
 
 ### Talking between machines
 
-A unit never looks at another machine's config. It writes to a channel, and whoever cares reads it. Channels bounded by the datacenter cross machines; channels bounded by the host stay on one.
+A unit never looks at another machine's config. It states a fact, and whoever cares reads it. Facts bounded by the datacenter cross machines; facts bounded by the host stay on one.
 
-| Channel | Written by | Read by |
+| Fact | Stated by | Read by |
 | --- | --- | --- |
-| `datacenter.zone`, `datacenter.networks` | the datacenter scope (networks arrive with everything derived from their CIDR) | anything |
-| `host.name`, `host.system`, `host.address`, `host.keys` | the host scope | units on that host |
+| `datacenter.zone`, `datacenter.networks` | the datacenter instance (networks arrive with everything derived from their CIDR) | anything |
+| `host.name`, `host.system`, `host.address`, `host.keys` | the host instance | units on that host |
 | `nixos.module` | every unit | `platform.nixos.unit`, which hands colmena a machine |
 | `vpn.tag` | a unit, for its own host | `services.vpn`, which reports `vpn.node` to Terraform |
 | `prometheus.target` | anything with metrics | `stacks.observability`, and Terraform for ACL grants |
@@ -84,8 +84,8 @@ So adding a service is one file: enable the module, then say where it listens, w
 
 Rules worth knowing:
 
-- Rhizome checks the whole tree before anything is built: a channel nobody reads, a value nobody provides, and cycles between channels are errors.
-- A component that both reads a datacenter channel and writes one makes every channel it writes depend on every channel it reads. If that forms a cycle, split it: see `offers` beside `main` in `units/stacks/router.nix`.
+- Rhizome checks the whole tree before anything is built: a fact nobody reads, a value nobody provides, and cycles between facts are errors.
+- A unit that both reads a datacenter fact and writes one makes every fact it writes depend on every fact it reads. If that forms a cycle, split it: see `offers` beside `main` in `units/stacks/router.nix`.
 - If the list of emissions depends on what was read (one `dns.record` per route), declare `emits`.
 - `just graph` draws who writes what to whom, as `nova.svg`.
 
@@ -101,7 +101,7 @@ VM tests are flake checks. Run them all with `nix flake check`, or one by name:
 just test dhcp  # units/services/dhcp/vm-test.nix
 ```
 
-A VM test is a `vm-test.nix` beside the unit it covers, listed in `units/tests.nix`. Its `unit` is a component that emits on `test.check`, and each one collected becomes a flake check of the same name. It describes its machines as a tree, the same way the lab is described, using the stand-in scopes in `units/platform/test.nix`:
+A VM test is a `vm-test.nix` beside the unit it covers, listed in `units/tests.nix`. Its `unit` is a unit that emits on `test.check`, and each one collected becomes a flake check of the same name. It describes its machines as a tree, the same way the lab is described, using the stand-in instances in `units/platform/test.nix`:
 
 ```nix
 test.lib.vm "dhcp" {
@@ -161,7 +161,7 @@ OpenTofu (`tofu`) manages external infrastructure in `terraform/`:
 - **Cloudflare**: DNS for `selfhosted.city`
 - **Tailscale**: ACL policies
 
-HCL files in `terraform/*.tf` consume JSON assembled from channels by `units/platform/terraform.nix`. Ingress routes become DNS records, tags and scrape targets become ACL grants. It needs no machine to be evaluated, so it is cheap: `nix eval --json .#terraform`.
+HCL files in `terraform/*.tf` consume JSON assembled from facts by `units/platform/terraform.nix`. Ingress routes become DNS records, tags and scrape targets become ACL grants. It needs no machine to be evaluated, so it is cheap: `nix eval --json .#terraform`.
 
 ```sh
 just terraform build-inputs  # Generate terraform/config.json from Nix

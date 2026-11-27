@@ -2,12 +2,12 @@
   units,
   inputs,
   self,
-  module,
+  define,
   ...
 }:
 
 {
-  unit = module.component {
+  unit = define.unit {
     config = [
       (units.platform.nixos.module (
         { pkgs, ... }:

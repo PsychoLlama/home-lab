@@ -4,7 +4,7 @@
   rhizome,
   units,
   self,
-  module,
+  define,
   ...
 }:
 
@@ -14,7 +14,7 @@ in
 
 {
   # Reaches the root: `secrets.nix` reads it from outside the lab.
-  recipients = module.channel {
+  recipients = define.fact {
     merge = rhizome.merge.list;
     optional = true;
 
@@ -26,7 +26,7 @@ in
   };
 
   # This machine decrypts the file.
-  use = module.component (cfg: {
+  use = define.unit (cfg: {
     input.file = t.str;
     uses = { inherit (units.platform.host) keys; };
 

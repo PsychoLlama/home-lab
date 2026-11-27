@@ -2,7 +2,7 @@
 {
   units,
   self,
-  module,
+  define,
   ...
 }:
 
@@ -20,7 +20,7 @@ let
 in
 
 {
-  main = module.component {
+  main = define.unit {
     uses = {
       inherit (datacenter) zone;
       inherit (host) name;
@@ -136,7 +136,7 @@ in
       ];
   };
 
-  unit = module.group {
+  unit = define.group {
     config = [
       # The pool itself is created by hand: see the README. For the record,
       # `pool0` is a raidz1 of nvme0n1, nvme1n1 and nvme2n1, created with

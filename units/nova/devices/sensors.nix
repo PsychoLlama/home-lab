@@ -1,6 +1,6 @@
 # ESPHome BME280 sensors: temperature, humidity, pressure. Their names
 # are their DHCP hostnames, which service discovery records.
-{ units, module, ... }:
+{ units, define, ... }:
 
 let
   inherit (units.platform) datacenter prometheus;
@@ -12,7 +12,7 @@ let
 in
 
 {
-  unit = module.component {
+  unit = define.unit {
     uses = { inherit (datacenter) zone; };
 
     config =

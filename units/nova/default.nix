@@ -1,5 +1,5 @@
 # Nova, the lab's only datacenter.
-{ units, module, ... }:
+{ units, define, ... }:
 
 let
   inherit (units.nova) devices hosts;
@@ -21,9 +21,9 @@ let
 in
 
 {
-  unit = module.group {
+  unit = define.group {
     config = [
-      (units.platform.datacenter.scope
+      (units.platform.datacenter.instance
         {
           name = "nova";
           domain = "selfhosted.city";

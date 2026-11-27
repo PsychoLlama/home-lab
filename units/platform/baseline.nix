@@ -2,7 +2,7 @@
 {
   units,
   inputs,
-  module,
+  define,
   ...
 }:
 
@@ -15,7 +15,7 @@ let
 in
 
 {
-  unit = module.component {
+  unit = define.unit {
     uses = {
       inherit (datacenter) zone;
       inherit (host) name;

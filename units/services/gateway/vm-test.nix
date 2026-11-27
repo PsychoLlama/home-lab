@@ -1,4 +1,4 @@
-{ units, module, ... }:
+{ units, define, ... }:
 
 let
   inherit (units.platform) nixos test;
@@ -15,7 +15,7 @@ let
 in
 
 {
-  unit = module.component {
+  unit = define.unit {
     config = [
       (test.lib.vm "gateway" {
         tree =

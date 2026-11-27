@@ -2,7 +2,7 @@
   rhizome,
   units,
   self,
-  module,
+  define,
   ...
 }:
 
@@ -13,14 +13,14 @@ in
 
 {
   # A NixOS module for the machine.
-  module = module.channel {
+  module = define.fact {
     level = host.level;
     type = t.any;
     merge = rhizome.merge.entries;
   };
 
   # A machine, ready to be built: its name, platform and modules.
-  machine = module.channel {
+  machine = define.fact {
     merge = rhizome.merge.list;
 
     type = {
@@ -49,7 +49,7 @@ in
   };
 
   # Hands the host's modules to whoever builds it.
-  unit = module.component {
+  unit = define.unit {
     uses = {
       inherit (host) name system;
       entries = self.module;

@@ -3,7 +3,7 @@
 {
   rhizome,
   units,
-  module,
+  define,
   ...
 }:
 
@@ -14,7 +14,7 @@ in
 
 {
   # Reachable from the tailnet, behind the reverse proxy.
-  private = module.channel {
+  private = define.fact {
     level = datacenter.level;
 
     type = {
@@ -44,7 +44,7 @@ in
   };
 
   # Reachable from the internet, through the tunnel.
-  public = module.channel {
+  public = define.fact {
     level = datacenter.level;
 
     type = {

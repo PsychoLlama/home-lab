@@ -1,5 +1,5 @@
 # Machine metrics. Every machine in the lab runs it.
-{ units, module, ... }:
+{ units, define, ... }:
 
 let
   inherit (units.platform)
@@ -12,7 +12,7 @@ let
 in
 
 {
-  unit = module.component {
+  unit = define.unit {
     uses = { inherit (host) name; };
 
     config =

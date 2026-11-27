@@ -5,7 +5,7 @@
   rhizome,
   units,
   self,
-  module,
+  define,
   ...
 }:
 
@@ -16,7 +16,7 @@ in
 
 {
   # Ports opened to the internet and sent to one address.
-  port-forward = module.channel {
+  port-forward = define.fact {
     level = datacenter.level;
     merge = rhizome.merge.list;
     optional = true;
@@ -28,7 +28,7 @@ in
     };
   };
 
-  unit = module.component (cfg: {
+  unit = define.unit (cfg: {
     input = {
       # The interface facing the internet.
       wan = t.str;

@@ -1,7 +1,7 @@
 {
   lib,
   units,
-  module,
+  define,
   ...
 }:
 
@@ -14,7 +14,7 @@ let
 in
 
 {
-  unit = module.component {
+  unit = define.unit {
     config = [
       (test.lib.vm "dhcp" {
         tree =

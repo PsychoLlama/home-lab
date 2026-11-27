@@ -1,12 +1,12 @@
 # Withings health devices. Fixed addresses, so they can be told apart.
-{ units, module, ... }:
+{ units, define, ... }:
 
 let
   inherit (units.services.dhcp) reservation;
 in
 
 {
-  unit = module.component {
+  unit = define.unit {
     config = [
       # Scale
       (reservation {

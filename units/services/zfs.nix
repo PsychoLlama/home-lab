@@ -10,7 +10,7 @@
   rhizome,
   units,
   self,
-  module,
+  define,
   ...
 }:
 
@@ -23,7 +23,7 @@ in
   # The systemd target reached once datasets are decrypted and mounted.
   values.decryption-target = "zfs-decryption.target";
 
-  unit = module.component (cfg: {
+  unit = define.unit (cfg: {
     # Mount points and the dataset at each: `{ "/mnt/tank" = "tank"; }`.
     input.mounts = t.attrs-of t.str;
 
