@@ -4,6 +4,8 @@
   lib,
   rhizome,
   units,
+  self,
+  module,
   ...
 }:
 
@@ -18,13 +20,13 @@ let
   inherit (units.services) dns vpn;
 in
 
-rhizome.unit "terraform" (terraform: {
-  config = rhizome.channel {
+{
+  config = module.channel "config" {
     type = t.attrs;
     merge = rhizome.merge.one;
   };
 
-  unit = rhizome.component {
+  unit = module.component "unit" {
     uses = {
       inherit (datacenter) zone;
       inherit (dns) authority;
@@ -43,7 +45,7 @@ rhizome.unit "terraform" (terraform: {
         targets,
       }:
       [
-        (terraform.config {
+        (self.config {
           lab = { inherit (zone) domain datacenter; };
 
           router = {
@@ -86,4 +88,4 @@ rhizome.unit "terraform" (terraform: {
         })
       ];
   };
-})
+}

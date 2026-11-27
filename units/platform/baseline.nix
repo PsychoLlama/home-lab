@@ -1,8 +1,8 @@
 # What every machine in the lab gets.
 {
-  rhizome,
   units,
   inputs,
+  module,
   ...
 }:
 
@@ -14,8 +14,8 @@ let
     ;
 in
 
-rhizome.unit "baseline" {
-  unit = rhizome.component {
+{
+  unit = module.component "unit" {
     uses = {
       inherit (datacenter) zone;
       inherit (host) name;

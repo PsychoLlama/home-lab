@@ -2,13 +2,15 @@
 # process: reboot the machine after adding this.
 #
 # Use `zfs-attach` and `zfs-detach` to decrypt/encrypt pools after boot.
-# Services depending on ZFS datasets should wait on `zfs.decryption-target`.
+# Services depending on ZFS datasets should wait on `self.values.decryption-target`.
 #
 # Pools are created by hand. See the file-server README.
 {
   lib,
   rhizome,
   units,
+  self,
+  module,
   ...
 }:
 
@@ -17,13 +19,13 @@ let
   inherit (lib) concatMapStringsSep;
 in
 
-rhizome.unit "zfs" (zfs: {
+{
   # The systemd target reached once datasets are decrypted and mounted.
-  decryption-target = "zfs-decryption.target";
+  values.decryption-target = "zfs-decryption.target";
 
-  unit = rhizome.component (cfg: {
+  unit = module.component "unit" (cfg: {
     # Mount points and the dataset at each: `{ "/mnt/tank" = "tank"; }`.
-    type.mounts = t.attrs-of t.str;
+    input.mounts = t.attrs-of t.str;
 
     config = [
       (units.platform.nixos.module (
@@ -85,12 +87,12 @@ rhizome.unit "zfs" (zfs: {
               zpool import -a
               zfs load-key -a
               ${concatMapStringsSep "\n" (mountpoint: "mount ${mountpoint}") topoSortedMounts}
-              systemctl start ${zfs.decryption-target}
+              systemctl start ${self.values.decryption-target}
             '')
 
             (pkgs.writeShellScriptBin "zfs-detach" ''
               set -euo pipefail
-              systemctl stop ${zfs.decryption-target}
+              systemctl stop ${self.values.decryption-target}
               ${concatMapStringsSep "\n" (mountpoint: "umount ${mountpoint}") (lib.reverseList topoSortedMounts)}
               zfs unload-key -a
             '')
@@ -112,4 +114,4 @@ rhizome.unit "zfs" (zfs: {
       ))
     ];
   });
-})
+}

@@ -1,7 +1,7 @@
 { units, ... }:
 
 let
-  inherit (units.platform.network.v4) host parse;
+  inherit (units.platform.network.lib.v4) host parse;
 in
 
 {

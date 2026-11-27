@@ -3,8 +3,9 @@
 # each.
 {
   lib,
-  rhizome,
   units,
+  self,
+  module,
   ...
 }:
 
@@ -67,8 +68,8 @@ let
     };
 in
 
-rhizome.unit "ingress.private" (private: {
-  main = rhizome.component {
+{
+  main = module.component "main" {
     uses = {
       inherit (datacenter) zone;
       inherit (host) name;
@@ -192,12 +193,14 @@ rhizome.unit "ingress.private" (private: {
       ];
   };
 
-  unit = [
-    # Cloudflare API token for ACME DNS-01 challenge.
-    # Create at: https://dash.cloudflare.com/profile/api-tokens
-    # Permissions: Zone DNS Edit + Zone Read for selfhosted.city
-    (secrets.use { file = "units/stacks/ingress/private/cloudflare-api-token.age"; })
+  unit = module.group "unit" {
+    config = [
+      # Cloudflare API token for ACME DNS-01 challenge.
+      # Create at: https://dash.cloudflare.com/profile/api-tokens
+      # Permissions: Zone DNS Edit + Zone Read for selfhosted.city
+      (secrets.use { file = "units/stacks/ingress/private/cloudflare-api-token.age"; })
 
-    private.main
-  ];
-})
+      self.main
+    ];
+  };
+}

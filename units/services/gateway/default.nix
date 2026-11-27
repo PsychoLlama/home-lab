@@ -4,6 +4,8 @@
   lib,
   rhizome,
   units,
+  self,
+  module,
   ...
 }:
 
@@ -12,9 +14,9 @@ let
   inherit (units.platform) datacenter nixos;
 in
 
-rhizome.unit "gateway" (gateway: {
+{
   # Ports opened to the internet and sent to one address.
-  port-forward = rhizome.channel {
+  port-forward = module.channel "port-forward" {
     level = datacenter.level;
     merge = rhizome.merge.list;
     optional = true;
@@ -26,8 +28,8 @@ rhizome.unit "gateway" (gateway: {
     };
   };
 
-  unit = rhizome.component (cfg: {
-    type = {
+  unit = module.component "unit" (cfg: {
+    input = {
       # The interface facing the internet.
       wan = t.str;
 
@@ -37,7 +39,7 @@ rhizome.unit "gateway" (gateway: {
 
     uses = {
       inherit (datacenter) networks;
-      forwards = gateway.port-forward;
+      forwards = self.port-forward;
     };
 
     config =
@@ -136,4 +138,4 @@ rhizome.unit "gateway" (gateway: {
         })
       ];
   });
-})
+}

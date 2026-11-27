@@ -1,15 +1,20 @@
 # Ways in. A service says where it would like to be reached, and whichever
 # machine terminates that kind of traffic picks it up.
-{ rhizome, units, ... }:
+{
+  rhizome,
+  units,
+  module,
+  ...
+}:
 
 let
   t = rhizome.types;
   inherit (units.platform) datacenter;
 in
 
-rhizome.unit "ingress" {
+{
   # Reachable from the tailnet, behind the reverse proxy.
-  private = rhizome.channel {
+  private = module.channel "private" {
     level = datacenter.level;
 
     type = {
@@ -39,7 +44,7 @@ rhizome.unit "ingress" {
   };
 
   # Reachable from the internet, through the tunnel.
-  public = rhizome.channel {
+  public = module.channel "public" {
     level = datacenter.level;
 
     type = {

@@ -275,7 +275,7 @@ let
 in
 
 {
-  v4 = {
+  lib.v4 = {
     parse = parseV4;
     host = hostV4;
 

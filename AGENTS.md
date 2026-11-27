@@ -12,32 +12,40 @@ The lab itself is described in `units/` with [rhizome](https://github.com/Psycho
 - **`units/hardware/`**, **`units/services/`**, **`units/stacks/`**, **`units/programs/`**: What a machine can be and run. A stack is a role specific to this lab (`router`, `file-server`); a service is smaller; a program is for whoever logs in.
 - **`units/platform/`**: The vocabulary. The `datacenter` and `host` levels and scopes, the channels units talk over, and the baseline every machine gets.
 
-There are no NixOS option modules. A service is a unit: its input is typed by rhizome, including it is what enables it, and it writes straight to `nixos.module` (or `home-manager.module`). What others need to know about it is an attribute (`dns.metrics-port`, `zfs.decryption-target`) or a channel.
+There are no NixOS option modules. A service is a unit: its input is typed by rhizome, including it is what enables it, and it writes straight to `nixos.module` (or `home-manager.module`). What others need to know about it is a value (`dns.values.metrics-port`, `zfs.values.decryption-target`) or a channel.
 
 ### Units
 
-`rhizome.load` mirrors the directory: `units/services/ntfy.nix` is `units.services.ntfy`. A directory's `default.nix` sits beside its files. Files starting with `_` and `*.test.nix` are skipped.
+`rhizome.load` mirrors the directory: `units/services/ntfy.nix` is `units.services.ntfy`. A directory's `default.nix` sits beside its files, and may not share a name with one. Files starting with `_` and `*.test.nix` are skipped.
 
-Every file is an attrset, usually built with `rhizome.unit "<name>"`, which names each definition after its attribute (`dns.record`, `router.offers`).
+Every file receives `module`, which builds definitions named after the file's path, and `self`, what the file returns. A file returns an attrset, and `load` checks it:
 
-- **`unit` is what you include**: `services.ntfy.unit`, `stacks.router.unit`, `nova.hosts.nas-001.unit`. It may be one component or a list of things that belong together; the consumer doesn't care which.
-- Anything else is what the unit offers alongside: channels (`services.vpn.tag`), parts, values.
-- A unit refers to its own definitions through its argument, named after it: `rhizome.unit "vpn" (vpn: { … vpn.tag … })`. Never `rec`.
-- Input is `cfg`: `rhizome.component (cfg: { type.exit-node = …; })`.
+- Every attribute is a definition made with `module`, under the attribute's own name: `tag = module.channel "tag" { … }` is `services.vpn.tag`.
+- Two attributes are not definitions: `lib` holds functions (`dhcp.lib.client-id`, `test.lib.vm`) and `values` holds constants (`dns.values.metrics-port`, `router.values.interfaces`).
+
+Conventions:
+
+- **`unit` is what you include**: `services.ntfy.unit`, `stacks.router.unit`, `nova.hosts.nas-001.unit`. It is a component, or a group of things that belong together; the consumer doesn't care which.
+- Anything else is what the unit offers alongside: channels (`services.vpn.tag`), parts, `lib`, `values`.
+- A file refers to its own definitions through `self`: `self.tag`. Never `rec`.
+- A component is a record. Its emissions go in `config`.
+- Input is `cfg`, typed by `input`: `module.component "unit" (cfg: { input.exit-node = …; })`.
+- A group holds members and may take input, but reads nothing: `module.group "unit" { config = [ … ]; }`. Hosts and the datacenter are groups around their scope.
+- A scope names the module that holds it: `self.level.scope module "scope" (cfg: { … })`.
 - Build record types from the channels they carry: `name = host.name.type`, not `t.str`.
-- Helpers that belong to a unit live in its `lib`: `dhcp.lib.client-id`, `dns.lib.authoritative`. What belongs to none is a plain file in `units/platform/` (`network`).
+- What belongs to no unit is a file in `units/platform/` exporting only `lib` (`network`).
 - A channel belongs to the unit that reads it: `dhcp.reservation` is in `services/dhcp`. `platform/` holds what several units read.
 
 ```nix
-{ rhizome, units, ... }:
+{ units, module, ... }:
 
 let
   inherit (units.platform) datacenter host ingress nixos prometheus;
   inherit (units.services) vpn;
 in
 
-rhizome.unit "ntfy" {
-  unit = rhizome.component {
+{
+  unit = module.component "unit" {
     uses = { inherit (datacenter) zone; inherit (host) name; };
 
     config = { zone, name }: [
@@ -93,10 +101,10 @@ VM tests are flake checks. Run them all with `nix flake check`, or one by name:
 just test dhcp  # units/services/dhcp/vm-test.nix
 ```
 
-A VM test is a `vm-test.nix` beside the unit it covers, listed in `units/tests.nix`. It is an emission on `test.check`, and each one collected becomes a flake check of the same name. It describes its machines as a tree, the same way the lab is described, using the stand-in scopes in `units/platform/test.nix`:
+A VM test is a `vm-test.nix` beside the unit it covers, listed in `units/tests.nix`. Its `unit` is a component that emits on `test.check`, and each one collected becomes a flake check of the same name. It describes its machines as a tree, the same way the lab is described, using the stand-in scopes in `units/platform/test.nix`:
 
 ```nix
-test.vm "dhcp" {
+test.lib.vm "dhcp" {
   tree = test.datacenter { networks.test.cidr = "10.0.5.3/24"; } [
     (test.host { name = "server"; } [
       (dhcp.unit { interfaces.test = "eth1"; })

@@ -4,12 +4,14 @@
   lib,
   rhizome,
   units,
+  self,
+  module,
   ...
 }:
 
 let
   t = rhizome.types;
-  inherit (units.platform.network) v4;
+  inherit (units.platform.network.lib) v4;
 
   pool = {
     start = t.str;
@@ -17,11 +19,11 @@ let
   };
 in
 
-rhizome.unit "datacenter" (datacenter: {
-  level = rhizome.level { within = rhizome.root; };
+{
+  level = module.level "level" { within = rhizome.root; };
 
-  zone = rhizome.channel {
-    level = datacenter.level;
+  zone = module.channel "zone" {
+    level = self.level;
     merge = rhizome.merge.one;
     optional = true;
 
@@ -38,8 +40,8 @@ rhizome.unit "datacenter" (datacenter: {
   };
 
   # Every network, by name, with what `network.v4.parse` derives from its CIDR.
-  networks = rhizome.channel {
-    level = datacenter.level;
+  networks = module.channel "networks" {
+    level = self.level;
     merge = rhizome.merge.one;
     optional = true;
 
@@ -83,10 +85,10 @@ rhizome.unit "datacenter" (datacenter: {
       };
   };
 
-  scope = datacenter.level.scope (cfg: {
+  scope = self.level.scope module "scope" (cfg: {
     label = cfg.name;
 
-    type = {
+    input = {
       name = t.str;
       domain = t.str;
       tailnet = t.str;
@@ -99,13 +101,13 @@ rhizome.unit "datacenter" (datacenter: {
     };
 
     config = [
-      (datacenter.zone {
+      (self.zone {
         inherit (cfg) domain tailnet;
         datacenter = cfg.name;
       })
 
-      (datacenter.networks (lib.mapAttrs datacenter.lib.network cfg.networks))
+      (self.networks (lib.mapAttrs self.lib.network cfg.networks))
       units.platform.terraform.unit
     ];
   });
-})
+}

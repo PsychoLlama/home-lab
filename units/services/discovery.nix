@@ -4,6 +4,8 @@
   lib,
   rhizome,
   units,
+  self,
+  module,
   ...
 }:
 
@@ -12,12 +14,12 @@ let
   inherit (units.platform) datacenter host nixos;
 in
 
-rhizome.unit "discovery" (discovery: {
+{
   # Where etcd listens for clients.
-  port = 2379;
+  values.port = 2379;
 
   # A DNS name for something that can't announce its own.
-  host-record = rhizome.channel {
+  host-record = module.channel "host-record" {
     level = datacenter.level;
     merge = rhizome.merge.list;
     optional = true;
@@ -30,7 +32,7 @@ rhizome.unit "discovery" (discovery: {
 
   # Where host records are kept, for whoever writes them or serves them.
   # Null when the datacenter has no discovery server.
-  registry = rhizome.channel {
+  registry = module.channel "registry" {
     level = datacenter.level;
     merge = rhizome.merge.one-or-none;
     optional = true;
@@ -47,8 +49,8 @@ rhizome.unit "discovery" (discovery: {
     };
   };
 
-  unit = rhizome.component (cfg: {
-    type = {
+  unit = module.component "unit" (cfg: {
+    input = {
       # Non-firewalled network interfaces allowed to reach etcd.
       interfaces = t.default (t.list t.str) [ ];
 
@@ -59,7 +61,7 @@ rhizome.unit "discovery" (discovery: {
     uses = {
       inherit (datacenter) zone;
       inherit (host) name address;
-      records = discovery.host-record;
+      records = self.host-record;
     };
 
     config =
@@ -80,7 +82,7 @@ rhizome.unit "discovery" (discovery: {
         static = [ { inherit name address; } ] ++ records;
       in
       [
-        (discovery.registry {
+        (self.registry {
           zone = hosts;
           path = "/${cfg.path}";
           inherit prefix;
@@ -101,7 +103,7 @@ rhizome.unit "discovery" (discovery: {
               package = pkgs.etcd;
               extraConf = {
                 # Bind to all interfaces. Highly discouraged, but it's my LAN.
-                LISTEN_CLIENT_URLS = "http://0.0.0.0:${toString discovery.port}";
+                LISTEN_CLIENT_URLS = "http://0.0.0.0:${toString self.values.port}";
               };
             };
 
@@ -122,10 +124,10 @@ rhizome.unit "discovery" (discovery: {
 
             # Open the firewall for etcd.
             networking.firewall.interfaces = lib.genAttrs cfg.interfaces (_: {
-              allowedTCPPorts = [ discovery.port ];
+              allowedTCPPorts = [ self.values.port ];
             });
           }
         ))
       ];
   });
-})
+}

@@ -1,5 +1,5 @@
 # Machine metrics. Every machine in the lab runs it.
-{ rhizome, units, ... }:
+{ units, module, ... }:
 
 let
   inherit (units.platform)
@@ -11,8 +11,8 @@ let
   port = 9100;
 in
 
-rhizome.unit "node-exporter" {
-  unit = rhizome.component {
+{
+  unit = module.component "unit" {
     uses = { inherit (host) name; };
 
     config =

@@ -4,6 +4,8 @@
   lib,
   rhizome,
   units,
+  self,
+  module,
   ...
 }:
 
@@ -15,12 +17,12 @@ let
   optional = type: t.default (t.either type t.null) null;
 in
 
-rhizome.unit "dhcp" (dhcp: {
+{
   # Where metrics are served, when asked for.
-  metrics-port = 9547;
+  values.metrics-port = 9547;
 
   # A fixed address for one client, known by its MAC or by a client ID.
-  reservation = rhizome.channel {
+  reservation = module.channel "reservation" {
     level = datacenter.level;
     merge = rhizome.merge.list;
     optional = true;
@@ -92,8 +94,8 @@ rhizome.unit "dhcp" (dhcp: {
       ];
   };
 
-  unit = rhizome.component (cfg: {
-    type = {
+  unit = module.component "unit" (cfg: {
+    input = {
       # The interface each network is served on, by network name.
       interfaces = t.attrs-of t.str;
 
@@ -104,7 +106,7 @@ rhizome.unit "dhcp" (dhcp: {
     uses = {
       inherit (datacenter) networks;
       nameservers = dns.nameserver;
-      reservations = dhcp.reservation;
+      reservations = self.reservation;
       inherit (discovery) registry;
     };
 
@@ -143,7 +145,7 @@ rhizome.unit "dhcp" (dhcp: {
             # Prometheus exporter for Kea DHCP metrics
             services.prometheus.exporters.kea = lib.mkIf cfg.metrics {
               enable = true;
-              port = dhcp.metrics-port;
+              port = self.values.metrics-port;
               targets = [ "http://localhost:8000" ];
             };
 
@@ -212,7 +214,7 @@ rhizome.unit "dhcp" (dhcp: {
                   };
 
                   subnet4 = map (network: {
-                    id = dhcp.lib.subnet-id network.name;
+                    id = self.lib.subnet-id network.name;
                     subnet = network.subnet.cidr;
                     pools = map (lease: { pool = "${lease.start} - ${lease.end}"; }) network.pools;
 
@@ -262,4 +264,4 @@ rhizome.unit "dhcp" (dhcp: {
         ))
       ];
   });
-})
+}

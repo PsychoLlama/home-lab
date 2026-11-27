@@ -3,6 +3,8 @@
   rhizome,
   units,
   inputs,
+  self,
+  module,
   ...
 }:
 
@@ -11,16 +13,16 @@ let
   inherit (units.platform) host nixos;
 in
 
-rhizome.unit "home-manager" (home-manager: {
+{
   # A Home Manager module, for every user on the machine.
-  module = rhizome.channel {
+  module = module.channel "module" {
     level = host.level;
     type = t.any;
     merge = rhizome.merge.entries;
   };
 
-  unit = rhizome.component {
-    uses.entries = home-manager.module;
+  unit = module.component "unit" {
+    uses.entries = self.module;
 
     config =
       { entries }:
@@ -39,4 +41,4 @@ rhizome.unit "home-manager" (home-manager: {
         ))
       ];
   };
-})
+}

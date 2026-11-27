@@ -1,17 +1,22 @@
 # UniFi Network Controller, for managing UniFi access points.
-{ rhizome, units, ... }:
+{
+  rhizome,
+  units,
+  module,
+  ...
+}:
 
 let
   t = rhizome.types;
   inherit (units.platform) datacenter nixos;
 in
 
-rhizome.unit "unifi" {
+{
   # Where the web UI listens.
-  port = 8443;
+  values.port = 8443;
 
-  unit = rhizome.component (cfg: {
-    type = {
+  unit = module.component "unit" (cfg: {
+    input = {
       # The network the access points are on, and the interface it is
       # reached by. Nothing is exposed anywhere else.
       network = t.str;

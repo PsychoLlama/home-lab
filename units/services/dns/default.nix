@@ -5,6 +5,8 @@
   lib,
   rhizome,
   units,
+  self,
+  module,
   ...
 }:
 
@@ -41,12 +43,12 @@ let
     .${upstream.method};
 in
 
-rhizome.unit "dns" (dns: {
+{
   # Where metrics are served, when asked for.
-  metrics-port = 9153;
+  values.metrics-port = 9153;
 
   # A record for whichever machine serves the zone.
-  record = rhizome.channel {
+  record = module.channel "record" {
     level = datacenter.level;
     merge = rhizome.merge.list;
     optional = true;
@@ -67,7 +69,7 @@ rhizome.unit "dns" (dns: {
   };
 
   # The address of a DNS server, for DHCP to hand out.
-  nameserver = rhizome.channel {
+  nameserver = module.channel "nameserver" {
     level = datacenter.level;
     type = t.str;
     merge = rhizome.merge.list;
@@ -77,7 +79,7 @@ rhizome.unit "dns" (dns: {
   # The names the lab's server answers for, as DNS suffixes. Split-horizon
   # resolvers delegate exactly these: delegating the whole zone would shadow
   # public records for names hosted outside the lab.
-  authority = rhizome.channel {
+  authority = module.channel "authority" {
     level = datacenter.level;
     merge = rhizome.merge.one;
     optional = true;
@@ -117,8 +119,8 @@ rhizome.unit "dns" (dns: {
       );
   };
 
-  unit = rhizome.component (cfg: {
-    type = {
+  unit = module.component "unit" (cfg: {
+    input = {
       # Network interfaces to listen on. Loopback is always included.
       interfaces = t.default (t.list t.str) [ ];
 
@@ -149,7 +151,7 @@ rhizome.unit "dns" (dns: {
     uses = {
       inherit (host) name address;
       inherit (discovery) registry;
-      records = dns.record;
+      records = self.record;
     };
 
     config =
@@ -165,12 +167,12 @@ rhizome.unit "dns" (dns: {
         forwards = lib.concatMapStringsSep "\n" forward cfg.forward;
       in
       [
-        (dns.nameserver address)
+        (self.nameserver address)
 
-        (dns.authority {
+        (self.authority {
           host = name;
 
-          suffixes = dns.lib.authoritative {
+          suffixes = self.lib.authoritative {
             discovery = lib.optional (registry != null) registry.zone;
             inherit zones;
           };
@@ -222,7 +224,7 @@ rhizome.unit "dns" (dns: {
               # Expose DNS+UDP (no TCP support).
               firewall.interfaces = lib.genAttrs cfg.interfaces (_: {
                 allowedUDPPorts = [ 53 ];
-                allowedTCPPorts = lib.mkIf cfg.metrics [ dns.metrics-port ];
+                allowedTCPPorts = lib.mkIf cfg.metrics [ self.values.metrics-port ];
               });
             };
 
@@ -282,7 +284,7 @@ rhizome.unit "dns" (dns: {
                   cache ${ttl}
 
                   ${lib.optionalString cfg.metrics ''
-                    prometheus 0.0.0.0:${toString dns.metrics-port}
+                    prometheus 0.0.0.0:${toString self.values.metrics-port}
                   ''}
 
                   hosts ${if cfg.hosts == null then pkgs.emptyFile else cfg.hosts pkgs} {
@@ -300,4 +302,4 @@ rhizome.unit "dns" (dns: {
         ))
       ];
   });
-})
+}

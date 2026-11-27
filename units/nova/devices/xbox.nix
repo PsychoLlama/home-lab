@@ -1,6 +1,6 @@
 # The Xbox. It gets a fixed address so Xbox Live's ports can be forwarded
 # to it.
-{ rhizome, units, ... }:
+{ units, module, ... }:
 
 let
   inherit (units.services) dhcp gateway;
@@ -8,28 +8,30 @@ let
   address = "10.0.2.250";
 in
 
-rhizome.unit "xbox" {
-  unit = rhizome.component [
-    (dhcp.reservation {
-      inherit address;
+{
+  unit = module.component "unit" {
+    config = [
+      (dhcp.reservation {
+        inherit address;
 
-      # Belongs to one network adapter. Switching between wired and wireless
-      # means changing this, and nothing else.
-      mac = "C4:CB:76:F1:58:EC";
-    })
+        # Belongs to one network adapter. Switching between wired and wireless
+        # means changing this, and nothing else.
+        mac = "C4:CB:76:F1:58:EC";
+      })
 
-    # Multiplayer on Xbox Live.
-    (gateway.port-forward {
-      inherit address;
-      tcp = [ 3074 ];
-      udp = [
-        3074
-        3075
-        88
-        500
-        3544
-        4500
-      ];
-    })
-  ];
+      # Multiplayer on Xbox Live.
+      (gateway.port-forward {
+        inherit address;
+        tcp = [ 3074 ];
+        udp = [
+          3074
+          3075
+          88
+          500
+          3544
+          4500
+        ];
+      })
+    ];
+  };
 }

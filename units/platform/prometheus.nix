@@ -1,14 +1,19 @@
-{ rhizome, units, ... }:
+{
+  rhizome,
+  units,
+  module,
+  ...
+}:
 
 let
   t = rhizome.types;
   inherit (units.platform) datacenter host;
 in
 
-rhizome.unit "prometheus" {
+{
   # Somewhere metrics can be scraped. Prometheus reads these to know where
   # to look, and Terraform reads them to let it through.
-  target = rhizome.channel {
+  target = module.channel "target" {
     level = datacenter.level;
 
     type = {

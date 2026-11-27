@@ -1,5 +1,5 @@
 # Home Assistant.
-{ rhizome, units, ... }:
+{ units, module, ... }:
 
 let
   inherit (units.platform)
@@ -15,8 +15,8 @@ let
   port = 8123;
 in
 
-rhizome.unit "home-automation" {
-  unit = rhizome.component {
+{
+  unit = module.component "unit" {
     uses = {
       inherit (datacenter) zone;
       inherit (host) name;

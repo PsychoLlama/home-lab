@@ -4,6 +4,8 @@
   lib,
   rhizome,
   units,
+  self,
+  module,
   ...
 }:
 
@@ -17,36 +19,36 @@ let
     ;
 in
 
-rhizome.unit "vpn" (vpn: {
+{
   # A tag this machine carries, written by whatever runs on it.
-  tag = rhizome.channel {
+  tag = module.channel "tag" {
     level = host.level;
     type = t.str;
     merge = rhizome.merge.list;
   };
 
   # A machine on the tailnet, with every tag it carries.
-  node = rhizome.channel {
+  node = module.channel "node" {
     level = datacenter.level;
     merge = rhizome.merge.list;
     optional = true;
 
     type = {
       name = host.name.type;
-      tags = t.list vpn.tag.type;
+      tags = t.list self.tag.type;
     };
   };
 
   # Joins the machine to the tailnet, carrying whatever tags the units on
   # it ask for.
-  client = rhizome.component (cfg: {
+  client = module.component "client" (cfg: {
     # Offer this machine as a way out to the internet.
-    type.exit-node = t.default t.bool false;
+    input.exit-node = t.default t.bool false;
 
     uses = {
       inherit (datacenter) zone;
       inherit (host) name;
-      tags = vpn.tag;
+      tags = self.tag;
     };
 
     config =
@@ -56,7 +58,7 @@ rhizome.unit "vpn" (vpn: {
         tags,
       }:
       [
-        (vpn.node {
+        (self.node {
           inherit name;
           tags = lib.optional cfg.exit-node "exit-node" ++ tags;
         })
@@ -122,12 +124,17 @@ rhizome.unit "vpn" (vpn: {
       ];
   });
 
-  unit = cfg: [
-    (vpn.client cfg)
+  unit = module.group "unit" (cfg: {
+    # Offer this machine as a way out to the internet.
+    input.exit-node = t.default t.bool false;
 
-    # Tailscale OAuth client secret for automatic node authentication.
-    # Create at: https://login.tailscale.com/admin/settings/oauth
-    # Scope: auth_keys (write), with tags containing all lab node tags.
-    (secrets.use { file = "units/services/vpn/tailscale-oauth.age"; })
-  ];
-})
+    config = [
+      (self.client cfg)
+
+      # Tailscale OAuth client secret for automatic node authentication.
+      # Create at: https://login.tailscale.com/admin/settings/oauth
+      # Scope: auth_keys (write), with tags containing all lab node tags.
+      (secrets.use { file = "units/services/vpn/tailscale-oauth.age"; })
+    ];
+  });
+}

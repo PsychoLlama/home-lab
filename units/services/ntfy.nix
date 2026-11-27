@@ -1,5 +1,5 @@
 # Push notifications.
-{ rhizome, units, ... }:
+{ units, module, ... }:
 
 let
   inherit (units.platform)
@@ -16,8 +16,8 @@ let
   metrics-port = 9095;
 in
 
-rhizome.unit "ntfy" {
-  unit = rhizome.component {
+{
+  unit = module.component "unit" {
     uses = {
       inherit (datacenter) zone;
       inherit (host) name;

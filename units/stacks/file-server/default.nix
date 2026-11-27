@@ -1,5 +1,10 @@
 # Storage: a ZFS pool holding Syncthing folders and restic backups.
-{ rhizome, units, ... }:
+{
+  units,
+  self,
+  module,
+  ...
+}:
 
 let
   inherit (units.platform)
@@ -14,8 +19,8 @@ let
   tag = "nas";
 in
 
-rhizome.unit "file-server" (server: {
-  main = rhizome.component {
+{
+  main = module.component "main" {
     uses = {
       inherit (datacenter) zone;
       inherit (host) name;
@@ -34,7 +39,7 @@ rhizome.unit "file-server" (server: {
 
         (ingress.private {
           name = "restic.${zone.domain}";
-          backend = "${name}:${toString restic-server.port}";
+          backend = "${name}:${toString restic-server.values.port}";
           inherit tag;
         })
 
@@ -56,19 +61,19 @@ rhizome.unit "file-server" (server: {
           {
             deployment.tags = [ "file-server" ];
             systemd.services.syncthing = {
-              requires = [ zfs.decryption-target ];
-              after = [ zfs.decryption-target ];
+              requires = [ zfs.values.decryption-target ];
+              after = [ zfs.values.decryption-target ];
 
               # Don't start automatically. Wait for pool decryption.
-              wantedBy = lib.mkForce [ zfs.decryption-target ];
+              wantedBy = lib.mkForce [ zfs.values.decryption-target ];
             };
 
             systemd.services.restic-rest-server = {
-              requires = [ zfs.decryption-target ];
-              after = [ zfs.decryption-target ];
+              requires = [ zfs.values.decryption-target ];
+              after = [ zfs.values.decryption-target ];
 
               # Don't start automatically. Wait for pool decryption.
-              wantedBy = lib.mkForce [ zfs.decryption-target ];
+              wantedBy = lib.mkForce [ zfs.values.decryption-target ];
             };
 
             services = {
@@ -131,21 +136,23 @@ rhizome.unit "file-server" (server: {
       ];
   };
 
-  unit = [
-    # The pool itself is created by hand: see the README. For the record,
-    # `pool0` is a raidz1 of nvme0n1, nvme1n1 and nvme2n1, created with
-    # xattr=on, acltype=posix, atime=off, keylocation=prompt,
-    # compression=on and mountpoint=none. The `restic` and `syncthing`
-    # datasets set `com.sun:auto-snapshot=true`.
-    (zfs.unit {
-      mounts = {
-        "/mnt/pool0" = "pool0";
-        "/mnt/pool0/restic" = "pool0/restic";
-        "/mnt/pool0/syncthing" = "pool0/syncthing";
-      };
-    })
+  unit = module.group "unit" {
+    config = [
+      # The pool itself is created by hand: see the README. For the record,
+      # `pool0` is a raidz1 of nvme0n1, nvme1n1 and nvme2n1, created with
+      # xattr=on, acltype=posix, atime=off, keylocation=prompt,
+      # compression=on and mountpoint=none. The `restic` and `syncthing`
+      # datasets set `com.sun:auto-snapshot=true`.
+      (zfs.unit {
+        mounts = {
+          "/mnt/pool0" = "pool0";
+          "/mnt/pool0/restic" = "pool0/restic";
+          "/mnt/pool0/syncthing" = "pool0/syncthing";
+        };
+      })
 
-    (restic-server.unit { data-dir = "/mnt/pool0/restic"; })
-    server.main
-  ];
-})
+      (restic-server.unit { data-dir = "/mnt/pool0/restic"; })
+      self.main
+    ];
+  };
+}

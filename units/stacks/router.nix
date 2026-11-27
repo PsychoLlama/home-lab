@@ -5,8 +5,9 @@
 # them with udev on the host before adopting this.
 {
   lib,
-  rhizome,
   units,
+  self,
+  module,
   ...
 }:
 
@@ -43,13 +44,13 @@ let
   wan = "wan"; # Dongle to WAN
 in
 
-rhizome.unit "router" (router: {
-  inherit interfaces wan;
+{
+  values = { inherit interfaces wan; };
 
   # What the router offers the rest of the lab. Kept apart from the
   # component below, which reads what the lab offers it: one component
   # doing both would make every channel here depend on every channel there.
-  offers = rhizome.component {
+  offers = module.component "offers" {
     uses = {
       inherit (datacenter) zone;
       inherit (host) name;
@@ -62,7 +63,7 @@ rhizome.unit "router" (router: {
 
         (ingress.private {
           name = "unifi.${zone.domain}";
-          backend = "${name}:${toString unifi.port}";
+          backend = "${name}:${toString unifi.values.port}";
           inherit tag;
           tls-verify = false;
 
@@ -73,27 +74,27 @@ rhizome.unit "router" (router: {
         (prometheus.target {
           job = "coredns";
           host = name;
-          port = dns.metrics-port;
+          port = dns.values.metrics-port;
           inherit tag;
         })
 
         (prometheus.target {
           job = "kea";
           host = name;
-          port = dhcp.metrics-port;
+          port = dhcp.values.metrics-port;
           inherit tag;
         })
 
         (prometheus.target {
           job = "etcd";
           host = name;
-          inherit (discovery) port;
+          inherit (discovery.values) port;
           inherit tag;
         })
       ];
   };
 
-  main = rhizome.component {
+  main = module.component "main" {
     uses = {
       nameservers = dns.nameserver;
     };
@@ -179,50 +180,52 @@ rhizome.unit "router" (router: {
       ];
   };
 
-  unit = [
-    (gateway.unit { inherit interfaces wan; })
+  unit = module.group "unit" {
+    config = [
+      (gateway.unit { inherit interfaces wan; })
 
-    # Powers host and service discovery.
-    (discovery.unit {
-      interfaces = [
-        interfaces.home
-        interfaces.datacenter
-      ];
-    })
+      # Powers host and service discovery.
+      (discovery.unit {
+        interfaces = [
+          interfaces.home
+          interfaces.datacenter
+        ];
+      })
 
-    (dhcp.unit {
-      inherit interfaces;
-      metrics = true;
-    })
+      (dhcp.unit {
+        inherit interfaces;
+        metrics = true;
+      })
 
-    (dns.unit {
-      interfaces = lib.attrValues interfaces ++ [ "tailscale0" ];
-      metrics = true;
-      hosts = pkgs: "${pkgs.unstable.stevenblack-blocklist}/hosts";
+      (dns.unit {
+        interfaces = lib.attrValues interfaces ++ [ "tailscale0" ];
+        metrics = true;
+        hosts = pkgs: "${pkgs.unstable.stevenblack-blocklist}/hosts";
 
-      forward = [
-        # MagicDNS for Tailscale hostnames (used by split-horizon CNAMEs)
-        {
-          zone = "ts.net";
-          method = "udp";
-          ip = "100.100.100.100";
-        }
-        {
-          zone = ".";
-          ip = "1.1.1.1";
-          servername = "cloudflare-dns.com";
-        }
-      ];
-    })
+        forward = [
+          # MagicDNS for Tailscale hostnames (used by split-horizon CNAMEs)
+          {
+            zone = "ts.net";
+            method = "udp";
+            ip = "100.100.100.100";
+          }
+          {
+            zone = ".";
+            ip = "1.1.1.1";
+            servername = "cloudflare-dns.com";
+          }
+        ];
+      })
 
-    # For managing the U6-Lite access point.
-    (unifi.unit {
-      network = "home";
-      interface = interfaces.home;
-      tailscale-address = "100.65.115.63";
-    })
+      # For managing the U6-Lite access point.
+      (unifi.unit {
+        network = "home";
+        interface = interfaces.home;
+        tailscale-address = "100.65.115.63";
+      })
 
-    router.offers
-    router.main
-  ];
-})
+      self.offers
+      self.main
+    ];
+  };
+}
