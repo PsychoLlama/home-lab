@@ -17,7 +17,7 @@ in
   # A Home Manager module, for every user on the machine.
   module = define.collection {
     scope = host.scope;
-    type = t.any;
+    type = t.module;
     combine = entries: entries;
   };
 

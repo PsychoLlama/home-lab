@@ -21,7 +21,7 @@ in
   node = define.collection {
     type = {
       name = host.name.type;
-      module = t.any;
+      module = t.module;
     };
   };
 
@@ -97,7 +97,7 @@ in
   check = define.collection {
     type = {
       name = t.str;
-      module = t.any;
+      module = t.module;
     };
   };
 
