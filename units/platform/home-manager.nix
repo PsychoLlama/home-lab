@@ -18,14 +18,14 @@ in
   module = define.collection {
     scope = host.scope;
     type = t.module;
-    combine = entries: entries;
+    combine = map nixos.lib.locate;
   };
 
   unit = define.unit {
-    uses.entries = self.module;
+    uses.modules = self.module;
 
     provides =
-      { entries }:
+      { modules }:
       [
         (nixos.module (
           { lib, ... }:
@@ -35,7 +35,7 @@ in
             home-manager = {
               useGlobalPkgs = lib.mkDefault true;
               useUserPackages = lib.mkDefault true;
-              sharedModules = map nixos.lib.locate entries;
+              sharedModules = modules;
             };
           }
         ))

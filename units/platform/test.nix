@@ -65,15 +65,15 @@ in
   collect = define.unit {
     uses = {
       inherit (host) name;
-      entries = nixos.module;
+      modules = nixos.module;
     };
 
     provides =
-      { name, entries }:
+      { name, modules }:
       [
         (self.node {
           inherit name;
-          module.imports = map nixos.lib.locate entries;
+          module.imports = modules;
         })
       ];
   };
