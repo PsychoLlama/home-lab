@@ -31,7 +31,7 @@ in
       inherit (host) name;
     };
 
-    config =
+    provides =
       { zone, name }:
       [
         (vpn.tag tag)
@@ -51,7 +51,7 @@ in
       targets = prometheus.target;
     };
 
-    config =
+    provides =
       {
         zone,
         name,
@@ -195,7 +195,7 @@ in
   };
 
   unit = define.group {
-    config = [
+    includes = [
       # Home Assistant long-lived access token for Prometheus scraping.
       # Create at: HA Profile → Long-Lived Access Tokens
       (secrets.use { file = "units/stacks/observability/ha-prometheus-token.age"; })

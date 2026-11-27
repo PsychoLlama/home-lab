@@ -26,7 +26,7 @@ in
       inherit (host) name;
     };
 
-    config =
+    provides =
       { zone, name }:
       [
         (vpn.tag tag)
@@ -137,7 +137,7 @@ in
   };
 
   unit = define.group {
-    config = [
+    includes = [
       # The pool itself is created by hand: see the README. For the record,
       # `pool0` is a raidz1 of nvme0n1, nvme1n1 and nvme2n1, created with
       # xattr=on, acltype=posix, atime=off, keylocation=prompt,

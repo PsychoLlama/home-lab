@@ -14,7 +14,7 @@ let
   fact =
     type:
     define.fact {
-      level = self.level;
+      scope = self.scope;
       inherit type;
       merge = rhizome.merge.one;
       optional = true;
@@ -22,7 +22,7 @@ let
 in
 
 {
-  level = define.level { within = units.platform.datacenter.level; };
+  scope = define.scope { within = units.platform.datacenter.scope; };
 
   name = fact t.str;
   system = fact t.str;
@@ -33,21 +33,21 @@ in
   # SSH host keys, for encrypting secrets to this machine.
   keys = fact (t.list t.str);
 
-  instance = self.level.instance (cfg: {
-    label = cfg.name;
+  instance = self.scope.instance (input: {
+    label = input.name;
 
-    input = {
+    type = {
       name = self.name.type;
       system = self.system.type;
       address = self.address.type;
       keys = t.default self.keys.type [ ];
     };
 
-    config = [
-      (self.name cfg.name)
-      (self.system cfg.system)
-      (self.address cfg.address)
-      (self.keys cfg.keys)
+    includes = [
+      (self.name input.name)
+      (self.system input.system)
+      (self.address input.address)
+      (self.keys input.keys)
 
       units.platform.baseline.unit
       units.platform.home-manager.unit

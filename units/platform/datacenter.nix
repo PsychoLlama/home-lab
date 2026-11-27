@@ -20,10 +20,10 @@ let
 in
 
 {
-  level = define.level { within = rhizome.root; };
+  scope = define.scope { within = rhizome.root; };
 
   zone = define.fact {
-    level = self.level;
+    scope = self.scope;
     merge = rhizome.merge.one;
     optional = true;
 
@@ -41,7 +41,7 @@ in
 
   # Every network, by name, with what `network.v4.parse` derives from its CIDR.
   networks = define.fact {
-    level = self.level;
+    scope = self.scope;
     merge = rhizome.merge.one;
     optional = true;
 
@@ -85,10 +85,10 @@ in
       };
   };
 
-  instance = self.level.instance (cfg: {
-    label = cfg.name;
+  instance = self.scope.instance (input: {
+    label = input.name;
 
-    input = {
+    type = {
       name = t.str;
       domain = t.str;
       tailnet = t.str;
@@ -100,13 +100,13 @@ in
       };
     };
 
-    config = [
+    includes = [
       (self.zone {
-        inherit (cfg) domain tailnet;
-        datacenter = cfg.name;
+        inherit (input) domain tailnet;
+        datacenter = input.name;
       })
 
-      (self.networks (lib.mapAttrs self.lib.network cfg.networks))
+      (self.networks (lib.mapAttrs self.lib.network input.networks))
       units.platform.terraform.unit
     ];
   });

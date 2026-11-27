@@ -16,11 +16,11 @@ in
 {
   values.port = 8000;
 
-  server = define.unit (cfg: {
+  server = define.unit (input: {
     # Directory where backups are stored.
-    input.data-dir = t.default t.str "/var/lib/restic";
+    type.data-dir = t.default t.str "/var/lib/restic";
 
-    config = [
+    provides = [
       (nixos.module (
         { config, ... }:
         {
@@ -32,7 +32,7 @@ in
 
           services.restic.server = {
             enable = true;
-            dataDir = cfg.data-dir;
+            dataDir = input.data-dir;
             appendOnly = true;
             privateRepos = true;
             listenAddress = toString self.values.port;
@@ -46,15 +46,15 @@ in
     ];
   });
 
-  unit = define.group (cfg: {
-    input.data-dir = t.default t.str "/var/lib/restic";
+  unit = define.group (input: {
+    type.data-dir = t.default t.str "/var/lib/restic";
 
-    config = [
+    includes = [
       # htpasswd file for client authentication.
       # Generate entries with: htpasswd -nB workstation-hostname
       (secrets.use { file = "units/services/restic-server/restic-htpasswd.age"; })
 
-      (self.server cfg)
+      (self.server input)
     ];
   });
 }

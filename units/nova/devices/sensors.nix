@@ -15,7 +15,7 @@ in
   unit = define.unit {
     uses = { inherit (datacenter) zone; };
 
-    config =
+    provides =
       { zone }:
       map (
         name:

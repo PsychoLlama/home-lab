@@ -15,7 +15,7 @@ in
 
 {
   unit = define.unit {
-    config = [
+    provides = [
       (test.lib.vm "dhcp" {
         tree =
           test.datacenter

@@ -15,7 +15,7 @@ in
 {
   # Reachable from the tailnet, behind the reverse proxy.
   private = define.fact {
-    level = datacenter.level;
+    scope = datacenter.scope;
 
     type = {
       # The name it is served under.
@@ -45,7 +45,7 @@ in
 
   # Reachable from the internet, through the tunnel.
   public = define.fact {
-    level = datacenter.level;
+    scope = datacenter.scope;
 
     type = {
       # Subdomain of the lab's domain.

@@ -10,7 +10,7 @@ in
 
 {
   unit = define.unit {
-    config = [
+    provides = [
       (dhcp.reservation {
         inherit address;
 

@@ -23,7 +23,7 @@ in
       inherit (host) name;
     };
 
-    config =
+    provides =
       { zone, name }:
       let
         address = "ntfy.${zone.domain}";

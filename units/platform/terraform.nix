@@ -35,7 +35,7 @@ in
       targets = prometheus.target;
     };
 
-    config =
+    provides =
       {
         zone,
         authority,

@@ -7,7 +7,7 @@ in
 
 {
   unit = define.unit {
-    config = [
+    provides = [
       (units.services.dhcp.reservation {
         inherit address;
         mac = "24:5A:4C:13:7D:A0";

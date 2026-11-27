@@ -56,7 +56,7 @@ in
       inherit (host) name;
     };
 
-    config =
+    provides =
       { zone, name }:
       [
         (vpn.tag tag)
@@ -99,7 +99,7 @@ in
       nameservers = dns.nameserver;
     };
 
-    config =
+    provides =
       { nameservers }:
       [
         (nixos.module (
@@ -181,7 +181,7 @@ in
   };
 
   unit = define.group {
-    config = [
+    includes = [
       (gateway.unit { inherit interfaces wan; })
 
       # Powers host and service discovery.

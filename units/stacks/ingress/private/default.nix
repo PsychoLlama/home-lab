@@ -76,15 +76,7 @@ in
       routes = ingress.private;
     };
 
-    # One record per route, so the list depends on the routes.
-    emits = [
-      dns.record
-      nixos.module
-      prometheus.target
-      vpn.tag
-    ];
-
-    config =
+    provides =
       {
         zone,
         name,
@@ -111,15 +103,14 @@ in
         # A CNAME for each name served, pointing at this machine's MagicDNS
         # name. A wildcard would be simpler, but it swallows the whole
         # domain: any name not behind the proxy would resolve here too.
-        (map (
-          route:
-          dns.record {
+        (dns.record.each (
+          map (route: {
             zone = zone.domain;
             type = "CNAME";
             name = if route.name == zone.domain then "@" else lib.removeSuffix ".${zone.domain}" route.name;
             value = "${name}.${zone.tailnet}.";
-          }
-        ) sorted)
+          }) sorted
+        ))
 
         (nixos.module (
           { config, pkgs, ... }:
@@ -194,7 +185,7 @@ in
   };
 
   unit = define.group {
-    config = [
+    includes = [
       # Cloudflare API token for ACME DNS-01 challenge.
       # Create at: https://dash.cloudflare.com/profile/api-tokens
       # Permissions: Zone DNS Edit + Zone Read for selfhosted.city

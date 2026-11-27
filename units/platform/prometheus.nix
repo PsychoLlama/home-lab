@@ -14,7 +14,7 @@ in
   # Somewhere metrics can be scraped. Prometheus reads these to know where
   # to look, and Terraform reads them to let it through.
   target = define.fact {
-    level = datacenter.level;
+    scope = datacenter.scope;
 
     type = {
       # The scrape job this belongs to.

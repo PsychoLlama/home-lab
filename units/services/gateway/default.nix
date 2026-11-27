@@ -17,7 +17,7 @@ in
 {
   # Ports opened to the internet and sent to one address.
   port-forward = define.fact {
-    level = datacenter.level;
+    scope = datacenter.scope;
     merge = rhizome.merge.list;
     optional = true;
 
@@ -28,8 +28,8 @@ in
     };
   };
 
-  unit = define.unit (cfg: {
-    input = {
+  unit = define.unit (input: {
+    type = {
       # The interface facing the internet.
       wan = t.str;
 
@@ -42,7 +42,7 @@ in
       forwards = self.port-forward;
     };
 
-    config =
+    provides =
       { networks, forwards }:
       let
         routed = lib.mapAttrs (
@@ -51,7 +51,7 @@ in
           // {
             inherit interface;
           }
-        ) cfg.interfaces;
+        ) input.interfaces;
       in
       [
         (nixos.module {
@@ -61,7 +61,7 @@ in
             interfaces = lib.mkMerge [
               {
                 # Get a public IP from the WAN link, presumably an ISP.
-                ${cfg.wan}.useDHCP = lib.mkDefault true;
+                ${input.wan}.useDHCP = lib.mkDefault true;
               }
 
               # Statically assign the gateway IP to all managed LAN interfaces.
@@ -81,7 +81,7 @@ in
 
             nat = {
               enable = true;
-              externalInterface = cfg.wan;
+              externalInterface = input.wan;
               internalInterfaces = lib.mapAttrsToList (_: network: network.interface) routed;
 
               internalIPs = lib.mapAttrsToList (
@@ -110,7 +110,7 @@ in
                 value.allowedTCPPorts = [ 22 ];
               }) routed
               // lib.optionalAttrs (forwards != [ ]) {
-                ${cfg.wan} = {
+                ${input.wan} = {
                   allowedUDPPorts = lib.concatMap (forward: forward.udp) forwards;
                   allowedTCPPorts = lib.concatMap (forward: forward.tcp) forwards;
                 };
@@ -126,7 +126,7 @@ in
             {
               # Enable for the WAN interface.
               "net.ipv4.conf.default.rp_filter" = lib.mkDefault 1;
-              "net.ipv4.conf.${cfg.wan}.rp_filter" = lib.mkDefault 1;
+              "net.ipv4.conf.${input.wan}.rp_filter" = lib.mkDefault 1;
             }
 
             # Enable for all LAN interfaces.

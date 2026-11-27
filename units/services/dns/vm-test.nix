@@ -12,7 +12,7 @@ in
 
 {
   unit = define.unit {
-    config = [
+    provides = [
       (test.lib.vm "dns" {
         tree =
           test.datacenter

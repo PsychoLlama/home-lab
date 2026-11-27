@@ -16,7 +16,7 @@ in
 {
   # A Home Manager module, for every user on the machine.
   module = define.fact {
-    level = host.level;
+    scope = host.scope;
     type = t.any;
     merge = rhizome.merge.entries;
   };
@@ -24,7 +24,7 @@ in
   unit = define.unit {
     uses.entries = self.module;
 
-    config =
+    provides =
       { entries }:
       [
         (nixos.module (

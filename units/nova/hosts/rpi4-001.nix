@@ -9,7 +9,7 @@ in
 
 {
   unit = define.group {
-    config = [
+    includes = [
       (host.instance
         {
           name = "rpi4-001";

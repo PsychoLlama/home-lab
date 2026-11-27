@@ -15,7 +15,7 @@ in
   unit = define.unit {
     uses = { inherit (host) name; };
 
-    config =
+    provides =
       { name }:
       [
         (nixos.module {

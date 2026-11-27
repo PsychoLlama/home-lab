@@ -10,7 +10,7 @@ The lab itself is described in `units/` with [rhizome](https://github.com/Psycho
 
 - **`units/nova/`**: What exists. The datacenter (`default.nix`), its machines (`hosts/`), and things on the network that aren't ours to configure (`devices/`).
 - **`units/hardware/`**, **`units/services/`**, **`units/stacks/`**, **`units/programs/`**: What a machine can be and run. A stack is a role specific to this lab (`router`, `file-server`); a service is smaller; a program is for whoever logs in.
-- **`units/platform/`**: The vocabulary. The `datacenter` and `host` levels and instances, the facts units talk over, and the baseline every machine gets.
+- **`units/platform/`**: The vocabulary. The `datacenter` and `host` scopes and instances, the facts units talk over, and the baseline every machine gets.
 
 There are no NixOS option modules. A service is a unit: its input is typed by rhizome, including it is what enables it, and it writes straight to `nixos.module` (or `home-manager.module`). What others need to know about it is a value (`dns.values.metrics-port`, `zfs.values.decryption-target`) or a fact.
 
@@ -28,10 +28,10 @@ Conventions:
 - **`unit` is what you include**: `services.ntfy.unit`, `stacks.router.unit`, `nova.hosts.nas-001.unit`. It is one unit, or a group of things that belong together; the consumer doesn't care which.
 - Anything else is what the unit offers alongside: facts (`services.vpn.tag`), parts, `lib`, `values`.
 - A file refers to its own definitions through `self`: `self.tag`. Never `rec` or a `let`: a definition has no name until the file has returned it.
-- A unit is a record. Its emissions go in `config`.
-- Input is `cfg`, typed by `input`: `define.unit (cfg: { input.exit-node = …; })`.
-- A group holds members and may take input, but reads nothing: `define.group { config = [ … ]; }`. Hosts and the datacenter are groups around their instance.
-- An instance is made from its level: `self.level.instance (cfg: { … })`.
+- A unit is a record. What it states goes in `provides`.
+- A definition that takes input is a function of it, typed by `type`: `define.unit (input: { type.exit-node = …; })`.
+- A group holds members and may take input, but reads nothing: `define.group { includes = [ … ]; }`. Hosts and the datacenter are groups around their instance.
+- An instance is made from its scope: `self.scope.instance (input: { … })`. Using one takes its input, then its members: `host.instance { name = "nas"; } [ … ]`.
 - Build record types from the facts they carry: `name = host.name.type`, not `t.str`.
 - What belongs to no unit is a file in `units/platform/` exporting only `lib` (`network`).
 - A fact belongs to the unit that reads it: `dhcp.reservation` is in `services/dhcp`. `platform/` holds what several units read.
@@ -48,7 +48,7 @@ in
   unit = define.unit {
     uses = { inherit (datacenter) zone; inherit (host) name; };
 
-    config = { zone, name }: [
+    provides = { zone, name }: [
       (vpn.tag "ntfy")
       (ingress.private { name = "ntfy.${zone.domain}"; backend = "${name}:2586"; tag = "ntfy"; })
       (prometheus.target { job = "ntfy"; host = name; port = 9095; tag = "ntfy"; })
@@ -64,7 +64,7 @@ A device is a unit in the datacenter, outside any host. It says what it needs by
 
 ### Talking between machines
 
-A unit never looks at another machine's config. It states a fact, and whoever cares reads it. Facts bounded by the datacenter cross machines; facts bounded by the host stay on one.
+A unit never looks at another machine's config. It states a fact, and whoever cares reads it. Facts scoped to the datacenter cross machines; facts scoped to the host stay on one.
 
 | Fact | Stated by | Read by |
 | --- | --- | --- |
@@ -86,7 +86,7 @@ Rules worth knowing:
 
 - Rhizome checks the whole tree before anything is built: a fact nobody reads, a value nobody provides, and cycles between facts are errors.
 - A unit that both reads a datacenter fact and writes one makes every fact it writes depend on every fact it reads. If that forms a cycle, split it: see `offers` beside `main` in `units/stacks/router.nix`.
-- If the list of emissions depends on what was read (one `dns.record` per route), declare `emits`.
+- Which facts a unit provides can't depend on what it read. For a number of values that does (one `dns.record` per route), use one emission: `dns.record.each [ … ]`.
 - `just graph` draws who writes what to whom, as `nova.svg`.
 
 ### Secrets
@@ -101,7 +101,7 @@ VM tests are flake checks. Run them all with `nix flake check`, or one by name:
 just test dhcp  # units/services/dhcp/vm-test.nix
 ```
 
-A VM test is a `vm-test.nix` beside the unit it covers, listed in `units/tests.nix`. Its `unit` is a unit that emits on `test.check`, and each one collected becomes a flake check of the same name. It describes its machines as a tree, the same way the lab is described, using the stand-in instances in `units/platform/test.nix`:
+A VM test is a `vm-test.nix` beside the unit it covers, listed in `units/tests.nix`. Its `unit` is a unit that provides `test.check`, and each one collected becomes a flake check of the same name. It describes its machines as a tree, the same way the lab is described, using the stand-in instances in `units/platform/test.nix`:
 
 ```nix
 test.lib.vm "dhcp" {

@@ -20,7 +20,7 @@ in
 
   # A DNS name for something that can't announce its own.
   host-record = define.fact {
-    level = datacenter.level;
+    scope = datacenter.scope;
     merge = rhizome.merge.list;
     optional = true;
 
@@ -33,7 +33,7 @@ in
   # Where host records are kept, for whoever writes them or serves them.
   # Null when the datacenter has no discovery server.
   registry = define.fact {
-    level = datacenter.level;
+    scope = datacenter.scope;
     merge = rhizome.merge.one-or-none;
     optional = true;
 
@@ -49,8 +49,8 @@ in
     };
   };
 
-  unit = define.unit (cfg: {
-    input = {
+  unit = define.unit (input: {
+    type = {
       # Non-firewalled network interfaces allowed to reach etcd.
       interfaces = t.default (t.list t.str) [ ];
 
@@ -64,7 +64,7 @@ in
       records = self.host-record;
     };
 
-    config =
+    provides =
       {
         zone,
         name,
@@ -76,7 +76,7 @@ in
 
         # "host.nova.example.com" under "dns" is "/dns/com/example/nova/host".
         prefix =
-          "/" + lib.concatStringsSep "/" (lib.reverseList (lib.splitString "." "${hosts}.${cfg.path}"));
+          "/" + lib.concatStringsSep "/" (lib.reverseList (lib.splitString "." "${hosts}.${input.path}"));
 
         # This machine first, then whatever asked for a name.
         static = [ { inherit name address; } ] ++ records;
@@ -84,7 +84,7 @@ in
       [
         (self.registry {
           zone = hosts;
-          path = "/${cfg.path}";
+          path = "/${input.path}";
           inherit prefix;
         })
 
@@ -123,7 +123,7 @@ in
             ) static;
 
             # Open the firewall for etcd.
-            networking.firewall.interfaces = lib.genAttrs cfg.interfaces (_: {
+            networking.firewall.interfaces = lib.genAttrs input.interfaces (_: {
               allowedTCPPorts = [ self.values.port ];
             });
           }

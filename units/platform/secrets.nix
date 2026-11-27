@@ -26,15 +26,15 @@ in
   };
 
   # This machine decrypts the file.
-  use = define.unit (cfg: {
-    input.file = t.str;
+  use = define.unit (input: {
+    type.file = t.str;
     uses = { inherit (units.platform.host) keys; };
 
-    config =
+    provides =
       { keys }:
       [
         (self.recipients {
-          inherit (cfg) file;
+          inherit (input) file;
           inherit keys;
         })
       ];

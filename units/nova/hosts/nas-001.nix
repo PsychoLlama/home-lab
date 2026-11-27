@@ -8,7 +8,7 @@ in
 
 {
   unit = define.group {
-    config = [
+    includes = [
       (host.instance
         {
           name = "nas-001";

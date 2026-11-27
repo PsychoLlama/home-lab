@@ -22,14 +22,14 @@ in
 {
   # A tag this machine carries, written by whatever runs on it.
   tag = define.fact {
-    level = host.level;
+    scope = host.scope;
     type = t.str;
     merge = rhizome.merge.list;
   };
 
   # A machine on the tailnet, with every tag it carries.
   node = define.fact {
-    level = datacenter.level;
+    scope = datacenter.scope;
     merge = rhizome.merge.list;
     optional = true;
 
@@ -41,9 +41,9 @@ in
 
   # Joins the machine to the tailnet, carrying whatever tags the units on
   # it ask for.
-  client = define.unit (cfg: {
+  client = define.unit (input: {
     # Offer this machine as a way out to the internet.
-    input.exit-node = t.default t.bool false;
+    type.exit-node = t.default t.bool false;
 
     uses = {
       inherit (datacenter) zone;
@@ -51,7 +51,7 @@ in
       tags = self.tag;
     };
 
-    config =
+    provides =
       {
         zone,
         name,
@@ -60,7 +60,7 @@ in
       [
         (self.node {
           inherit name;
-          tags = lib.optional cfg.exit-node "exit-node" ++ tags;
+          tags = lib.optional input.exit-node "exit-node" ++ tags;
         })
 
         (nixos.module (
@@ -90,7 +90,7 @@ in
                     zone.datacenter
                   ];
                 in
-                [ "--advertise-tags=${initial}" ] ++ lib.optionals cfg.exit-node [ "--advertise-exit-node" ];
+                [ "--advertise-tags=${initial}" ] ++ lib.optionals input.exit-node [ "--advertise-exit-node" ];
             };
 
             # tailscaled reads the host's base resolver once at startup and never
@@ -115,7 +115,7 @@ in
             };
 
             # Exit nodes require IP forwarding
-            boot.kernel.sysctl = lib.mkIf cfg.exit-node {
+            boot.kernel.sysctl = lib.mkIf input.exit-node {
               "net.ipv4.ip_forward" = 1;
               "net.ipv6.conf.all.forwarding" = 1;
             };
@@ -124,12 +124,12 @@ in
       ];
   });
 
-  unit = define.group (cfg: {
+  unit = define.group (input: {
     # Offer this machine as a way out to the internet.
-    input.exit-node = t.default t.bool false;
+    type.exit-node = t.default t.bool false;
 
-    config = [
-      (self.client cfg)
+    includes = [
+      (self.client input)
 
       # Tailscale OAuth client secret for automatic node authentication.
       # Create at: https://login.tailscale.com/admin/settings/oauth

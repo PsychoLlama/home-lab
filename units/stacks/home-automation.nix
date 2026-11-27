@@ -22,7 +22,7 @@ in
       inherit (host) name;
     };
 
-    config =
+    provides =
       { zone, name }:
       let
         # The name it is served under.

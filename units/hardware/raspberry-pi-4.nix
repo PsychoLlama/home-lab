@@ -8,7 +8,7 @@
 
 {
   unit = define.unit {
-    config = [
+    provides = [
       (units.platform.nixos.module (
         { pkgs, ... }:
         {

@@ -7,7 +7,7 @@ in
 
 {
   unit = define.unit {
-    config = [
+    provides = [
       # Scale
       (reservation {
         mac = "00:24:E4:D0:77:56";

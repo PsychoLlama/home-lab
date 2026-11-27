@@ -28,38 +28,38 @@ in
   };
 
   # A datacenter holding only its name and networks.
-  datacenter = datacenter.level.instance (cfg: {
-    input = {
+  datacenter = datacenter.scope.instance (input: {
+    type = {
       name = t.default t.str "test";
       domain = t.default t.str "example.com";
       networks = t.default t.attrs { };
     };
 
-    config = [
-      (datacenter.networks (lib.mapAttrs datacenter.lib.network cfg.networks))
+    includes = [
+      (datacenter.networks (lib.mapAttrs datacenter.lib.network input.networks))
 
       (datacenter.zone {
-        inherit (cfg) domain;
-        datacenter = cfg.name;
+        inherit (input) domain;
+        datacenter = input.name;
         tailnet = "example.ts.net";
       })
     ];
   });
 
   # A machine holding only what the test gives it: no baseline.
-  host = host.level.instance (cfg: {
-    input = {
+  host = host.scope.instance (input: {
+    type = {
       name = host.name.type;
 
       # Needed only by units that tell others where the machine is.
       address = t.default host.address.type "192.0.2.1";
     };
 
-    label = cfg.name;
+    label = input.name;
 
-    config = [
-      (host.name cfg.name)
-      (host.address cfg.address)
+    includes = [
+      (host.name input.name)
+      (host.address input.address)
       self.collect
     ];
   });
@@ -70,7 +70,7 @@ in
       entries = nixos.module;
     };
 
-    config =
+    provides =
       { name, entries }:
       [
         (self.node {

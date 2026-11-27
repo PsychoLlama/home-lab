@@ -15,8 +15,8 @@ in
   # Where the web UI listens.
   values.port = 8443;
 
-  unit = define.unit (cfg: {
-    input = {
+  unit = define.unit (input: {
+    type = {
       # The network the access points are on, and the interface it is
       # reached by. Nothing is exposed anywhere else.
       network = t.str;
@@ -30,10 +30,10 @@ in
 
     uses = { inherit (datacenter) networks; };
 
-    config =
+    provides =
       { networks }:
       let
-        address = networks.${cfg.network}.gateway;
+        address = networks.${input.network}.gateway;
       in
       [
         (nixos.module {
@@ -60,7 +60,7 @@ in
 
               # Web UI: HTTPS management interface, exposed only on Tailscale IP
               # so ingress can proxy it.
-              "${cfg.tailscale-address}:8443:8443"
+              "${input.tailscale-address}:8443:8443"
             ];
             volumes = [
               "unifi-data:/unifi"
@@ -68,7 +68,7 @@ in
           };
 
           # Only open ports needed for AP communication (not web UI - use Tailscale ingress)
-          networking.firewall.interfaces.${cfg.interface} = {
+          networking.firewall.interfaces.${input.interface} = {
             allowedTCPPorts = [ 8080 ]; # Device inform
             allowedUDPPorts = [
               3478

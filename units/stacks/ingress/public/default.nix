@@ -17,7 +17,7 @@ in
 
 {
   main = define.unit {
-    config = [
+    provides = [
       (vpn.tag "public-gateway")
 
       (nixos.module (
@@ -50,7 +50,7 @@ in
   };
 
   unit = define.group {
-    config = [
+    includes = [
       # Cloudflare Tunnel token.
       (secrets.use { file = "units/stacks/ingress/public/cloudflare-tunnel-token.age"; })
 

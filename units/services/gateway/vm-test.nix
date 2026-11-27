@@ -16,7 +16,7 @@ in
 
 {
   unit = define.unit {
-    config = [
+    provides = [
       (test.lib.vm "gateway" {
         tree =
           test.datacenter

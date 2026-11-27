@@ -22,7 +22,7 @@ in
 
 {
   unit = define.group {
-    config = [
+    includes = [
       (units.platform.datacenter.instance
         {
           name = "nova";

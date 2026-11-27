@@ -23,18 +23,18 @@ in
   # The systemd target reached once datasets are decrypted and mounted.
   values.decryption-target = "zfs-decryption.target";
 
-  unit = define.unit (cfg: {
+  unit = define.unit (input: {
     # Mount points and the dataset at each: `{ "/mnt/tank" = "tank"; }`.
-    input.mounts = t.attrs-of t.str;
+    type.mounts = t.attrs-of t.str;
 
-    config = [
+    provides = [
       (units.platform.nixos.module (
         { config, pkgs, ... }:
 
         let
           # Example: "/mnt/tank" must be mounted before "/mnt/tank/library".
           # FS dependency order can be inferred by string length.
-          topoSortedMounts = lib.pipe cfg.mounts [
+          topoSortedMounts = lib.pipe input.mounts [
             lib.attrsToList
             (lib.sortOn (mount: lib.stringLength mount.name))
             (map (mount: mount.name))
@@ -109,7 +109,7 @@ in
               "zfsutil"
               "noauto"
             ];
-          }) cfg.mounts;
+          }) input.mounts;
         }
       ))
     ];

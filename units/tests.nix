@@ -7,7 +7,7 @@ in
 
 {
   unit = define.group {
-    config = [
+    includes = [
       services.dhcp.vm-test.unit
       services.dns.vm-test.unit
       services.gateway.vm-test.unit

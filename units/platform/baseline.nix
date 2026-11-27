@@ -21,7 +21,7 @@ in
       inherit (host) name;
     };
 
-    config =
+    provides =
       { zone, name }:
       [
         (nixos.module (

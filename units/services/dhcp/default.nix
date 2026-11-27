@@ -23,7 +23,7 @@ in
 
   # A fixed address for one client, known by its MAC or by a client ID.
   reservation = define.fact {
-    level = datacenter.level;
+    scope = datacenter.scope;
     merge = rhizome.merge.list;
     optional = true;
 
@@ -94,8 +94,8 @@ in
       ];
   };
 
-  unit = define.unit (cfg: {
-    input = {
+  unit = define.unit (input: {
+    type = {
       # The interface each network is served on, by network name.
       interfaces = t.attrs-of t.str;
 
@@ -110,7 +110,7 @@ in
       inherit (discovery) registry;
     };
 
-    config =
+    provides =
       {
         networks,
         nameservers,
@@ -124,7 +124,7 @@ in
           // {
             inherit interface;
           }
-        ) cfg.interfaces;
+        ) input.interfaces;
       in
       [
         (nixos.module (
@@ -143,7 +143,7 @@ in
             }) served;
 
             # Prometheus exporter for Kea DHCP metrics
-            services.prometheus.exporters.kea = lib.mkIf cfg.metrics {
+            services.prometheus.exporters.kea = lib.mkIf input.metrics {
               enable = true;
               port = self.values.metrics-port;
               targets = [ "http://localhost:8000" ];
@@ -151,7 +151,7 @@ in
 
             services.kea = {
               # Control agent provides HTTP API for metrics
-              ctrl-agent = lib.mkIf cfg.metrics {
+              ctrl-agent = lib.mkIf input.metrics {
                 enable = true;
                 settings = {
                   http-host = "127.0.0.1";
@@ -170,7 +170,7 @@ in
                   renew-timer = 900;
                   rebind-timer = 1800;
 
-                  control-socket = lib.mkIf cfg.metrics {
+                  control-socket = lib.mkIf input.metrics {
                     socket-type = "unix";
                     socket-name = "/run/kea/dhcp4.sock";
                   };

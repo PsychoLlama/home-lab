@@ -49,7 +49,7 @@ in
 
   # A record for whichever machine serves the zone.
   record = define.fact {
-    level = datacenter.level;
+    scope = datacenter.scope;
     merge = rhizome.merge.list;
     optional = true;
 
@@ -70,7 +70,7 @@ in
 
   # The address of a DNS server, for DHCP to hand out.
   nameserver = define.fact {
-    level = datacenter.level;
+    scope = datacenter.scope;
     type = t.str;
     merge = rhizome.merge.list;
     optional = true;
@@ -80,7 +80,7 @@ in
   # resolvers delegate exactly these: delegating the whole zone would shadow
   # public records for names hosted outside the lab.
   authority = define.fact {
-    level = datacenter.level;
+    scope = datacenter.scope;
     merge = rhizome.merge.one;
     optional = true;
 
@@ -119,8 +119,8 @@ in
       );
   };
 
-  unit = define.unit (cfg: {
-    input = {
+  unit = define.unit (input: {
+    type = {
       # Network interfaces to listen on. Loopback is always included.
       interfaces = t.default (t.list t.str) [ ];
 
@@ -154,7 +154,7 @@ in
       records = self.record;
     };
 
-    config =
+    provides =
       {
         name,
         address,
@@ -163,8 +163,8 @@ in
       }:
       let
         zones = lib.groupBy (record: record.zone) records;
-        tailnet = lib.elem "tailscale0" cfg.interfaces;
-        forwards = lib.concatMapStringsSep "\n" forward cfg.forward;
+        tailnet = lib.elem "tailscale0" input.interfaces;
+        forwards = lib.concatMapStringsSep "\n" forward input.forward;
       in
       [
         (self.nameserver address)
@@ -222,9 +222,9 @@ in
               nameservers = lib.mkBefore [ "127.0.0.1" ];
 
               # Expose DNS+UDP (no TCP support).
-              firewall.interfaces = lib.genAttrs cfg.interfaces (_: {
+              firewall.interfaces = lib.genAttrs input.interfaces (_: {
                 allowedUDPPorts = [ 53 ];
-                allowedTCPPorts = lib.mkIf cfg.metrics [ self.values.metrics-port ];
+                allowedTCPPorts = lib.mkIf input.metrics [ self.values.metrics-port ];
               });
             };
 
@@ -237,7 +237,7 @@ in
               # the moment, only `dig` shows it.
               config = ''
                 (common) {
-                  bind ${toString ([ "lo" ] ++ cfg.interfaces)}
+                  bind ${toString ([ "lo" ] ++ input.interfaces)}
 
                   log
                   errors
@@ -283,11 +283,11 @@ in
                   import common
                   cache ${ttl}
 
-                  ${lib.optionalString cfg.metrics ''
+                  ${lib.optionalString input.metrics ''
                     prometheus 0.0.0.0:${toString self.values.metrics-port}
                   ''}
 
-                  hosts ${if cfg.hosts == null then pkgs.emptyFile else cfg.hosts pkgs} {
+                  hosts ${if input.hosts == null then pkgs.emptyFile else input.hosts pkgs} {
                     fallthrough
                     reload 0
                     ttl ${ttl}
