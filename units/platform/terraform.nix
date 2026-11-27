@@ -21,12 +21,12 @@ let
 in
 
 {
-  config = module.channel "config" {
+  config = module.channel {
     type = t.attrs;
     merge = rhizome.merge.one;
   };
 
-  unit = module.component "unit" {
+  unit = module.component {
     uses = {
       inherit (datacenter) zone;
       inherit (dns) authority;

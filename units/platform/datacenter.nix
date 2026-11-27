@@ -20,9 +20,9 @@ let
 in
 
 {
-  level = module.level "level" { within = rhizome.root; };
+  level = module.level { within = rhizome.root; };
 
-  zone = module.channel "zone" {
+  zone = module.channel {
     level = self.level;
     merge = rhizome.merge.one;
     optional = true;
@@ -40,7 +40,7 @@ in
   };
 
   # Every network, by name, with what `network.v4.parse` derives from its CIDR.
-  networks = module.channel "networks" {
+  networks = module.channel {
     level = self.level;
     merge = rhizome.merge.one;
     optional = true;
@@ -85,7 +85,7 @@ in
       };
   };
 
-  scope = self.level.scope module "scope" (cfg: {
+  scope = self.level.scope (cfg: {
     label = cfg.name;
 
     input = {

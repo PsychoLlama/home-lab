@@ -15,7 +15,7 @@ in
   # Where the web UI listens.
   values.port = 8443;
 
-  unit = module.component "unit" (cfg: {
+  unit = module.component (cfg: {
     input = {
       # The network the access points are on, and the interface it is
       # reached by. Nothing is exposed anywhere else.

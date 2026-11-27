@@ -9,7 +9,7 @@ let
 in
 
 {
-  unit = module.component "unit" {
+  unit = module.component {
     config = [
       (dhcp.reservation {
         inherit address;

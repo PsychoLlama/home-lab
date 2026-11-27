@@ -14,7 +14,7 @@ let
 in
 
 {
-  unit = module.component "unit" {
+  unit = module.component {
     config = [
       (test.lib.vm "dhcp" {
         tree =

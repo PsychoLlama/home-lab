@@ -18,7 +18,7 @@ in
 
 {
   # A node of the test, by name. Reaches the root.
-  node = module.channel "node" {
+  node = module.channel {
     merge = rhizome.merge.list;
 
     type = {
@@ -28,7 +28,7 @@ in
   };
 
   # A datacenter holding only its name and networks.
-  datacenter = datacenter.level.scope module "datacenter" (cfg: {
+  datacenter = datacenter.level.scope (cfg: {
     input = {
       name = t.default t.str "test";
       domain = t.default t.str "example.com";
@@ -47,7 +47,7 @@ in
   });
 
   # A machine holding only what the test gives it: no baseline.
-  host = host.level.scope module "host" (cfg: {
+  host = host.level.scope (cfg: {
     input = {
       name = host.name.type;
 
@@ -64,7 +64,7 @@ in
     ];
   });
 
-  collect = module.component "collect" {
+  collect = module.component {
     uses = {
       inherit (host) name;
       entries = nixos.module;
@@ -96,7 +96,7 @@ in
     );
 
   # A VM test, as a NixOS test module. Reaches the root.
-  check = module.channel "check" {
+  check = module.channel {
     merge = rhizome.merge.list;
 
     type = {

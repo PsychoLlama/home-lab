@@ -18,20 +18,20 @@ There are no NixOS option modules. A service is a unit: its input is typed by rh
 
 `rhizome.load` mirrors the directory: `units/services/ntfy.nix` is `units.services.ntfy`. A directory's `default.nix` sits beside its files, and may not share a name with one. Files starting with `_` and `*.test.nix` are skipped.
 
-Every file receives `module`, which builds definitions named after the file's path, and `self`, what the file returns. A file returns an attrset, and `load` checks it:
+Every file receives `module`, the builders, and `self`, what the file returns. A file returns an attrset, and `load` checks it:
 
-- Every attribute is a definition made with `module`, under the attribute's own name: `tag = module.channel "tag" { … }` is `services.vpn.tag`.
+- Every attribute is a definition made with `module`, and takes its name from the attribute and the file's path: `tag = module.channel { … }` in `units/services/vpn` is `services.vpn.tag`.
 - Two attributes are not definitions: `lib` holds functions (`dhcp.lib.client-id`, `test.lib.vm`) and `values` holds constants (`dns.values.metrics-port`, `router.values.interfaces`).
 
 Conventions:
 
 - **`unit` is what you include**: `services.ntfy.unit`, `stacks.router.unit`, `nova.hosts.nas-001.unit`. It is a component, or a group of things that belong together; the consumer doesn't care which.
 - Anything else is what the unit offers alongside: channels (`services.vpn.tag`), parts, `lib`, `values`.
-- A file refers to its own definitions through `self`: `self.tag`. Never `rec`.
+- A file refers to its own definitions through `self`: `self.tag`. Never `rec` or a `let`: a definition has no name until the file has returned it.
 - A component is a record. Its emissions go in `config`.
-- Input is `cfg`, typed by `input`: `module.component "unit" (cfg: { input.exit-node = …; })`.
-- A group holds members and may take input, but reads nothing: `module.group "unit" { config = [ … ]; }`. Hosts and the datacenter are groups around their scope.
-- A scope names the module that holds it: `self.level.scope module "scope" (cfg: { … })`.
+- Input is `cfg`, typed by `input`: `module.component (cfg: { input.exit-node = …; })`.
+- A group holds members and may take input, but reads nothing: `module.group { config = [ … ]; }`. Hosts and the datacenter are groups around their scope.
+- A scope is made from its level: `self.level.scope (cfg: { … })`.
 - Build record types from the channels they carry: `name = host.name.type`, not `t.str`.
 - What belongs to no unit is a file in `units/platform/` exporting only `lib` (`network`).
 - A channel belongs to the unit that reads it: `dhcp.reservation` is in `services/dhcp`. `platform/` holds what several units read.
@@ -45,7 +45,7 @@ let
 in
 
 {
-  unit = module.component "unit" {
+  unit = module.component {
     uses = { inherit (datacenter) zone; inherit (host) name; };
 
     config = { zone, name }: [

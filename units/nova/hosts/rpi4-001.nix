@@ -8,7 +8,7 @@ let
 in
 
 {
-  unit = module.group "unit" {
+  unit = module.group {
     config = [
       (host.scope
         {

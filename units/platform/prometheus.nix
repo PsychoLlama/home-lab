@@ -13,7 +13,7 @@ in
 {
   # Somewhere metrics can be scraped. Prometheus reads these to know where
   # to look, and Terraform reads them to let it through.
-  target = module.channel "target" {
+  target = module.channel {
     level = datacenter.level;
 
     type = {

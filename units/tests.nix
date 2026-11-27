@@ -6,7 +6,7 @@ let
 in
 
 {
-  unit = module.group "unit" {
+  unit = module.group {
     config = [
       services.dhcp.vm-test.unit
       services.dns.vm-test.unit

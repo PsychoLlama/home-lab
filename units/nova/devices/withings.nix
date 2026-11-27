@@ -6,7 +6,7 @@ let
 in
 
 {
-  unit = module.component "unit" {
+  unit = module.component {
     config = [
       # Scale
       (reservation {

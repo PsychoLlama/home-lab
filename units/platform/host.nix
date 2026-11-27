@@ -12,8 +12,8 @@ let
   t = rhizome.types;
 
   fact =
-    name: type:
-    module.channel name {
+    type:
+    module.channel {
       level = self.level;
       inherit type;
       merge = rhizome.merge.one;
@@ -22,18 +22,18 @@ let
 in
 
 {
-  level = module.level "level" { within = units.platform.datacenter.level; };
+  level = module.level { within = units.platform.datacenter.level; };
 
-  name = fact "name" t.str;
-  system = fact "system" t.str;
+  name = fact t.str;
+  system = fact t.str;
 
   # IPv4 address of the primary network interface.
-  address = fact "address" t.str;
+  address = fact t.str;
 
   # SSH host keys, for encrypting secrets to this machine.
-  keys = fact "keys" (t.list t.str);
+  keys = fact (t.list t.str);
 
-  scope = self.level.scope module "scope" (cfg: {
+  scope = self.level.scope (cfg: {
     label = cfg.name;
 
     input = {

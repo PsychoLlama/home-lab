@@ -15,13 +15,13 @@ in
 
 {
   # A Home Manager module, for every user on the machine.
-  module = module.channel "module" {
+  module = module.channel {
     level = host.level;
     type = t.any;
     merge = rhizome.merge.entries;
   };
 
-  unit = module.component "unit" {
+  unit = module.component {
     uses.entries = self.module;
 
     config =

@@ -16,7 +16,7 @@ in
 {
   values.port = 8000;
 
-  server = module.component "server" (cfg: {
+  server = module.component (cfg: {
     # Directory where backups are stored.
     input.data-dir = t.default t.str "/var/lib/restic";
 
@@ -46,7 +46,7 @@ in
     ];
   });
 
-  unit = module.group "unit" (cfg: {
+  unit = module.group (cfg: {
     input.data-dir = t.default t.str "/var/lib/restic";
 
     config = [

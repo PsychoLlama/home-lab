@@ -12,7 +12,7 @@ let
 in
 
 {
-  unit = module.component "unit" {
+  unit = module.component {
     uses = { inherit (datacenter) zone; };
 
     config =

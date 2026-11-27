@@ -7,7 +7,7 @@
 }:
 
 {
-  unit = module.component "unit" {
+  unit = module.component {
     config = [
       (units.platform.nixos.module (
         { pkgs, ... }:

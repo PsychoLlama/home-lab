@@ -48,7 +48,7 @@ in
   values.metrics-port = 9153;
 
   # A record for whichever machine serves the zone.
-  record = module.channel "record" {
+  record = module.channel {
     level = datacenter.level;
     merge = rhizome.merge.list;
     optional = true;
@@ -69,7 +69,7 @@ in
   };
 
   # The address of a DNS server, for DHCP to hand out.
-  nameserver = module.channel "nameserver" {
+  nameserver = module.channel {
     level = datacenter.level;
     type = t.str;
     merge = rhizome.merge.list;
@@ -79,7 +79,7 @@ in
   # The names the lab's server answers for, as DNS suffixes. Split-horizon
   # resolvers delegate exactly these: delegating the whole zone would shadow
   # public records for names hosted outside the lab.
-  authority = module.channel "authority" {
+  authority = module.channel {
     level = datacenter.level;
     merge = rhizome.merge.one;
     optional = true;
@@ -119,7 +119,7 @@ in
       );
   };
 
-  unit = module.component "unit" (cfg: {
+  unit = module.component (cfg: {
     input = {
       # Network interfaces to listen on. Loopback is always included.
       interfaces = t.default (t.list t.str) [ ];

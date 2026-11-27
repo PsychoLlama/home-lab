@@ -16,7 +16,7 @@ let
 in
 
 {
-  main = module.component "main" {
+  main = module.component {
     config = [
       (vpn.tag "public-gateway")
 
@@ -49,7 +49,7 @@ in
     ];
   };
 
-  unit = module.group "unit" {
+  unit = module.group {
     config = [
       # Cloudflare Tunnel token.
       (secrets.use { file = "units/stacks/ingress/public/cloudflare-tunnel-token.age"; })

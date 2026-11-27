@@ -50,7 +50,7 @@ in
   # What the router offers the rest of the lab. Kept apart from the
   # component below, which reads what the lab offers it: one component
   # doing both would make every channel here depend on every channel there.
-  offers = module.component "offers" {
+  offers = module.component {
     uses = {
       inherit (datacenter) zone;
       inherit (host) name;
@@ -94,7 +94,7 @@ in
       ];
   };
 
-  main = module.component "main" {
+  main = module.component {
     uses = {
       nameservers = dns.nameserver;
     };
@@ -180,7 +180,7 @@ in
       ];
   };
 
-  unit = module.group "unit" {
+  unit = module.group {
     config = [
       (gateway.unit { inherit interfaces wan; })
 

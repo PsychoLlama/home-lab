@@ -69,7 +69,7 @@ let
 in
 
 {
-  main = module.component "main" {
+  main = module.component {
     uses = {
       inherit (datacenter) zone;
       inherit (host) name;
@@ -193,7 +193,7 @@ in
       ];
   };
 
-  unit = module.group "unit" {
+  unit = module.group {
     config = [
       # Cloudflare API token for ACME DNS-01 challenge.
       # Create at: https://dash.cloudflare.com/profile/api-tokens
