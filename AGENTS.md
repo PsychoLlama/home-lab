@@ -20,7 +20,7 @@ There are no NixOS option modules. A service is a unit: its input is typed by rh
 
 Every file receives `define`, the builders, and `self`, what the file returns. A file returns an attrset, and `load` checks it:
 
-- Every attribute is a definition made with `define`, and takes its name from the attribute and the file's path: `tag = define.fact { … }` in `units/services/vpn` is `services.vpn.tag`.
+- Every attribute is a definition made with `define`, and takes its name from the attribute and the file's path: `tag = define.fact (…)` in `units/services/vpn` is `services.vpn.tag`.
 - Two attributes are not definitions: `lib` holds functions (`dhcp.lib.client-id`, `test.lib.vm`) and `values` holds constants (`dns.values.metrics-port`, `router.values.interfaces`).
 
 Conventions:
@@ -32,6 +32,7 @@ Conventions:
 - A definition that takes input is a function of it, typed by `type`: `define.unit (input: { type.exit-node = …; })`.
 - A group holds members and may take input, but reads nothing: `define.group { includes = [ … ]; }`. Hosts and the datacenter are groups around their instance.
 - An instance is made from its scope: `self.scope.instance (input: { … })`. Using one takes its input, then its members: `host.instance { name = "nas"; } [ … ]`.
+- A fact says what it holds: `define.fact ({ many, as, ... }: { holds = many as.list; })`. `one` is stated exactly once, `one.with-default value` at most once, `many` any number of times. `allow-unread = true` lets it go unread.
 - Build record types from the facts they carry: `name = host.name.type`, not `t.str`.
 - What belongs to no unit is a file in `units/platform/` exporting only `lib` (`network`).
 - A fact belongs to the unit that reads it: `dhcp.reservation` is in `services/dhcp`. `platform/` holds what several units read.

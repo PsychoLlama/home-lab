@@ -22,17 +22,19 @@ in
   values.metrics-port = 9547;
 
   # A fixed address for one client, known by its MAC or by a client ID.
-  reservation = define.fact {
-    scope = datacenter.scope;
-    merge = rhizome.merge.list;
-    optional = true;
+  reservation = define.fact (
+    { many, as, ... }: {
+      scope = datacenter.scope;
+      holds = many as.list;
+      allow-unread = true;
 
-    type = {
-      address = t.str;
-      mac = optional t.str;
-      client-id = optional t.str;
-    };
-  };
+      type = {
+        address = t.str;
+        mac = optional t.str;
+        client-id = optional t.str;
+      };
+    }
+  );
 
   lib = {
     /**

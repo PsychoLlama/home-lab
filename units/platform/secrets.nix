@@ -14,16 +14,18 @@ in
 
 {
   # Reaches the root: `secrets.nix` reads it from outside the lab.
-  recipients = define.fact {
-    merge = rhizome.merge.list;
-    optional = true;
+  recipients = define.fact (
+    { many, as, ... }: {
+      holds = many as.list;
+      allow-unread = true;
 
-    type = {
-      # Path of the encrypted file, from the repository root.
-      file = t.str;
-      keys = units.platform.host.keys.type;
-    };
-  };
+      type = {
+        # Path of the encrypted file, from the repository root.
+        file = t.str;
+        keys = units.platform.host.keys.type;
+      };
+    }
+  );
 
   # This machine decrypts the file.
   use = define.unit (input: {

@@ -48,47 +48,53 @@ in
   values.metrics-port = 9153;
 
   # A record for whichever machine serves the zone.
-  record = define.fact {
-    scope = datacenter.scope;
-    merge = rhizome.merge.list;
-    optional = true;
+  record = define.fact (
+    { many, as, ... }: {
+      scope = datacenter.scope;
+      holds = many as.list;
+      allow-unread = true;
 
-    type = {
-      zone = t.str;
+      type = {
+        zone = t.str;
 
-      # Any record type: `A`, `CNAME`, `TXT`.
-      type = t.str;
+        # Any record type: `A`, `CNAME`, `TXT`.
+        type = t.str;
 
-      # Any BIND zone record identifier, usually a subdomain. `@` for the
-      # zone itself.
-      name = t.str;
+        # Any BIND zone record identifier, usually a subdomain. `@` for the
+        # zone itself.
+        name = t.str;
 
-      value = t.str;
-      ttl = t.default t.str ttl;
-    };
-  };
+        value = t.str;
+        ttl = t.default t.str ttl;
+      };
+    }
+  );
 
   # The address of a DNS server, for DHCP to hand out.
-  nameserver = define.fact {
-    scope = datacenter.scope;
-    type = t.str;
-    merge = rhizome.merge.list;
-    optional = true;
-  };
+  nameserver = define.fact (
+    { many, as, ... }: {
+      scope = datacenter.scope;
+      type = t.str;
+      holds = many as.list;
+      allow-unread = true;
+    }
+  );
 
   # The names the lab's server answers for, as DNS suffixes. Split-horizon
   # resolvers delegate exactly these: delegating the whole zone would shadow
   # public records for names hosted outside the lab.
-  authority = define.fact {
-    scope = datacenter.scope;
-    merge = rhizome.merge.one;
-    optional = true;
+  authority = define.fact (
+    { one, ... }: {
+      scope = datacenter.scope;
+      holds = one;
+      allow-unread = true;
 
-    type = {
-      host = host.name.type;
-      suffixes = t.list t.str;
-    };
-  };
+      type = {
+        host = host.name.type;
+        suffixes = t.list t.str;
+      };
+    }
+  );
 
   lib = {
     /**

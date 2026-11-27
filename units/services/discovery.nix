@@ -19,35 +19,41 @@ in
   values.port = 2379;
 
   # A DNS name for something that can't announce its own.
-  host-record = define.fact {
-    scope = datacenter.scope;
-    merge = rhizome.merge.list;
-    optional = true;
+  host-record = define.fact (
+    { many, as, ... }: {
+      scope = datacenter.scope;
+      holds = many as.list;
+      allow-unread = true;
 
-    type = {
-      name = t.str;
-      address = t.str;
-    };
-  };
+      type = {
+        name = t.str;
+        address = t.str;
+      };
+    }
+  );
 
   # Where host records are kept, for whoever writes them or serves them.
   # Null when the datacenter has no discovery server.
-  registry = define.fact {
-    scope = datacenter.scope;
-    merge = rhizome.merge.one-or-none;
-    optional = true;
+  registry = define.fact (
+    { one, ... }: {
+      scope = datacenter.scope;
+      holds = one.with-default null;
+      allow-unread = true;
 
-    type = {
-      # The DNS zone hosts appear under: `host.nova.example.com`.
-      zone = t.str;
+      type = t.either t.null (
+        t.from {
+          # The DNS zone hosts appear under: `host.nova.example.com`.
+          zone = t.str;
 
-      # The etcd path all DNS records live under: `/dns`.
-      path = t.str;
+          # The etcd path all DNS records live under: `/dns`.
+          path = t.str;
 
-      # The etcd key prefix for this zone: `/dns/com/example/nova/host`.
-      prefix = t.str;
-    };
-  };
+          # The etcd key prefix for this zone: `/dns/com/example/nova/host`.
+          prefix = t.str;
+        }
+      );
+    }
+  );
 
   unit = define.unit (input: {
     type = {

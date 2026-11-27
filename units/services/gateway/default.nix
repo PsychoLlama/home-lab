@@ -16,17 +16,19 @@ in
 
 {
   # Ports opened to the internet and sent to one address.
-  port-forward = define.fact {
-    scope = datacenter.scope;
-    merge = rhizome.merge.list;
-    optional = true;
+  port-forward = define.fact (
+    { many, as, ... }: {
+      scope = datacenter.scope;
+      holds = many as.list;
+      allow-unread = true;
 
-    type = {
-      address = t.str;
-      tcp = t.default (t.list t.int) [ ];
-      udp = t.default (t.list t.int) [ ];
-    };
-  };
+      type = {
+        address = t.str;
+        tcp = t.default (t.list t.int) [ ];
+        udp = t.default (t.list t.int) [ ];
+      };
+    }
+  );
 
   unit = define.unit (input: {
     type = {

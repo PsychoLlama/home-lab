@@ -21,10 +21,12 @@ let
 in
 
 {
-  config = define.fact {
-    type = t.attrs;
-    merge = rhizome.merge.one;
-  };
+  config = define.fact (
+    { one, ... }: {
+      type = t.attrs;
+      holds = one;
+    }
+  );
 
   unit = define.unit {
     uses = {

@@ -14,53 +14,57 @@ in
 
 {
   # Reachable from the tailnet, behind the reverse proxy.
-  private = define.fact {
-    scope = datacenter.scope;
+  private = define.fact (
+    { many, as, ... }: {
+      scope = datacenter.scope;
 
-    type = {
-      # The name it is served under.
-      name = t.str;
+      type = {
+        # The name it is served under.
+        name = t.str;
 
-      # Where it listens, as `host:port`.
-      backend = t.str;
+        # Where it listens, as `host:port`.
+        backend = t.str;
 
-      # The tag carried by the machine it runs on.
-      tag = units.services.vpn.tag.type;
+        # The tag carried by the machine it runs on.
+        tag = units.services.vpn.tag.type;
 
-      # Whether the backend speaks TLS: null for no, true to verify its
-      # certificate, false to accept any.
-      tls-verify = t.default (t.either t.bool t.null) null;
+        # Whether the backend speaks TLS: null for no, true to verify its
+        # certificate, false to accept any.
+        tls-verify = t.default (t.either t.bool t.null) null;
 
-      # Strip Origin and Referer, for backends that reject proxied
-      # requests as cross-origin.
-      strip-origin = t.default t.bool false;
+        # Strip Origin and Referer, for backends that reject proxied
+        # requests as cross-origin.
+        strip-origin = t.default t.bool false;
 
-      # WebSocket and SSE backends. Disables timeouts.
-      streaming = t.default t.bool false;
-    };
+        # WebSocket and SSE backends. Disables timeouts.
+        streaming = t.default t.bool false;
+      };
 
-    merge = rhizome.merge.list;
-    optional = true;
-  };
+      holds = many as.list;
+      allow-unread = true;
+    }
+  );
 
   # Reachable from the internet, through the tunnel.
-  public = define.fact {
-    scope = datacenter.scope;
+  public = define.fact (
+    { many, as, ... }: {
+      scope = datacenter.scope;
 
-    type = {
-      # Subdomain of the lab's domain.
-      name = t.str;
+      type = {
+        # Subdomain of the lab's domain.
+        name = t.str;
 
-      # Where the tunnel sends it.
-      service = t.str;
+        # Where the tunnel sends it.
+        service = t.str;
 
-      # Only paths matching this regex, when given.
-      path = t.default (t.either t.str t.null) null;
+        # Only paths matching this regex, when given.
+        path = t.default (t.either t.str t.null) null;
 
-      tls-verify = t.default t.bool true;
-    };
+        tls-verify = t.default t.bool true;
+      };
 
-    merge = rhizome.merge.list;
-    optional = true;
-  };
+      holds = many as.list;
+      allow-unread = true;
+    }
+  );
 }

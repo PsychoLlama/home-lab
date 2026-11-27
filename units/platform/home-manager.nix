@@ -15,11 +15,13 @@ in
 
 {
   # A Home Manager module, for every user on the machine.
-  module = define.fact {
-    scope = host.scope;
-    type = t.any;
-    merge = rhizome.merge.entries;
-  };
+  module = define.fact (
+    { many, as, ... }: {
+      scope = host.scope;
+      type = t.any;
+      holds = many as.entries;
+    }
+  );
 
   unit = define.unit {
     uses.entries = self.module;
