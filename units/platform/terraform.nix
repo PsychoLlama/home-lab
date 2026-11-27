@@ -21,12 +21,9 @@ let
 in
 
 {
-  config = define.fact (
-    { one, ... }: {
-      type = t.attrs;
-      holds = one;
-    }
-  );
+  config = define.fact {
+    type = t.attrs;
+  };
 
   unit = define.unit {
     uses = {

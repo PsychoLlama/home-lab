@@ -10,9 +10,9 @@ The lab itself is described in `units/` with [rhizome](https://github.com/Psycho
 
 - **`units/nova/`**: What exists. The datacenter (`default.nix`), its machines (`hosts/`), and things on the network that aren't ours to configure (`devices/`).
 - **`units/hardware/`**, **`units/services/`**, **`units/stacks/`**, **`units/programs/`**: What a machine can be and run. A stack is a role specific to this lab (`router`, `file-server`); a service is smaller; a program is for whoever logs in.
-- **`units/platform/`**: The vocabulary. The `datacenter` and `host` scopes and instances, the facts units talk over, and the baseline every machine gets.
+- **`units/platform/`**: The vocabulary. The `datacenter` and `host` scopes and instances, the facts and collections units talk over, and the baseline every machine gets.
 
-There are no NixOS option modules. A service is a unit: its input is typed by rhizome, including it is what enables it, and it writes straight to `nixos.module` (or `home-manager.module`). What others need to know about it is a value (`dns.values.metrics-port`, `zfs.values.decryption-target`) or a fact.
+There are no NixOS option modules. A service is a unit: its input is typed by rhizome, including it is what enables it, and it writes straight to `nixos.module` (or `home-manager.module`). What others need to know about it is a value (`dns.values.metrics-port`, `zfs.values.decryption-target`), a fact or a collection.
 
 ### Units
 
@@ -20,22 +20,22 @@ There are no NixOS option modules. A service is a unit: its input is typed by rh
 
 Every file receives `define`, the builders, and `self`, what the file returns. A file returns an attrset, and `load` checks it:
 
-- Every attribute is a definition made with `define`, and takes its name from the attribute and the file's path: `tag = define.fact (…)` in `units/services/vpn` is `services.vpn.tag`.
+- Every attribute is a definition made with `define`, and takes its name from the attribute and the file's path: `tag = define.collection { … }` in `units/services/vpn` is `services.vpn.tag`.
 - Two attributes are not definitions: `lib` holds functions (`dhcp.lib.client-id`, `test.lib.vm`) and `values` holds constants (`dns.values.metrics-port`, `router.values.interfaces`).
 
 Conventions:
 
 - **`unit` is what you include**: `services.ntfy.unit`, `stacks.router.unit`, `nova.hosts.nas-001.unit`. It is one unit, or a group of things that belong together; the consumer doesn't care which.
-- Anything else is what the unit offers alongside: facts (`services.vpn.tag`), parts, `lib`, `values`.
+- Anything else is what the unit offers alongside: facts and collections (`services.vpn.tag`), parts, `lib`, `values`.
 - A file refers to its own definitions through `self`: `self.tag`. Never `rec` or a `let`: a definition has no name until the file has returned it.
 - A unit is a record. What it states goes in `provides`.
 - A definition that takes input is a function of it, typed by `type`: `define.unit (input: { type.exit-node = …; })`.
 - A group holds members and may take input, but reads nothing: `define.group { includes = [ … ]; }`. Hosts and the datacenter are groups around their instance.
 - An instance is made from its scope: `self.scope.instance (input: { … })`. Using one takes its input, then its members: `host.instance { name = "nas"; } [ … ]`.
-- A fact says what it holds: `define.fact ({ many, as, ... }: { holds = many as.list; })`. `one` is stated exactly once, `one.with-default value` at most once, `many` any number of times. `allow-unread = true` lets it go unread.
+- One value is a fact: `define.fact { scope; type; }`, stated exactly once, or at most once with a `default`. Any number of values is a collection: `define.collection { scope; type; }`, read as a list unless it has a `combine`. `allow-unread = true` lets either go unread.
 - Build record types from the facts they carry: `name = host.name.type`, not `t.str`.
 - What belongs to no unit is a file in `units/platform/` exporting only `lib` (`network`).
-- A fact belongs to the unit that reads it: `dhcp.reservation` is in `services/dhcp`. `platform/` holds what several units read.
+- A fact or collection belongs to the unit that reads it: `dhcp.reservation` is in `services/dhcp`. `platform/` holds what several units read.
 
 ```nix
 { units, define, ... }:
@@ -61,13 +61,13 @@ in
 
 ### Devices
 
-A device is a unit in the datacenter, outside any host. It says what it needs by stating a fact of the service that provides it: `dhcp.reservation` (a fixed address), `gateway.port-forward` (ports opened to the internet), `discovery.host-record` (a DNS name), `prometheus.target` (the ESP sensors).
+A device is a unit in the datacenter, outside any host. It says what it needs by adding to a collection of the service that provides it: `dhcp.reservation` (a fixed address), `gateway.port-forward` (ports opened to the internet), `discovery.host-record` (a DNS name), `prometheus.target` (the ESP sensors).
 
 ### Talking between machines
 
-A unit never looks at another machine's config. It states a fact, and whoever cares reads it. Facts scoped to the datacenter cross machines; facts scoped to the host stay on one.
+A unit never looks at another machine's config. It states a fact or adds to a collection, and whoever cares reads it. What is scoped to the datacenter crosses machines; what is scoped to the host stays on one.
 
-| Fact | Stated by | Read by |
+| Fact or collection | Stated by | Read by |
 | --- | --- | --- |
 | `datacenter.zone`, `datacenter.networks` | the datacenter instance (networks arrive with everything derived from their CIDR) | anything |
 | `host.name`, `host.system`, `host.address`, `host.keys` | the host instance | units on that host |
@@ -85,9 +85,9 @@ So adding a service is one file: enable the module, then say where it listens, w
 
 Rules worth knowing:
 
-- Rhizome checks the whole tree before anything is built: a fact nobody reads, a value nobody provides, and cycles between facts are errors.
-- A unit that both reads a datacenter fact and writes one makes every fact it writes depend on every fact it reads. If that forms a cycle, split it: see `offers` beside `main` in `units/stacks/router.nix`.
-- Which facts a unit provides can't depend on what it read. For a number of values that does (one `dns.record` per route), use one emission: `dns.record.each [ … ]`.
+- Rhizome checks the whole tree before anything is built: a value nobody reads, a fact nobody provides, and cycles between them are errors.
+- A unit that both reads something scoped to the datacenter and provides something makes everything it provides depend on everything it reads. If that forms a cycle, split it: see `offers` beside `main` in `units/stacks/router.nix`.
+- What a unit provides to can't depend on what it read. For a number of values that does (one `dns.record` per route), use one emission: `dns.record.each [ … ]`.
 - `just graph` draws who writes what to whom, as `nova.svg`.
 
 ### Secrets
@@ -162,7 +162,7 @@ OpenTofu (`tofu`) manages external infrastructure in `terraform/`:
 - **Cloudflare**: DNS for `selfhosted.city`
 - **Tailscale**: ACL policies
 
-HCL files in `terraform/*.tf` consume JSON assembled from facts by `units/platform/terraform.nix`. Ingress routes become DNS records, tags and scrape targets become ACL grants. It needs no machine to be evaluated, so it is cheap: `nix eval --json .#terraform`.
+HCL files in `terraform/*.tf` consume JSON assembled from collections by `units/platform/terraform.nix`. Ingress routes become DNS records, tags and scrape targets become ACL grants. It needs no machine to be evaluated, so it is cheap: `nix eval --json .#terraform`.
 
 ```sh
 just terraform build-inputs  # Generate terraform/config.json from Nix

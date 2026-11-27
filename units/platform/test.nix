@@ -18,16 +18,12 @@ in
 
 {
   # A node of the test, by name. Reaches the root.
-  node = define.fact (
-    { many, as, ... }: {
-      holds = many as.list;
-
-      type = {
-        name = host.name.type;
-        module = t.any;
-      };
-    }
-  );
+  node = define.collection {
+    type = {
+      name = host.name.type;
+      module = t.any;
+    };
+  };
 
   # A datacenter holding only its name and networks.
   datacenter = datacenter.scope.instance (input: {
@@ -98,16 +94,12 @@ in
     );
 
   # A VM test, as a NixOS test module. Reaches the root.
-  check = define.fact (
-    { many, as, ... }: {
-      holds = many as.list;
-
-      type = {
-        name = t.str;
-        module = t.any;
-      };
-    }
-  );
+  check = define.collection {
+    type = {
+      name = t.str;
+      module = t.any;
+    };
+  };
 
   /**
     A VM test: its machines as a tree, and a script to drive them. Include

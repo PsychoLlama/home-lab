@@ -15,13 +15,11 @@ in
 
 {
   # A Home Manager module, for every user on the machine.
-  module = define.fact (
-    { many, as, ... }: {
-      scope = host.scope;
-      type = t.any;
-      holds = many as.entries;
-    }
-  );
+  module = define.collection {
+    scope = host.scope;
+    type = t.any;
+    combine = entries: entries;
+  };
 
   unit = define.unit {
     uses.entries = self.module;

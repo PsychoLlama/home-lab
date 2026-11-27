@@ -22,46 +22,40 @@ in
 {
   scope = define.scope { within = rhizome.root; };
 
-  zone = define.fact (
-    { one, ... }: {
-      scope = self.scope;
-      holds = one;
-      allow-unread = true;
+  zone = define.fact {
+    scope = self.scope;
+    allow-unread = true;
 
-      type = {
-        # Public domain owned by the lab.
-        domain = t.str;
+    type = {
+      # Public domain owned by the lab.
+      domain = t.str;
 
-        # Name of the datacenter. Becomes a subdomain.
-        datacenter = t.str;
+      # Name of the datacenter. Becomes a subdomain.
+      datacenter = t.str;
 
-        # MagicDNS domain of the lab's tailnet.
-        tailnet = t.str;
-      };
-    }
-  );
+      # MagicDNS domain of the lab's tailnet.
+      tailnet = t.str;
+    };
+  };
 
   # Every network, by name, with what `network.v4.parse` derives from its CIDR.
-  networks = define.fact (
-    { one, ... }: {
-      scope = self.scope;
-      holds = one;
-      allow-unread = true;
+  networks = define.fact {
+    scope = self.scope;
+    allow-unread = true;
 
-      type = t.attrs-of (
-        v4.type
-        // {
-          name = t.str;
+    type = t.attrs-of (
+      v4.type
+      // {
+        name = t.str;
 
-          # The address its CIDR was written with.
-          gateway = t.str;
+        # The address its CIDR was written with.
+        gateway = t.str;
 
-          # Address ranges DHCP may hand out.
-          pools = t.list pool;
-        }
-      );
-    }
-  );
+        # Address ranges DHCP may hand out.
+        pools = t.list pool;
+      }
+    );
+  };
 
   lib = {
     /**

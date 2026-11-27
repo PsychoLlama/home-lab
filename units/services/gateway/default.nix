@@ -16,19 +16,16 @@ in
 
 {
   # Ports opened to the internet and sent to one address.
-  port-forward = define.fact (
-    { many, as, ... }: {
-      scope = datacenter.scope;
-      holds = many as.list;
-      allow-unread = true;
+  port-forward = define.collection {
+    scope = datacenter.scope;
+    allow-unread = true;
 
-      type = {
-        address = t.str;
-        tcp = t.default (t.list t.int) [ ];
-        udp = t.default (t.list t.int) [ ];
-      };
-    }
-  );
+    type = {
+      address = t.str;
+      tcp = t.default (t.list t.int) [ ];
+      udp = t.default (t.list t.int) [ ];
+    };
+  };
 
   unit = define.unit (input: {
     type = {

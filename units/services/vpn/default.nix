@@ -21,27 +21,21 @@ in
 
 {
   # A tag this machine carries, written by whatever runs on it.
-  tag = define.fact (
-    { many, as, ... }: {
-      scope = host.scope;
-      type = t.str;
-      holds = many as.list;
-    }
-  );
+  tag = define.collection {
+    scope = host.scope;
+    type = t.str;
+  };
 
   # A machine on the tailnet, with every tag it carries.
-  node = define.fact (
-    { many, as, ... }: {
-      scope = datacenter.scope;
-      holds = many as.list;
-      allow-unread = true;
+  node = define.collection {
+    scope = datacenter.scope;
+    allow-unread = true;
 
-      type = {
-        name = host.name.type;
-        tags = t.list self.tag.type;
-      };
-    }
-  );
+    type = {
+      name = host.name.type;
+      tags = t.list self.tag.type;
+    };
+  };
 
   # Joins the machine to the tailnet, carrying whatever tags the units on
   # it ask for.
