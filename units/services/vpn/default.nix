@@ -2,7 +2,7 @@
 # applies the tags, so a machine only has to say which ones it carries.
 {
   lib,
-  rhizome,
+  types,
   units,
   self,
   define,
@@ -10,7 +10,7 @@
 }:
 
 let
-  t = rhizome.types;
+  t = types;
   inherit (units.platform)
     datacenter
     host

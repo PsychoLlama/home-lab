@@ -1,7 +1,7 @@
 # A restic REST server, for backups over the network. Append-only, with a
 # private repository per user.
 {
-  rhizome,
+  types,
   units,
   self,
   define,
@@ -9,7 +9,7 @@
 }:
 
 let
-  t = rhizome.types;
+  t = types;
   inherit (units.platform) nixos secrets;
 in
 

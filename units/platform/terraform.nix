@@ -2,7 +2,7 @@
 # may reach whom over the tailnet. Written to `terraform/config.json`.
 {
   lib,
-  rhizome,
+  types,
   units,
   self,
   define,
@@ -10,7 +10,7 @@
 }:
 
 let
-  t = rhizome.types;
+  t = types;
 
   inherit (units.platform)
     datacenter

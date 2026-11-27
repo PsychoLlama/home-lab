@@ -1,7 +1,7 @@
 # A machine in the datacenter. Its scope says what it is, and hands what was
 # written inside to whoever builds it.
 {
-  rhizome,
+  types,
   units,
   self,
   define,
@@ -9,7 +9,7 @@
 }:
 
 let
-  t = rhizome.types;
+  t = types;
 
   fact =
     type:
@@ -21,7 +21,7 @@ let
 in
 
 {
-  scope = define.scope { within = units.platform.datacenter.scope; };
+  scope = define.scope { };
 
   name = fact t.str;
   system = fact t.str;

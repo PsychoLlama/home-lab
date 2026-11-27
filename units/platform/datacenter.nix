@@ -2,7 +2,7 @@
 # one host offers, another may use.
 {
   lib,
-  rhizome,
+  types,
   units,
   self,
   define,
@@ -10,7 +10,7 @@
 }:
 
 let
-  t = rhizome.types;
+  t = types;
   inherit (units.platform.network.lib) v4;
 
   pool = {
@@ -20,7 +20,7 @@ let
 in
 
 {
-  scope = define.scope { within = rhizome.root; };
+  scope = define.scope { };
 
   zone = define.fact {
     scope = self.scope;

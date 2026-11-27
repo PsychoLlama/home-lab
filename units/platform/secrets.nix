@@ -1,7 +1,7 @@
 # Who may decrypt what. A machine that uses a secret says so here, and
 # `secrets.nix` encrypts each file to the machines that asked for it.
 {
-  rhizome,
+  types,
   units,
   self,
   define,
@@ -9,7 +9,7 @@
 }:
 
 let
-  t = rhizome.types;
+  t = types;
 in
 
 {

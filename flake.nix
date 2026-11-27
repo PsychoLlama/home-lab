@@ -42,13 +42,13 @@
       inherit (inputs.nixpkgs) lib;
 
       rhizome = inputs.rhizome.lib;
-      units = rhizome.load ./units { inherit inputs lib; };
+      units = rhizome.load ./units { inherit inputs lib rhizome; };
 
       # The datacenter, evaluated once. Everything about it is read from here.
-      nova = rhizome.eval { } units.nova.unit;
+      nova = rhizome.eval { name = "home-lab"; } units.nova.unit;
 
       # The VM tests, each holding a small datacenter of its own.
-      tests = rhizome.eval { } units.tests.unit;
+      tests = rhizome.eval { name = "tests"; } units.tests.unit;
 
       machines = lib.listToAttrs (
         map (machine: lib.nameValuePair machine.name machine) (nova.collect units.platform.nixos.machine)

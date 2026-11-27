@@ -2,7 +2,7 @@
 # is given, and honors whatever reservations the datacenter holds.
 {
   lib,
-  rhizome,
+  types,
   units,
   self,
   define,
@@ -10,7 +10,7 @@
 }:
 
 let
-  t = rhizome.types;
+  t = types;
   inherit (units.platform) datacenter nixos;
   inherit (units.services) discovery dns;
 

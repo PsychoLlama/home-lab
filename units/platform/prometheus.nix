@@ -1,12 +1,12 @@
 {
-  rhizome,
+  types,
   units,
   define,
   ...
 }:
 
 let
-  t = rhizome.types;
+  t = types;
   inherit (units.platform) datacenter host;
 in
 

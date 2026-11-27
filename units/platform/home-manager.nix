@@ -1,6 +1,6 @@
 # Home Manager, for the root user's shell on every machine.
 {
-  rhizome,
+  types,
   units,
   inputs,
   self,
@@ -9,7 +9,7 @@
 }:
 
 let
-  t = rhizome.types;
+  t = types;
   inherit (units.platform) host nixos;
 in
 

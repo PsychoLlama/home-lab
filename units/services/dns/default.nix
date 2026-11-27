@@ -3,7 +3,7 @@
 # forwards the rest.
 {
   lib,
-  rhizome,
+  types,
   units,
   self,
   define,
@@ -11,7 +11,7 @@
 }:
 
 let
-  t = rhizome.types;
+  t = types;
   inherit (units.platform) datacenter host nixos;
   inherit (units.services) discovery;
 

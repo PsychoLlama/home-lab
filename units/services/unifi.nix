@@ -1,13 +1,13 @@
 # UniFi Network Controller, for managing UniFi access points.
 {
-  rhizome,
+  types,
   units,
   define,
   ...
 }:
 
 let
-  t = rhizome.types;
+  t = types;
   inherit (units.platform) datacenter nixos;
 in
 

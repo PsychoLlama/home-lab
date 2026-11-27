@@ -1,14 +1,14 @@
 # Ways in. A service says where it would like to be reached, and whichever
 # machine terminates that kind of traffic picks it up.
 {
-  rhizome,
+  types,
   units,
   define,
   ...
 }:
 
 let
-  t = rhizome.types;
+  t = types;
   inherit (units.platform) datacenter;
 in
 

@@ -2,7 +2,7 @@
 # whoever learns about a host and served by the DNS server.
 {
   lib,
-  rhizome,
+  types,
   units,
   self,
   define,
@@ -10,7 +10,7 @@
 }:
 
 let
-  t = rhizome.types;
+  t = types;
   inherit (units.platform) datacenter host nixos;
 in
 

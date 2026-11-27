@@ -18,7 +18,7 @@ There are no NixOS option modules. A service is a unit: its input is typed by rh
 
 `rhizome.load` mirrors the directory: `units/services/ntfy.nix` is `units.services.ntfy`. A directory's `default.nix` sits beside its files, and may not share a name with one. Files starting with `_` and `*.test.nix` are skipped.
 
-Every file receives `define`, the builders, and `self`, what the file returns. A file returns an attrset, and `load` checks it:
+Every file receives `define`, the builders; `self`, what the file returns; and `types`, for typing input, facts and collections. A file returns an attrset, and `load` checks it:
 
 - Every attribute is a definition made with `define`, and takes its name from the attribute and the file's path: `tag = define.collection { … }` in `units/services/vpn` is `services.vpn.tag`.
 - Two attributes are not definitions: `lib` holds functions (`dhcp.lib.client-id`, `test.lib.vm`) and `values` holds constants (`dns.values.metrics-port`, `router.values.interfaces`).
@@ -31,6 +31,7 @@ Conventions:
 - A unit is a record. What it states goes in `provides`.
 - A definition that takes input is a function of it, typed by `type`: `define.unit (input: { type.exit-node = …; })`.
 - A group holds members and may take input, but reads nothing: `define.group { includes = [ … ]; }`.
+- A scope declares nothing: `define.scope { }`. What sits inside what is decided by the tree, so a host is in a datacenter because its instance is among the datacenter's members.
 - An instance is made from its scope: `self.scope.instance (input: { … })`. Using one takes its input, then its members: `host.instance { name = "nas"; } [ … ]`. A host file exports exactly that as its `unit`.
 - One value is a fact: `define.fact { scope; type; }`, stated exactly once, or at most once with a `default`. Any number of values is a collection: `define.collection { scope; type; }`, read as a list unless it has a `combine`. `allow-unread = true` lets either go unread.
 - Build record types from the facts they carry: `name = host.name.type`, not `t.str`.

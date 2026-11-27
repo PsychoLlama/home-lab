@@ -7,7 +7,7 @@
 # Pools are created by hand. See the file-server README.
 {
   lib,
-  rhizome,
+  types,
   units,
   self,
   define,
@@ -15,7 +15,7 @@
 }:
 
 let
-  t = rhizome.types;
+  t = types;
   inherit (lib) concatMapStringsSep;
 in
 

@@ -1,5 +1,5 @@
 # Network arithmetic: what follows from an address and a prefix length.
-{ lib, rhizome, ... }:
+{ lib, types, ... }:
 
 let
   /**
@@ -282,7 +282,7 @@ in
     # What `parse` returns.
     type =
       let
-        t = rhizome.types;
+        t = types;
       in
       {
         subnet = {
