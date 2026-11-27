@@ -47,6 +47,25 @@
       # The datacenter, evaluated once. Everything about it is read from here.
       nova = rhizome.eval { name = "home-lab"; } units.nova.unit;
 
+      # What the graph prints for a box or an edge: the name without what is
+      # the same everywhere. `platform.host.instance[nas-001]` is
+      # `host[nas-001]`, and `services.ntfy.unit` is `services.ntfy`.
+      display =
+        { address, label }:
+        let
+          parts =
+            lib.remove "platform" address.path
+            ++ lib.optional (
+              !lib.elem address.name [
+                "unit"
+                "instance"
+              ]
+            ) address.name;
+
+          name = lib.concatStringsSep "." parts;
+        in
+        if label == null then name else "${name}[${label}]";
+
       # The VM tests, each holding a small datacenter of its own.
       tests = rhizome.eval { name = "tests"; } units.tests.unit;
 
@@ -113,7 +132,7 @@
       );
 
       # Who writes what to whom, as Graphviz. See `just graph`.
-      graphs.nova = rhizome.graph.dot nova.routes;
+      graphs.nova = rhizome.graph.dot { inherit display; } nova.routes;
 
       # The unit test suite as data, for `nix-unit --flake .#libTests`.
       libTests = lib.listToAttrs (
