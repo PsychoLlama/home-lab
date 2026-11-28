@@ -118,7 +118,8 @@ in
 
   unit = define.unit (input: {
     type = {
-      # Network interfaces to listen on. Loopback is always included.
+      # Network interfaces queries are accepted from. The server listens
+      # on every address, and the firewall keeps the rest out.
       interfaces = t.default (t.list t.str) [ ];
 
       # Expose Prometheus metrics on `metrics-port`.
@@ -160,7 +161,6 @@ in
       }:
       let
         zones = lib.groupBy (record: record.zone) records;
-        tailnet = lib.elem "tailscale0" input.interfaces;
         forwards = lib.concatMapStringsSep "\n" forward input.forward;
       in
       [
@@ -199,28 +199,6 @@ in
           in
 
           {
-            # CoreDNS caches interface addresses at startup and won't rebind later.
-            # Start after tailscaled so tailscale0 exists, but don't wait for
-            # autoconnect (circular: Tailscale needs DNS to reach control plane).
-            # Instead, restart CoreDNS after autoconnect assigns the Tailscale IPv4.
-            systemd.services.coredns = lib.mkMerge [
-              (lib.mkIf tailnet {
-                wants = [ "tailscaled.service" ];
-                after = [ "tailscaled.service" ];
-              })
-
-              # The same goes for every other interface. Under networkd the
-              # default, `network.target`, comes before any address does.
-              (lib.mkIf (input.interfaces != [ ]) {
-                wants = [ "network-online.target" ];
-                after = [ "network-online.target" ];
-              })
-            ];
-
-            systemd.services.tailscaled-autoconnect = lib.mkIf tailnet {
-              serviceConfig.ExecStartPost = [ "${config.systemd.package}/bin/systemctl restart coredns.service" ];
-            };
-
             networking = {
               # Ignore advertised DNS servers and resolve queries locally,
               # before any other. In HA setups, other nameservers may be
@@ -243,7 +221,11 @@ in
               # the moment, only `dig` shows it.
               config = ''
                 (common) {
-                  bind ${toString ([ "lo" ] ++ input.interfaces)}
+                  # No `bind`. Given interfaces, CoreDNS looks up their
+                  # addresses once at startup and never again. It then misses
+                  # every address that arrives later: a link-local one still
+                  # being checked for duplicates, a delegated prefix, the
+                  # tailnet's.
 
                   log
                   errors
