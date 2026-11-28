@@ -129,6 +129,10 @@ in
                 name = network.interface;
                 value = {
                   useDHCP = false;
+
+                  # A router answers at one address. The kernel would add
+                  # a second, rotating one, as it does for a laptop.
+                  tempAddress = "disabled";
                   ipv4.addresses = [
                     {
                       address = network.gateway;
@@ -275,28 +279,35 @@ in
           # already in the set. Entries are forgotten a day after the
           # device last used them.
           #
-          # This sits in the firewall's table, ahead of its rules, because
-          # a set can only be read from the table that holds it.
-          networking.nftables.tables.nixos-fw.content = lib.mkIf (pinholes != [ ]) (
-            lib.mkBefore ''
-              ${lib.concatMapStrings (forward: ''
-                set ${forward.set} {
-                  type ipv6_addr
-                  flags dynamic, timeout
-                  timeout 1d
-                  size 64
-                }
-              '') pinholes}
-
-              chain port-forward-learn {
-                type filter hook forward priority filter - 10; policy accept;
-
-                ${lib.concatMapStrings (forward: ''
-                  iifname != "${input.wan}" ether saddr ${forward.mac} ip6 saddr 2000::/3 update @${forward.set} { ip6 saddr }
-                '') pinholes}
+          # This sits in the firewall's table, in a chain that runs ahead of
+          # its rules, because a set can only be read from the table that
+          # holds it.
+          networking.nftables.tables.nixos-fw.content = lib.mkBefore ''
+            ${lib.concatMapStrings (forward: ''
+              set ${forward.set} {
+                type ipv6_addr
+                flags dynamic, timeout
+                timeout 1d
+                size 64
               }
-            ''
-          );
+            '') pinholes}
+
+            chain forward-early {
+              type filter hook forward priority filter - 10; policy accept;
+
+              # Most of a delegated prefix is assigned to no network. A
+              # packet for that part has nowhere to go but back to the
+              # ISP, which returns it, until its hop limit runs out.
+              # networkd installs a route that stops this and loses it on
+              # reload, and the firewall lets ICMPv6 through. Anyone could
+              # have every ping answered by dozens of packets on the WAN.
+              iifname "${input.wan}" oifname "${input.wan}" counter drop comment "back the way it came"
+
+              ${lib.concatMapStrings (forward: ''
+                iifname != "${input.wan}" ether saddr ${forward.mac} ip6 saddr 2000::/3 update @${forward.set} { ip6 saddr }
+              '') pinholes}
+            }
+          '';
 
           networking.firewall.extraForwardRules = lib.concatMapStrings (forward: ''
             iifname "${input.wan}" ip6 daddr @${forward.set} meta l4proto . th dport { ${ports forward} } accept comment "port forward"

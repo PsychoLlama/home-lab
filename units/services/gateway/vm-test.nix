@@ -24,6 +24,9 @@ let
     g8w_wan = "2001:db8::10";
     delegated = "2001:db8:100::";
     lan = "2001:db8:100:3:";
+
+    # In the delegated prefix, and in no network.
+    unassigned = "2001:db8:100:9::1";
   };
 
   # The test driver gives every interface a fixed IPv6 address. Left in
@@ -105,6 +108,9 @@ in
                 # for its networks, and a route to that prefix through it.
                 (nixos.module {
                   networking.firewall.allowedUDPPorts = [ 547 ];
+
+                  # A router, or it would not be advertised as the way out.
+                  boot.kernel.sysctl."net.ipv6.conf.all.forwarding" = 1;
 
                   networking.interfaces.eth1.ipv6 = {
                     addresses = lib.mkForce [
@@ -307,12 +313,18 @@ in
 
             with subtest("networks get their part of the delegated prefix"):
               gateway.wait_until_succeeds("ip -6 addr show eth2 | grep -q '${ip6.lan}:1/64'")
+              gateway.succeed("ip -6 route show default | grep -q eth1")
 
             with subtest("networks beyond the delegated prefix do without"):
               gateway.fail("ip -6 addr show eth3 scope global | grep -q inet6")
 
             with subtest("unused parts of the prefix are not sent back to the world"):
               gateway.succeed("ip -6 route show type unreachable | grep -q '${ip6.delegated}/60'")
+
+            with subtest("nor are they when the route protecting them is lost"):
+              gateway.succeed("ip -6 route flush type unreachable")
+              world.fail("ping -c 1 -W 1 ${ip6.unassigned}")
+              gateway.succeed("nft list chain inet nixos-fw forward-early | grep 'back the way' | grep -q 'packets [1-9]'")
 
             with subtest("client is configured for IPv6 by the gateway"):
               client.wait_until_succeeds("ip -6 addr show eth1 scope global | grep -q '${ip6.lan}'")
