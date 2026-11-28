@@ -61,6 +61,7 @@ in
         (nixos.module {
           networking = {
             useDHCP = false;
+            useNetworkd = true;
 
             # Nothing is forwarded unless a rule below says so. The NAT
             # module allows the networks out and port forwards in.
@@ -127,6 +128,50 @@ in
               allowedTCPPorts = [ 22 ];
             });
           };
+
+          # networkd brings systemd-resolved along by default. Nothing here
+          # asked for a different resolver.
+          services.resolved.enable = false;
+
+          # What NixOS derives from `networking.interfaces` is named
+          # `40-<interface>`. These add to it.
+          systemd.network.networks = lib.mkMerge [
+            {
+              "40-${input.wan}" = {
+                # Whether the ISP answers says nothing about whether this
+                # machine is up. What runs here serves the networks, and
+                # must start without the internet.
+                linkConfig.RequiredForOnline = "no";
+
+                # Forwarding IPv6 turns this off unless asked for.
+                networkConfig.IPv6AcceptRA = true;
+
+                dhcpV4Config = {
+                  # Identify by MAC address alone, as most routers do. An ISP
+                  # that pins a lease to the identifier keeps handing out
+                  # the same one.
+                  ClientIdentifier = "mac";
+                  UseDNS = false;
+                };
+
+                dhcpV6Config.UseDNS = false;
+                ipv6AcceptRAConfig.UseDNS = false;
+              };
+            }
+
+            (lib.genAttrs' lans (
+              interface:
+              lib.nameValuePair "40-${interface}" {
+                # The address is this machine's whether or not anything is
+                # plugged in, and what listens on it starts either way.
+                networkConfig.ConfigureWithoutCarrier = true;
+                linkConfig.RequiredForOnline = "no-carrier";
+
+                # This is the router here. Nobody else's word counts.
+                networkConfig.IPv6AcceptRA = false;
+              }
+            ))
+          ];
 
           # SSH should not be accessible from the open internet.
           services.openssh.openFirewall = lib.mkDefault false;

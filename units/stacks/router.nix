@@ -153,14 +153,8 @@ in
               ];
             };
 
-            networking = {
-              # Don't use DNS servers advertised by the ISP.
-              inherit nameservers;
-
-              # Seriously, don't use DNS servers advertised by the ISP.
-              # `resolv.conf` hook tries to insert them despite static nameservers.
-              dhcpcd.extraConfig = "nohook resolv.conf";
-            };
+            # Don't use DNS servers advertised by the ISP.
+            networking = { inherit nameservers; };
 
             # Although not technically part of the home lab, this is still my home
             # router and some networking requirements are bound to bleed over.

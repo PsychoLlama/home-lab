@@ -2,7 +2,10 @@
 
 let
   inherit (units.platform) nixos test;
-  inherit (units.services) dhcp gateway;
+  inherit (units.services) dhcp dns gateway;
+
+  # Answered by the gateway's DNS server.
+  zone = "lab.test";
 
   wan-vlan-id = 1;
   lan-vlan-id = 2;
@@ -22,7 +25,15 @@ in
           test.datacenter
             {
               networks = {
-                lan.cidr = "${ip.g8w_lan}/24";
+                lan = {
+                  cidr = "${ip.g8w_lan}/24";
+                  pools = [
+                    {
+                      start = ip.client;
+                      end = ip.client;
+                    }
+                  ];
+                };
 
                 wan = {
                   cidr = "${ip.world}/24";
@@ -60,20 +71,39 @@ in
               ])
 
               # `gateway` bridges between the outer and inner network segments.
-              (test.host { name = "gateway"; } [
-                (gateway.unit {
-                  wan = "eth1";
-                  interfaces.lan = "eth2";
-                })
+              #
+              # It serves DHCP and DNS too, as a router does. Both bind to the
+              # addresses the gateway assigns, and have to find them at boot.
+              (test.host
+                {
+                  name = "gateway";
+                  address = ip.g8w_lan;
+                }
+                [
+                  (gateway.unit {
+                    wan = "eth1";
+                    interfaces.lan = "eth2";
+                  })
 
-                (nixos.module {
-                  services.openssh.enable = true;
-                  virtualisation.vlans = [
-                    wan-vlan-id
-                    lan-vlan-id
-                  ];
-                })
-              ])
+                  (dhcp.unit { interfaces.lan = "eth2"; })
+                  (dns.unit { interfaces = [ "eth2" ]; })
+
+                  (dns.record {
+                    inherit zone;
+                    type = "A";
+                    name = "world";
+                    value = ip.world;
+                  })
+
+                  (nixos.module {
+                    services.openssh.enable = true;
+                    virtualisation.vlans = [
+                      wan-vlan-id
+                      lan-vlan-id
+                    ];
+                  })
+                ]
+              )
 
               # `client` exists on the inner network segment.
               (test.host { name = "client"; } [
@@ -84,18 +114,10 @@ in
                   environment.etc."www/index.html".text = "client";
                   networking.firewall.allowedTCPPorts = [ 80 ];
 
+                  # Address, route and DNS server all come from the gateway.
                   networking = {
-                    defaultGateway = {
-                      address = ip.g8w_lan;
-                      interface = "eth1";
-                    };
-
-                    interfaces.eth1.ipv4.addresses = [
-                      {
-                        address = ip.client;
-                        prefixLength = 24;
-                      }
-                    ];
+                    useDHCP = false;
+                    interfaces.eth1.useDHCP = true;
                   };
                 })
               ])
@@ -107,22 +129,17 @@ in
             import json
 
             world.start()
-            client.start()
-
             world.wait_for_unit("network.target")
             world.wait_for_unit("httpd.service")
-
-            client.wait_for_unit("network.target")
-            client.wait_for_unit("httpd.service")
-
-            # This makes sure there's no magic in the test that allows the client and
-            # outside world to communicate directly.
-            with subtest("client cannot reach world without gateway"):
-              client.fail("curl --fail --connect-timeout 2 http://${ip.world}")
+            world.wait_for_unit("kea-dhcp4-server.service")
 
             gateway.start()
-            gateway.wait_for_unit("dhcpcd.service")
             gateway.wait_for_unit("sshd.service")
+            gateway.wait_until_succeeds("ip addr show eth1 | grep -q '${ip.g8w_wan}/'")
+
+            client.start()
+            client.wait_for_unit("httpd.service")
+            client.wait_until_succeeds("ip addr show eth1 | grep -q '${ip.client}/'")
 
             with subtest("preflight checks"):
               world.succeed("curl --fail http://localhost")
@@ -141,14 +158,13 @@ in
                 if addr["family"] == "inet" and "dynamic" in addr
               ]
 
-              assert len(dynamic_ip4s) >= 1, "Gateway has no dynamic IP address"
-              gateway_wan_ip = dynamic_ip4s[0]
-
-              print(f"Gateway WAN IP: {gateway_wan_ip}")
-              assert gateway_wan_ip == "${ip.g8w_wan}", "Gateway has wrong WAN IP"
+              assert dynamic_ip4s == ["${ip.g8w_wan}"], f"Gateway has wrong WAN IP: {dynamic_ip4s}"
 
             with subtest("client can communicate through the gateway"):
-              gateway.succeed("curl --fail http://${ip.world}")
+              client.succeed("curl --fail http://${ip.world}")
+
+            with subtest("client resolves names through the gateway"):
+              client.succeed("curl --fail http://world.${zone}")
 
             with subtest("SSH is not open to the world"):
               world.fail("nc -w 1 -z ${ip.g8w_wan} 22")
@@ -166,6 +182,20 @@ in
 
             with subtest("ports that are not forwarded stay closed"):
               world.fail("nc -w 1 -z ${ip.g8w_wan} 22")
+
+            with subtest("the gateway serves its networks without the world"):
+              world.shutdown()
+              gateway.shutdown()
+              gateway.start()
+
+              # DNS and DHCP are bound to the LAN address. Neither may wait
+              # for a lease the WAN will never get.
+              gateway.wait_for_unit("kea-dhcp4-server.service")
+              gateway.wait_for_unit("coredns.service")
+              gateway.succeed("ss -Hlun | grep -q '${ip.g8w_lan}:53 '")
+              gateway.succeed("ss -Hlun | grep -q '${ip.g8w_lan}:67 '")
+
+              client.succeed("host world.${zone} ${ip.g8w_lan}")
           '';
       })
     ];

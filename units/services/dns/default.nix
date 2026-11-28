@@ -203,10 +203,19 @@ in
             # Start after tailscaled so tailscale0 exists, but don't wait for
             # autoconnect (circular: Tailscale needs DNS to reach control plane).
             # Instead, restart CoreDNS after autoconnect assigns the Tailscale IPv4.
-            systemd.services.coredns = lib.mkIf tailnet {
-              wants = [ "tailscaled.service" ];
-              after = [ "tailscaled.service" ];
-            };
+            systemd.services.coredns = lib.mkMerge [
+              (lib.mkIf tailnet {
+                wants = [ "tailscaled.service" ];
+                after = [ "tailscaled.service" ];
+              })
+
+              # The same goes for every other interface. Under networkd the
+              # default, `network.target`, comes before any address does.
+              (lib.mkIf (input.interfaces != [ ]) {
+                wants = [ "network-online.target" ];
+                after = [ "network-online.target" ];
+              })
+            ];
 
             systemd.services.tailscaled-autoconnect = lib.mkIf tailnet {
               serviceConfig.ExecStartPost = [ "${config.systemd.package}/bin/systemctl restart coredns.service" ];
