@@ -70,7 +70,7 @@ A unit never looks at another machine's config. It states a fact or adds to a co
 
 | Fact or collection | Stated by | Read by |
 | --- | --- | --- |
-| `datacenter.zone`, `datacenter.networks` | the datacenter instance (networks arrive with everything derived from their CIDR) | anything |
+| `datacenter.zone`, `datacenter.networks` | the datacenter instance (networks arrive with everything derived from their CIDR, and their IPv6 `subnet-id`) | anything |
 | `host.name`, `host.system`, `host.address`, `host.keys` | the host instance | units on that host |
 | `nixos.module` | every unit | `platform.nixos.unit`, which hands colmena a machine |
 | `vpn.tag` | a unit, for its own host | `services.vpn`, which reports `vpn.node` to Terraform |
@@ -90,6 +90,16 @@ Rules worth knowing:
 - A unit that both reads something scoped to the datacenter and provides something makes everything it provides depend on everything it reads. If that forms a cycle, split it: see `offers` beside `main` in `units/stacks/router.nix`.
 - What a unit provides to can't depend on what it read. For a number of values that does (one `dns.record` per route), use one emission: `dns.record.each [ … ]`.
 - `just graph` draws who writes what to whom, as `nova.svg`.
+
+### IPv6
+
+Dual-stack. IPv4 is the stable internal plane: host addresses, reservations and discovery records are IPv4 only. IPv6 is for reaching the internet.
+
+- No IPv6 address is written in Nix. `services.gateway` asks the ISP for a prefix, and a network with `ipv6.subnet-id` gets that /64 of it. Devices configure themselves from router advertisements. There is no DHCPv6 server.
+- The prefix is the ISP's and may change. Never hardcode an address from it.
+- An ISP may delegate less than asked. Networks are served in order of `subnet-id`, and the rest stay on IPv4.
+- These addresses are public. The gateway forwards nothing inbound unless a `gateway.port-forward` says so, and over IPv6 that needs the device's `mac`: the gateway learns which addresses the device uses and opens the ports to those alone.
+- The gateway runs nftables. Rules are text, kept to a few lines in `services/gateway`, and checked at build time.
 
 ### Secrets
 
@@ -150,6 +160,16 @@ colmena apply test --on rpi4-001
 
 This activates the config without adding it to the boot menu - safer for remote changes.
 
+The router (`rpi4-001`) is the house's internet. Before activating a change to its networking, schedule a reboot on it as a way back, and cancel it once the change is seen working:
+
+```sh
+ssh root@rpi4-001 "bash -c 'systemd-run --on-active=10m --unit=deploy-rollback systemctl reboot'"
+colmena apply test --on rpi4-001
+ssh root@rpi4-001 "bash -c 'systemctl stop deploy-rollback.timer'"
+```
+
+If the tailnet is what broke, the router still answers SSH on its LAN addresses (`10.0.1.1` from the home network).
+
 **Note:** Do not use `--evaluator streaming` with `colmena apply`. It has a bug where it silently skips the build/deploy phase after evaluation, reporting success without actually deploying. Safe to use with `colmena build` only.
 
 ## Formatting
@@ -172,7 +192,7 @@ just terraform apply         # Generate + apply
 
 Credentials come from `TF_VAR_*` env vars (see `.env`).
 
-Tailscale bypasses the firewall, so don't open ports for inter-host traffic.
+Tailscale bypasses the firewall (`services.vpn` trusts `tailscale0`), so don't open ports for inter-host traffic.
 
 ## Tools
 
