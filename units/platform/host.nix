@@ -53,9 +53,12 @@ in
       units.platform.nixos.unit
 
       units.services.node-exporter.unit
-      units.programs.nushell.unit
-      units.programs.starship.unit
       units.programs.tmux.unit
+
+      (units.platform.user.instance { name = "root"; } [
+        units.programs.nushell.unit
+        units.programs.starship.unit
+      ])
     ];
   });
 }

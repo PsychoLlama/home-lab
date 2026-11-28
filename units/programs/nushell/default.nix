@@ -1,4 +1,5 @@
 {
+  lib,
   types,
   units,
   self,
@@ -7,14 +8,14 @@
 }:
 
 let
-  inherit (units.platform) home-manager host nixos;
+  inherit (units.platform) home nixos user;
 in
 
 {
   # More of `config.nu`, from a program that hooks into the shell. Given
   # `pkgs`, returns the lines to add.
   config = define.collection {
-    scope = host.scope;
+    scope = user.scope;
     type = types.function;
   };
 
@@ -24,40 +25,34 @@ in
     provides =
       { snippets }:
       [
-        (home-manager.module (
-          { lib, pkgs, ... }:
+        (home.file {
+          path = ".config/nushell/env.nu";
 
-          let
-            libraries = lib.fileset.toSource {
-              root = ./libraries;
-              fileset = ./libraries;
-            };
-          in
+          source =
+            pkgs:
+            pkgs.writeText "env.nu" ''
+              ${lib.readFile ./env.nu}
+              ### Add custom libraries to the search path ###
+              $env.NU_LIB_DIRS ++= ["${./libraries}"]
+            '';
+        })
 
-          {
-            programs.nushell = {
-              enable = true;
-              package = pkgs.unstable.nushell;
+        (home.file {
+          path = ".config/nushell/config.nu";
 
-              extraConfig = lib.mkMerge ([ (lib.readFile ./config.nu) ] ++ map (snippet: snippet pkgs) snippets);
+          source =
+            pkgs:
+            pkgs.writeText "config.nu" (
+              lib.concatLines ([ (lib.readFile ./config.nu) ] ++ map (snippet: snippet pkgs) snippets)
+            );
+        })
 
-              extraEnv = lib.mkMerge [
-                (lib.readFile ./env.nu)
-
-                ''
-                  ### Add custom libraries to the search path ###
-                  $env.NU_LIB_DIRS ++= ${lib.hm.nushell.toNushell { } [ (toString libraries) ]}
-                ''
-              ];
-            };
-          }
-        ))
-
-        # The login shell, for root and everyone else.
+        # The login shell, for this user and everyone else.
         (nixos.module (
-          { config, ... }:
+          { pkgs, ... }:
           {
-            users.defaultUserShell = config.home-manager.users.root.programs.nushell.package;
+            users.defaultUserShell = pkgs.unstable.nushell;
+            environment.systemPackages = [ pkgs.unstable.nushell ];
           }
         ))
       ];
