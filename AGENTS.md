@@ -10,7 +10,7 @@ The lab itself is described in `units/` with [rhizome](https://github.com/Psycho
 
 - **`units/nova/`**: What exists. The datacenter (`default.nix`), its machines (`hosts/`), and things on the network that aren't ours to configure (`devices/`).
 - **`units/hardware/`**, **`units/services/`**, **`units/stacks/`**, **`units/programs/`**: What a machine can be and run. A stack is a role specific to this lab (`router`, `file-server`); a service is smaller; a program is for whoever logs in.
-- **`units/platform/`**: The vocabulary. The `datacenter` and `host` scopes and instances, the facts and collections units talk over, and the baseline every machine gets.
+- **`units/platform/`**: The vocabulary. The `datacenter`, `host` and `user` scopes and instances, the facts and collections units talk over, and the baseline every machine gets.
 
 There are no NixOS option modules. A service is a unit: its input is typed by rhizome, including it is what enables it, and it writes straight to `nixos.module` (or `home-manager.module`). What others need to know about it is a value (`dns.values.metrics-port`, `zfs.values.decryption-target`), a fact or a collection.
 
@@ -72,6 +72,8 @@ A unit never looks at another machine's config. It states a fact or adds to a co
 | --- | --- | --- |
 | `datacenter.zone`, `datacenter.networks` | the datacenter instance (networks arrive with everything derived from their CIDR, and their IPv6 `subnet-id`) | anything |
 | `host.name`, `host.system`, `host.address`, `host.keys` | the host instance | units on that host |
+| `user.name` | the user instance, inside a host | units set up for that user |
+| `home.file` | a unit wanting a file in the user's home directory | `platform.home`, which links it there when the system activates |
 | `nixos.module` | every unit | `platform.nixos.unit`, which hands colmena a machine |
 | `vpn.tag` | a unit, for its own host | `services.vpn`, which reports `vpn.node` to Terraform |
 | `prometheus.target` | anything with metrics | `stacks.observability`, and Terraform for ACL grants |
@@ -90,6 +92,21 @@ Rules worth knowing:
 - A unit that both reads something scoped to the datacenter and provides something makes everything it provides depend on everything it reads. If that forms a cycle, split it: see `offers` beside `main` in `units/stacks/router.nix`.
 - What a unit provides to can't depend on what it read. For a number of values that does (one `dns.record` per route), use one emission: `dns.record.each [ … ]`.
 - `just graph` draws who writes what to whom, as `nova.svg`.
+
+### Home directories
+
+NixOS manages nothing under `/root` or `/home`. A unit that needs a file there states it inside a user:
+
+```nix
+user.instance { name = "root"; } [
+  (home.file { path = ".config/app/config.toml"; source = ./config.toml; })
+]
+```
+
+- `source` is a path, or a function from `pkgs` to one. The file is a link to it.
+- `platform.home` writes a manifest per user, and `link.nu` applies it as that user on activation: it plans every change first, then makes them.
+- A file no longer declared is removed. A file Nix didn't put there is never replaced: it fails the activation, and nothing is changed.
+- The user instance doesn't create the account.
 
 ### IPv6
 

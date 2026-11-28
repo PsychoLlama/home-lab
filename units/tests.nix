@@ -11,6 +11,7 @@ in
       services.dhcp.vm-test.unit
       services.dns.vm-test.unit
       services.gateway.vm-test.unit
+      units.platform.home.vm-test.unit
     ];
   };
 }
