@@ -3,16 +3,18 @@
 {
   unit = define.unit {
     provides = [
-      (units.platform.home-manager.module (
+      (units.platform.nixos.module (
         { pkgs, ... }:
         {
           programs.tmux = {
             enable = true;
             package = pkgs.unstable.tmux;
             keyMode = "vi";
-            focusEvents = true;
+            escapeTime = 10;
 
             extraConfig = ''
+              set-option -g focus-events on
+
               # Keep the server alive even if all sessions are ended.
               set-option -g exit-empty off
 
