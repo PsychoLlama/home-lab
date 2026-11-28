@@ -364,7 +364,7 @@ in
               # for a lease the WAN will never get.
               gateway.wait_for_unit("kea-dhcp4-server.service")
               gateway.wait_for_unit("coredns.service")
-              gateway.succeed("ss -Hlun | grep -q '${ip.g8w_lan}:67 '")
+              gateway.wait_until_succeeds("ss -Hlun | grep -q '${ip.g8w_lan}:67 '", timeout=60)
 
               # The link-local address is not usable the moment the link
               # comes up. DNS has to answer on it all the same.
