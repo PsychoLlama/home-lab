@@ -52,6 +52,9 @@ in
             # Keyed by where each thing goes, with a description of what it
             # is. Only links exist so far. `type` leaves room for more, and
             # for a link to grow fields, without a new version.
+            #
+            # The version is `VERSION` in `link.nu`. Read the warning there
+            # before changing either.
             manifest = (pkgs.formats.json { }).generate "home-files-${name}.json" {
               version = 1;
 

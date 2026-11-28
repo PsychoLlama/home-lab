@@ -102,6 +102,37 @@ in
             assert link({}) == 0
             assert machine.succeed("cat /home/alice/old") == "mine\n"
 
+          def recorded():
+            """The paths the linker believes it has linked."""
+            state = machine.succeed("cat /home/alice/.local/state/home-files/manifest.json")
+            return sorted(json.loads(state)["entries"])
+
+          with subtest("Directories left empty are removed"):
+            assert link({"deep/er/file": kept}) == 0
+            assert link({}) == 0
+            machine.fail("test -e /home/alice/deep")
+
+          with subtest("A step that fails is not recorded, and the rest are"):
+            machine.succeed("runuser -u alice -- sh -c 'mkdir /home/alice/locked && chmod 555 /home/alice/locked'")
+            assert link({"locked/file": kept, "fine": kept}) != 0
+            machine.succeed("test -L /home/alice/fine")
+            assert recorded() == ["fine"], recorded()
+
+            machine.succeed("chmod 755 /home/alice/locked")
+            assert link({"locked/file": kept, "fine": kept}) == 0
+            assert recorded() == ["fine", "locked/file"], recorded()
+
+          with subtest("A removal that fails is tried again"):
+            machine.succeed("chmod 555 /home/alice/locked")
+            assert link({}) != 0
+            machine.fail("test -e /home/alice/fine")
+            assert recorded() == ["locked/file"], recorded()
+
+            machine.succeed("chmod 755 /home/alice/locked")
+            assert link({}) == 0
+            machine.fail("test -e /home/alice/locked/file")
+            assert recorded() == [], recorded()
+
           with subtest("A manifest from the future is refused"):
             assert link({"future": kept}, version=2) != 0
             machine.fail("test -e /home/alice/future")

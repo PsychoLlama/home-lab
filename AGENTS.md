@@ -106,6 +106,7 @@ user.instance { name = "root"; } [
 - `source` is a path, or a function from `pkgs` to one. The file is a link to it.
 - `platform.home` writes a manifest per user, and `link.nu` applies it as that user on activation: it plans every change first, then makes them.
 - A file no longer declared is removed. A file Nix didn't put there is never replaced: it fails the activation, and nothing is changed.
+- The manifest's format is also the format of the state saved in each home directory. Changing its `version` makes every machine forget its links: add a `type` or a field instead.
 - The user instance doesn't create the account.
 
 ### IPv6

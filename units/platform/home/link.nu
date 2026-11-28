@@ -1,6 +1,11 @@
 use std/log
 
-# The manifest format this understands.
+# The manifest format this reads and writes.
+#
+# Careful: the state saved in every home directory is in this format too.
+# After a change here, a linker meeting state of another version ignores it
+# and forgets every link it made, on upgrade and on rollback alike. A new
+# `type`, or a new field with a default, needs no new version.
 const VERSION = 1
 
 # Links to these were made by Nix, by us or by something before us. One can
@@ -59,7 +64,7 @@ def load-applied [state: path] {
 # The steps that take the home directory from what was applied to what is
 # wanted. Reads the disk and changes nothing.
 #
-# Each step is `{ op, target, source? }`, where `op` is one of:
+# Each step is `{ op, path, target, source? }`, where `op` is one of:
 #
 # - `remove`: a link of ours that is no longer wanted.
 # - `link`: nothing is there yet.
@@ -71,12 +76,12 @@ def plan [wanted: table, applied: table, home: path] {
     | insert target {|entry| $home | path join $entry.path }
     # Only if it is still what we left there.
     | where {|entry| (link-target $entry.target) == $entry.source }
-    | each {|entry| { op: remove, target: $entry.target } }
+    | each {|entry| { op: remove, path: $entry.path, target: $entry.target } }
 
   let links = $wanted | each {|entry|
     let target = $home | path join $entry.path
     let current = link-target $target
-    let step = { target: $target, source: $entry.source }
+    let step = { path: $entry.path, target: $target, source: $entry.source }
 
     if $current == $entry.source {
       null
@@ -93,9 +98,19 @@ def plan [wanted: table, applied: table, home: path] {
 }
 
 # Carry out one step of a plan.
-def apply [step: record] {
+def apply [step: record, home: path] {
   match $step.op {
-    remove => { rm $step.target }
+    remove => {
+      rm $step.target
+
+      # And the directories it leaves empty, up to the home directory.
+      let parent = $step.path | path dirname
+
+      if ($parent | is-not-empty) {
+        cd $home
+        ^rmdir --parents --ignore-fail-on-non-empty $parent
+      }
+    }
 
     link => {
       mkdir ($step.target | path dirname)
@@ -117,13 +132,18 @@ def apply [step: record] {
 # What the last manifest applied here described, and this one doesn't, is
 # removed. Nothing is touched that Nix didn't put there: if such a file is
 # in the way, it is reported and nothing at all is changed.
+#
+# A step that fails doesn't stop the others. What was done is recorded,
+# what wasn't is tried again on the next run, and this run fails.
 def main [
   manifest: path # What is wanted: `{ version, entries: { <path>: { type, source } } }`.
   home: path # The directory to fill.
   --dry-run # Print the plan and change nothing.
 ] {
   let state = $home | path join $STATE
-  let steps = plan (load-wanted $manifest) (load-applied $state) $home
+  let wanted = load-wanted $manifest
+  let applied = load-applied $state
+  let steps = plan $wanted $applied $home
 
   if $dry_run {
     return $steps
@@ -139,11 +159,30 @@ def main [
     exit 1
   }
 
-  $steps | each {|step| apply $step }
+  let failed = $steps | where {|step|
+    try {
+      apply $step $home
+      false
+    } catch {|failure|
+      log error $"Could not ($step.op) ($step.target): ($failure.msg)"
+      true
+    }
+  }
 
-  # Recorded last: a run that stopped halfway is planned again from what
-  # is on disk.
+  # What is there now: what was wanted, except where a step failed. There
+  # it is still whatever was applied before, to be tried again next time.
+  let present = ($wanted | where path not-in $failed.path) ++ ($applied | where path in $failed.path)
+
   mkdir ($state | path dirname)
-  open --raw $manifest | save --force $"($state).new"
+
+  {
+    version: $VERSION
+    entries: ($present | each {|entry| [$entry.path ($entry | reject path)] } | into record)
+  } | to json | save --force $"($state).new"
+
   mv --force $"($state).new" $state
+
+  if ($failed | is-not-empty) {
+    exit 1
+  }
 }
