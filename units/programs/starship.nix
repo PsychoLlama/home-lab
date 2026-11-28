@@ -1,60 +1,80 @@
 { units, define, ... }:
 
+let
+  inherit (units.platform) nixos;
+  inherit (units.programs) nushell;
+in
+
 {
   unit = define.unit {
     provides = [
-      (units.platform.home-manager.module (
-        { lib, pkgs, ... }:
+      (nixos.module (
+        { pkgs, ... }:
         {
-          programs.starship = {
-            enable = true;
-            package = pkgs.unstable.starship;
-            enableNushellIntegration = true;
+          environment.systemPackages = [ pkgs.unstable.starship ];
+        }
+      ))
 
-            settings = {
-              add_newline = false;
+      # Nushell is the only shell here, so the prompt is set up in its config
+      # rather than through `programs.starship`, which knows bash, zsh and fish.
+      (nushell.config (
+        pkgs:
 
-              ### LEFT SIDE ###
-              format = lib.concatStrings [
-                "$env_var"
-                "$hostname"
-                " "
-                "$directory"
-                " "
-                "$character"
-              ];
+        let
+          inherit (pkgs) lib;
 
-              env_var.DATACENTER = {
-                description = "Current datacenter";
-                format = "[$env_value.]($style)";
-                style = "dimmed white";
-              };
+          init = pkgs.runCommand "starship-init.nu" { } ''
+            ${lib.getExe pkgs.unstable.starship} init nu > "$out"
+          '';
 
-              hostname = {
-                ssh_only = false;
-                ssh_symbol = "";
-                format = "[$hostname]($style)";
-                style = "white";
-              };
+          settings = (pkgs.formats.toml { }).generate "starship.toml" {
+            add_newline = false;
 
-              directory = {
-                format = "[$path]($style)";
-                truncation_length = 1;
-                style = "blue";
-              };
+            ### LEFT SIDE ###
+            format = lib.concatStrings [
+              "$env_var"
+              "$hostname"
+              " "
+              "$directory"
+              " "
+              "$character"
+            ];
 
-              ### RIGHT SIDE ###
-              right_format = "$time";
+            env_var.DATACENTER = {
+              description = "Current datacenter";
+              format = "[$env_value.]($style)";
+              style = "dimmed white";
+            };
 
-              time = {
-                format = "[$time]($style)";
-                style = "dimmed white";
-                utc_time_offset = "0";
-                disabled = false;
-              };
+            hostname = {
+              ssh_only = false;
+              ssh_symbol = "";
+              format = "[$hostname]($style)";
+              style = "white";
+            };
+
+            directory = {
+              format = "[$path]($style)";
+              truncation_length = 1;
+              style = "blue";
+            };
+
+            ### RIGHT SIDE ###
+            right_format = "$time";
+
+            time = {
+              format = "[$time]($style)";
+              style = "dimmed white";
+              utc_time_offset = "0";
+              disabled = false;
             };
           };
-        }
+        in
+
+        ''
+          $env.STARSHIP_CONFIG = "${settings}"
+          use ${init}
+        ''
       ))
     ];
   };
