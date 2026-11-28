@@ -7,17 +7,30 @@ let
   inherit (units.platform.network.lib) v4;
 
   # A network named by its gateway's address, handing out the hosts from
-  # `start` to `end`.
-  network = cidr: start: end: {
-    inherit cidr;
+  # `first` to `last`.
+  #
+  # `subnet-id` is the network's /64 of the IPv6 prefix the ISP delegates.
+  # A stingy ISP delegates few, and the lowest numbers are served first:
+  # they are in order of how much it hurts to go without.
+  network =
+    {
+      cidr,
+      first,
+      last,
+      subnet-id ? null,
+    }:
+    {
+      inherit cidr;
 
-    pools = [
-      {
-        start = v4.host cidr start;
-        end = v4.host cidr end;
-      }
-    ];
-  };
+      pools = [
+        {
+          start = v4.host cidr first;
+          end = v4.host cidr last;
+        }
+      ];
+
+      ipv6 = if subnet-id == null then null else { inherit subnet-id; };
+    };
 in
 
 {
@@ -29,11 +42,40 @@ in
         tailnet = "taila3423a.ts.net";
 
         networks = {
-          datacenter = network "10.0.0.1/24" 10 200;
-          home = network "10.0.1.1/24" 10 250;
-          iot = network "10.0.2.1/24" 10 250;
-          work = network "10.0.3.1/24" 10 250;
-          guest = network "10.0.4.1/24" 10 250;
+          home = network {
+            cidr = "10.0.1.1/24";
+            first = 10;
+            last = 250;
+            subnet-id = 0;
+          };
+
+          datacenter = network {
+            cidr = "10.0.0.1/24";
+            first = 10;
+            last = 200;
+            subnet-id = 1;
+          };
+
+          work = network {
+            cidr = "10.0.3.1/24";
+            first = 10;
+            last = 250;
+            subnet-id = 2;
+          };
+
+          iot = network {
+            cidr = "10.0.2.1/24";
+            first = 10;
+            last = 250;
+            subnet-id = 3;
+          };
+
+          guest = network {
+            cidr = "10.0.4.1/24";
+            first = 10;
+            last = 250;
+            subnet-id = 4;
+          };
         };
       }
       [
