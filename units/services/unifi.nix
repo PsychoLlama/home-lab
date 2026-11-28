@@ -67,6 +67,12 @@ in
             ];
           };
 
+          # A gateway that filters what it forwards would otherwise drop
+          # what the container sends out.
+          networking.firewall.extraForwardRules = ''
+            iifname "podman0" accept comment "from containers"
+          '';
+
           # Only open ports needed for AP communication (not web UI - use Tailscale ingress)
           networking.firewall.interfaces.${input.interface} = {
             allowedTCPPorts = [ 8080 ]; # Device inform

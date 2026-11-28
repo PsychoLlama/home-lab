@@ -36,6 +36,12 @@ in
               };
             }
             [
+              # The client's web server, offered to the world.
+              (gateway.port-forward {
+                address = ip.client;
+                tcp = [ 80 ];
+              })
+
               # `world` exists on the outer network segment.
               (test.host { name = "world"; } [
                 (dhcp.unit { interfaces.wan = "eth1"; })
@@ -74,6 +80,8 @@ in
                 (nixos.module {
                   virtualisation.vlans = [ lan-vlan-id ];
                   services.httpd.enable = true;
+                  services.httpd.virtualHosts.localhost.documentRoot = "/etc/www";
+                  environment.etc."www/index.html".text = "client";
                   networking.firewall.allowedTCPPorts = [ 80 ];
 
                   networking = {
@@ -151,6 +159,13 @@ in
             with subtest("outside world cannot reach the client"):
               # Requests from the outside should fail.
               world.fail("curl --fail --connect-timeout 2 http://${ip.client}")
+
+            with subtest("forwarded ports reach the client"):
+              page = world.succeed("curl --fail --connect-timeout 2 http://${ip.g8w_wan}")
+              assert page == "client", f"Unexpected response: {page}"
+
+            with subtest("ports that are not forwarded stay closed"):
+              world.fail("nc -w 1 -z ${ip.g8w_wan} 22")
           '';
       })
     ];

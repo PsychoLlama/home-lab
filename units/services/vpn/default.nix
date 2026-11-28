@@ -107,10 +107,18 @@ in
             # tailscaled behind a WAN lease, and on a router it would drag CoreDNS
             # (which starts after tailscaled) along with it — leaving the LAN
             # without DNS during an ISP outage, exactly when it's least welcome.
-            systemd.services.tailscaled = lib.mkIf (config.networking.nameservers == [ ]) {
-              wants = [ "network-online.target" ];
-              after = [ "network-online.target" ];
-            };
+            systemd.services.tailscaled = lib.mkMerge [
+              (lib.mkIf (config.networking.nameservers == [ ]) {
+                wants = [ "network-online.target" ];
+                after = [ "network-online.target" ];
+              })
+
+              # Left to guess, tailscaled counts the rules each backend holds
+              # and can pick the one the machine no longer uses.
+              (lib.mkIf config.networking.nftables.enable {
+                environment.TS_DEBUG_FIREWALL_MODE = "nftables";
+              })
+            ];
 
             # Exit nodes require IP forwarding
             boot.kernel.sysctl = lib.mkIf input.exit-node {

@@ -51,11 +51,26 @@ in
             inherit interface;
           }
         ) input.interfaces;
+
+        lans = lib.mapAttrsToList (_: network: network.interface) routed;
+
+        # Interface names, as the elements of an nftables set.
+        quoted = lib.concatMapStringsSep ", " (name: ''"${name}"'');
       in
       [
         (nixos.module {
           networking = {
             useDHCP = false;
+
+            # Nothing is forwarded unless a rule below says so. The NAT
+            # module allows the networks out and port forwards in.
+            nftables.enable = true;
+            firewall.filterForward = true;
+
+            # Networks reach each other freely.
+            firewall.extraForwardRules = ''
+              iifname { ${quoted lans} } oifname { ${quoted lans} } accept comment "between networks"
+            '';
 
             interfaces = lib.mkMerge [
               {
@@ -81,7 +96,7 @@ in
             nat = {
               enable = true;
               externalInterface = input.wan;
-              internalInterfaces = lib.mapAttrsToList (_: network: network.interface) routed;
+              internalInterfaces = lans;
 
               internalIPs = lib.mapAttrsToList (
                 _: network: "${network.gateway}/${toString network.subnet.prefix-length}"
@@ -102,18 +117,10 @@ in
               ) forwards;
             };
 
-            firewall.interfaces =
-              # Expose SSH to all LAN interfaces.
-              lib.mapAttrs' (_: network: {
-                name = network.interface;
-                value.allowedTCPPorts = [ 22 ];
-              }) routed
-              // lib.optionalAttrs (forwards != [ ]) {
-                ${input.wan} = {
-                  allowedUDPPorts = lib.concatMap (forward: forward.udp) forwards;
-                  allowedTCPPorts = lib.concatMap (forward: forward.tcp) forwards;
-                };
-              };
+            # Expose SSH to all LAN interfaces.
+            firewall.interfaces = lib.genAttrs lans (_: {
+              allowedTCPPorts = [ 22 ];
+            });
           };
 
           # SSH should not be accessible from the open internet.
