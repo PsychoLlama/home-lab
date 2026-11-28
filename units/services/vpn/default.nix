@@ -20,6 +20,13 @@ let
 in
 
 {
+  # The address ranges every tailnet is numbered from. They are Tailscale's
+  # own and the same for everyone.
+  values.networks = [
+    "100.64.0.0/10"
+    "fd7a:115c:a1e0::/48"
+  ];
+
   # A tag this machine carries, written by whatever runs on it.
   tag = define.collection {
     scope = host.scope;

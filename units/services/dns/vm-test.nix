@@ -159,6 +159,13 @@ in
               print(result)
               assert "magic-string-record" in result, "Specific zone did not take precedence"
 
+            with subtest("answers nobody outside its networks"):
+              # Asked at its own address, the query comes from that
+              # address, which is in no network the server knows.
+              address = json.loads(machine.succeed("ip -4 --json addr show eth1"))[0]["addr_info"][0]["local"]
+              machine.succeed("doggo --timeout 2s @127.0.0.1 TXT custom-record.host.services.test")
+              machine.fail(f"doggo --timeout 2s @{address} TXT custom-record.host.services.test")
+
             # No tests for DNS forwarding. Just try not to break it :)
           '';
       })

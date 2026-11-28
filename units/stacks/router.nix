@@ -196,6 +196,7 @@ in
 
       (dns.unit {
         interfaces = lib.attrValues interfaces ++ [ "tailscale0" ];
+        clients = vpn.values.networks;
         metrics = true;
         hosts = pkgs: "${pkgs.unstable.stevenblack-blocklist}/hosts";
 

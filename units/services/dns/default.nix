@@ -122,6 +122,10 @@ in
       # on every address, and the firewall keeps the rest out.
       interfaces = t.default (t.list t.str) [ ];
 
+      # Address ranges answered besides the datacenter's networks. The
+      # server answers nobody else, with or without a firewall.
+      clients = t.default (t.list t.str) [ ];
+
       # Expose Prometheus metrics on `metrics-port`.
       metrics = t.default t.bool false;
 
@@ -148,6 +152,7 @@ in
 
     uses = {
       inherit (host) name address;
+      inherit (datacenter) networks;
       inherit (discovery) registry;
       records = self.record;
     };
@@ -156,12 +161,24 @@ in
       {
         name,
         address,
+        networks,
         registry,
         records,
       }:
       let
         zones = lib.groupBy (record: record.zone) records;
         forwards = lib.concatMapStringsSep "\n" forward input.forward;
+
+        # Everyone the server answers. Over IPv6 a network's devices ask
+        # from link-local addresses, which never leave the link, so the
+        # prefix the ISP delegates need not be known.
+        clients = [
+          "127.0.0.0/8"
+          "::1/128"
+          "fe80::/10"
+        ]
+        ++ lib.mapAttrsToList (_: network: network.subnet.cidr) networks
+        ++ input.clients;
       in
       [
         (self.nameserver address)
@@ -230,6 +247,14 @@ in
                   log
                   errors
                   local
+
+                  # Strangers get no reply at all. Even a refusal can be
+                  # aimed at someone by forging the address it was asked
+                  # from.
+                  acl {
+                    allow net ${lib.concatStringsSep " " clients}
+                    drop
+                  }
 
                   nsid ${config.networking.fqdnOrHostName}
                 }
