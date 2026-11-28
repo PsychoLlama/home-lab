@@ -3,8 +3,8 @@
 #
 # IPv4 is translated: the networks share the one address the ISP leases.
 #
-# IPv6 is routed. The ISP delegates a prefix, each network that has a
-# `subnet-id` gets a /64 of it, and devices pick their own addresses from
+# IPv6 is routed. The ISP delegates a prefix, each network gets the /64 of
+# it that its `subnet-id` names, and devices pick their own addresses from
 # what the gateway advertises. Those addresses are public, so the firewall
 # is all that stands between a device and the internet: nothing comes in
 # that was not asked for.
@@ -34,8 +34,8 @@ in
 
       # Who IPv6 lets them through to. The device chooses its own
       # addresses and changes them at will, so it is known by its MAC
-      # address instead. Null leaves the ports closed over IPv6.
-      mac = t.default (t.either t.str t.null) null;
+      # address instead.
+      mac = t.str;
 
       tcp = t.default (t.list t.int) [ ];
       udp = t.default (t.list t.int) [ ];
@@ -78,14 +78,11 @@ in
 
         lans = lib.mapAttrsToList (_: network: network.interface) routed;
 
-        # The networks with a place in IPv6.
-        delegated = lib.filterAttrs (_: network: network.ipv6 != null) routed;
-
-        # The forwards IPv6 can honor, each with the name of the nftables
-        # set holding the addresses its device was last seen using.
-        pinholes = lib.imap0 (index: forward: forward // { set = "port-forward-${toString index}"; }) (
-          lib.filter (forward: forward.mac != null) forwards
-        );
+        # Each forward with the name of the nftables set holding the IPv6
+        # addresses its device was last seen using.
+        pinholes = lib.imap0 (
+          index: forward: forward // { set = "port-forward-${toString index}"; }
+        ) forwards;
 
         # Ports as the elements of an nftables set of `protocol . port`.
         ports =
@@ -239,7 +236,7 @@ in
 
         # IPv6.
         (nixos.module {
-          boot.kernel.sysctl."net.ipv6.conf.all.forwarding" = lib.mkIf (delegated != { }) 1;
+          boot.kernel.sysctl."net.ipv6.conf.all.forwarding" = 1;
 
           systemd.network.networks = lib.mkMerge [
             { "40-${input.wan}".dhcpV6Config.PrefixDelegationHint = "::/${toString input.prefix-length}"; }
@@ -270,7 +267,7 @@ in
                   DNS = lib.mkIf input.advertise-dns "_link_local";
                 };
               }
-            ) delegated)
+            ) routed)
           ];
 
           # A device's addresses are learned from what it sends. Every

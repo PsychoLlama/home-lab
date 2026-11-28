@@ -20,14 +20,12 @@ let
 
   # A network's place in IPv6. Its addresses are not written anywhere:
   # they come from whatever prefix the ISP delegates, and change with it.
-  ipv6 = t.either t.null (
-    t.from {
-      # Which /64 of the delegated prefix is this network's, counted from
-      # zero. A short prefix runs out, and the lowest numbers are served
-      # first.
-      subnet-id = t.int;
-    }
-  );
+  ipv6 = {
+    # Which /64 of the delegated prefix is this network's, counted from
+    # zero. A short prefix runs out, and the lowest numbers are served
+    # first.
+    subnet-id = t.int;
+  };
 in
 
 {
@@ -65,7 +63,6 @@ in
         # Address ranges DHCP may hand out.
         pools = t.list pool;
 
-        # Null for a network without IPv6.
         inherit ipv6;
       }
     );
@@ -78,15 +75,15 @@ in
       # Type
 
       ```
-      network :: String -> { cidr :: String, pools? :: [Pool], ipv6? :: { subnet-id :: Int } | Null } -> Network
+      network :: String -> { cidr :: String, pools? :: [Pool], ipv6 :: { subnet-id :: Int } } -> Network
       ```
     */
     network =
       name:
       {
         cidr,
+        ipv6,
         pools ? [ ],
-        ipv6 ? null,
       }:
       let
         parsed = v4.parse cidr;
@@ -112,9 +109,7 @@ in
       let
         networks = lib.mapAttrs self.lib.network input;
 
-        claims = lib.groupBy (network: toString network.ipv6.subnet-id) (
-          lib.filter (network: network.ipv6 != null) (lib.attrValues networks)
-        );
+        claims = lib.groupBy (network: toString network.ipv6.subnet-id) (lib.attrValues networks);
 
         shared = lib.filterAttrs (_: claimants: lib.length claimants > 1) claims;
       in
@@ -139,7 +134,7 @@ in
       networks = t.attrs-of {
         cidr = t.str;
         pools = t.default (t.list pool) [ ];
-        ipv6 = t.default ipv6 null;
+        inherit ipv6;
       };
     };
 

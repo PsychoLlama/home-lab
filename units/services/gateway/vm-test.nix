@@ -69,8 +69,10 @@ in
                   ipv6.subnet-id = 16;
                 };
 
+                # The world's own. Nothing delegates to it.
                 wan = {
                   cidr = "${ip.world}/24";
+                  ipv6.subnet-id = 0;
                   pools = [
                     {
                       start = ip.g8w_wan;

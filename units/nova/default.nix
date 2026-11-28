@@ -17,7 +17,7 @@ let
       cidr,
       first,
       last,
-      subnet-id ? null,
+      subnet-id,
     }:
     {
       inherit cidr;
@@ -29,7 +29,7 @@ let
         }
       ];
 
-      ipv6 = if subnet-id == null then null else { inherit subnet-id; };
+      ipv6 = { inherit subnet-id; };
     };
 in
 

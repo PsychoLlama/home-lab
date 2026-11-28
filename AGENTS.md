@@ -95,10 +95,10 @@ Rules worth knowing:
 
 Dual-stack. IPv4 is the stable internal plane: host addresses, reservations and discovery records are IPv4 only. IPv6 is for reaching the internet.
 
-- No IPv6 address is written in Nix. `services.gateway` asks the ISP for a prefix, and a network with `ipv6.subnet-id` gets that /64 of it. Devices configure themselves from router advertisements. There is no DHCPv6 server.
+- No IPv6 address is written in Nix. `services.gateway` asks the ISP for a prefix, and each network gets the /64 of it named by its `ipv6.subnet-id`. Devices configure themselves from router advertisements. There is no DHCPv6 server.
 - The prefix is the ISP's and may change. Never hardcode an address from it.
 - An ISP may delegate less than asked. Networks are served in order of `subnet-id`, and the rest stay on IPv4.
-- These addresses are public. The gateway forwards nothing inbound unless a `gateway.port-forward` says so, and over IPv6 that needs the device's `mac`: the gateway learns which addresses the device uses and opens the ports to those alone.
+- These addresses are public. The gateway forwards nothing inbound unless a `gateway.port-forward` says so, naming the device's `mac`: over IPv6 the gateway learns which addresses the device uses and opens the ports to those alone.
 - The gateway runs nftables. Rules are text, kept to a few lines in `services/gateway`, and checked at build time.
 
 ### Secrets

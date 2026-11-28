@@ -22,6 +22,7 @@ in
             {
               networks.test = {
                 cidr = "${gateway}/24";
+                ipv6.subnet-id = 0;
                 pools = [
                   {
                     start = "10.0.5.22";
