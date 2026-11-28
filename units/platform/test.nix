@@ -34,7 +34,7 @@ in
     };
 
     includes = [
-      (datacenter.networks (lib.mapAttrs datacenter.lib.network input.networks))
+      (datacenter.networks (datacenter.lib.networks input.networks))
 
       (datacenter.zone {
         inherit (input) domain;

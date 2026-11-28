@@ -176,7 +176,10 @@ in
 
   unit = define.group {
     includes = [
-      (gateway.unit { inherit interfaces wan; })
+      (gateway.unit {
+        inherit interfaces wan;
+        advertise-dns = true;
+      })
 
       # Powers host and service discovery.
       (discovery.unit {

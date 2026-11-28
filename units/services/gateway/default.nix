@@ -1,5 +1,13 @@
-# A NAT gateway and firewall between the datacenter's networks and the
+# A gateway and firewall between the datacenter's networks and the
 # internet.
+#
+# IPv4 is translated: the networks share the one address the ISP leases.
+#
+# IPv6 is routed. The ISP delegates a prefix, each network that has a
+# `subnet-id` gets a /64 of it, and devices pick their own addresses from
+# what the gateway advertises. Those addresses are public, so the firewall
+# is all that stands between a device and the internet: nothing comes in
+# that was not asked for.
 {
   lib,
   types,
@@ -15,13 +23,20 @@ let
 in
 
 {
-  # Ports opened to the internet and sent to one address.
+  # Ports opened to the internet and sent to one device.
   port-forward = define.collection {
     scope = datacenter.scope;
     allow-unread = true;
 
     type = {
+      # Where IPv4 sends them.
       address = t.str;
+
+      # Who IPv6 lets them through to. The device chooses its own
+      # addresses and changes them at will, so it is known by its MAC
+      # address instead. Null leaves the ports closed over IPv6.
+      mac = t.default (t.either t.str t.null) null;
+
       tcp = t.default (t.list t.int) [ ];
       udp = t.default (t.list t.int) [ ];
     };
@@ -34,6 +49,15 @@ in
 
       # The interface each network is routed on, by network name.
       interfaces = t.attrs-of t.str;
+
+      # How large an IPv6 prefix to ask the ISP for. It is only a request.
+      # The ISP delegates what it likes, and networks get their /64 in
+      # order of `subnet-id` until it runs out. The rest stay on IPv4.
+      prefix-length = t.default t.int 56;
+
+      # Advertise this machine as the DNS server of its networks over
+      # IPv6. DHCP does the same for IPv4, from `dns.nameserver`.
+      advertise-dns = t.default t.bool false;
     };
 
     uses = {
@@ -53,6 +77,22 @@ in
         ) input.interfaces;
 
         lans = lib.mapAttrsToList (_: network: network.interface) routed;
+
+        # The networks with a place in IPv6.
+        delegated = lib.filterAttrs (_: network: network.ipv6 != null) routed;
+
+        # The forwards IPv6 can honor, each with the name of the nftables
+        # set holding the addresses its device was last seen using.
+        pinholes = lib.imap0 (index: forward: forward // { set = "port-forward-${toString index}"; }) (
+          lib.filter (forward: forward.mac != null) forwards
+        );
+
+        # Ports as the elements of an nftables set of `protocol . port`.
+        ports =
+          forward:
+          lib.concatStringsSep ", " (
+            map (port: "tcp . ${toString port}") forward.tcp ++ map (port: "udp . ${toString port}") forward.udp
+          );
 
         # Interface names, as the elements of an nftables set.
         quoted = lib.concatMapStringsSep ", " (name: ''"${name}"'');
@@ -191,6 +231,76 @@ in
               value = lib.mkDefault 1;
             }) routed)
           ];
+        })
+
+        # IPv6.
+        (nixos.module {
+          boot.kernel.sysctl."net.ipv6.conf.all.forwarding" = lib.mkIf (delegated != { }) 1;
+
+          systemd.network.networks = lib.mkMerge [
+            { "40-${input.wan}".dhcpV6Config.PrefixDelegationHint = "::/${toString input.prefix-length}"; }
+
+            (lib.mapAttrs' (
+              _: network:
+              lib.nameValuePair "40-${network.interface}" {
+                networkConfig = {
+                  DHCPPrefixDelegation = true;
+                  IPv6SendRA = true;
+                };
+
+                dhcpPrefixDelegationConfig = {
+                  UplinkInterface = input.wan;
+
+                  # networkd reads it as hexadecimal.
+                  SubnetId = lib.toLower (lib.toHexString network.ipv6.subnet-id);
+
+                  # The gateway is the first address of each network, as
+                  # it tends to be in IPv4.
+                  Token = "::1";
+                };
+
+                # The delegated prefix may change, so the one address sure
+                # to stay is the link-local one.
+                ipv6SendRAConfig = {
+                  EmitDNS = input.advertise-dns;
+                  DNS = lib.mkIf input.advertise-dns "_link_local";
+                };
+              }
+            ) delegated)
+          ];
+
+          # A device's addresses are learned from what it sends. Every
+          # packet it forwards through here records the source address, so
+          # by the time anyone outside knows an address to answer, it is
+          # already in the set. Entries are forgotten a day after the
+          # device last used them.
+          #
+          # This sits in the firewall's table, ahead of its rules, because
+          # a set can only be read from the table that holds it.
+          networking.nftables.tables.nixos-fw.content = lib.mkIf (pinholes != [ ]) (
+            lib.mkBefore ''
+              ${lib.concatMapStrings (forward: ''
+                set ${forward.set} {
+                  type ipv6_addr
+                  flags dynamic, timeout
+                  timeout 1d
+                  size 64
+                }
+              '') pinholes}
+
+              chain port-forward-learn {
+                type filter hook forward priority filter - 10; policy accept;
+
+                ${lib.concatMapStrings (forward: ''
+                  iifname != "${input.wan}" ether saddr ${forward.mac} ip6 saddr 2000::/3 update @${forward.set} { ip6 saddr }
+                '') pinholes}
+              }
+            ''
+          );
+
+          networking.firewall.extraForwardRules = lib.concatMapStrings (forward: ''
+            iifname "${input.wan}" ip6 daddr @${forward.set} meta l4proto . th dport { ${ports forward} } accept comment "port forward"
+          '') pinholes;
         })
       ];
   });

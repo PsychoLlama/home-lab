@@ -6,22 +6,22 @@ let
   inherit (units.services) dhcp gateway;
 
   address = "10.0.2.250";
+
+  # Belongs to one network adapter. Switching between wired and wireless
+  # means changing this, and nothing else.
+  mac = "C4:CB:76:F1:58:EC";
 in
 
 {
   unit = define.unit {
     provides = [
       (dhcp.reservation {
-        inherit address;
-
-        # Belongs to one network adapter. Switching between wired and wireless
-        # means changing this, and nothing else.
-        mac = "C4:CB:76:F1:58:EC";
+        inherit address mac;
       })
 
       # Multiplayer on Xbox Live.
       (gateway.port-forward {
-        inherit address;
+        inherit address mac;
         tcp = [ 3074 ];
         udp = [
           3074
