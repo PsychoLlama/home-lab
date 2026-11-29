@@ -12,8 +12,8 @@ let
     datacenter
     host
     ingress
+    metrics
     nixos
-    prometheus
     ;
   inherit (platform.services) restic-server vpn zfs;
 
@@ -44,7 +44,7 @@ in
           inherit tag;
         })
 
-        (prometheus.target {
+        (metrics.scrape {
           job = "syncthing";
           host = name;
           port = 8384;

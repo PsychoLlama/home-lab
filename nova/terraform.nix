@@ -16,7 +16,7 @@ let
   inherit (platform)
     datacenter
     ingress
-    prometheus
+    metrics
     ;
   inherit (platform.services) dns vpn;
 in
@@ -32,7 +32,7 @@ in
       inherit (dns) authority;
       inherit (ingress) private public;
       nodes = vpn.node;
-      targets = prometheus.target;
+      targets = metrics.scrape;
     };
 
     provides =

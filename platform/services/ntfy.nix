@@ -6,8 +6,8 @@ let
     datacenter
     host
     ingress
+    metrics
     nixos
-    prometheus
     ;
   inherit (units.services) vpn;
 
@@ -38,7 +38,7 @@ in
           streaming = true;
         })
 
-        (prometheus.target {
+        (metrics.scrape {
           job = "ntfy";
           host = name;
           port = metrics-port;

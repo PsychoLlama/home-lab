@@ -14,8 +14,8 @@ let
     datacenter
     host
     ingress
+    metrics
     nixos
-    prometheus
     secrets
     ;
   inherit (platform.services) vpn;
@@ -49,7 +49,7 @@ in
     uses = {
       inherit (datacenter) zone;
       inherit (host) name;
-      targets = prometheus.target;
+      targets = metrics.scrape;
     };
 
     provides =

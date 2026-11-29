@@ -17,8 +17,8 @@ let
     datacenter
     host
     ingress
+    metrics
     nixos
-    prometheus
     ;
   inherit (platform.services) vpn;
 
@@ -72,21 +72,21 @@ in
           strip-origin = true;
         })
 
-        (prometheus.target {
+        (metrics.scrape {
           job = "coredns";
           host = name;
           port = dns.values.metrics-port;
           inherit tag;
         })
 
-        (prometheus.target {
+        (metrics.scrape {
           job = "kea";
           host = name;
           port = dhcp.values.metrics-port;
           inherit tag;
         })
 
-        (prometheus.target {
+        (metrics.scrape {
           job = "etcd";
           host = name;
           inherit (discovery.values) port;

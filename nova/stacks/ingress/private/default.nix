@@ -15,8 +15,8 @@ let
     datacenter
     host
     ingress
+    metrics
     nixos
-    prometheus
     secrets
     ;
   inherit (platform.services) dns vpn;
@@ -94,7 +94,7 @@ in
       [
         (vpn.tag tag)
 
-        (prometheus.target {
+        (metrics.scrape {
           job = "caddy";
           host = name;
           port = metrics-port;

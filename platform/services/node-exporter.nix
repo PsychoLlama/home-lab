@@ -4,8 +4,8 @@
 let
   inherit (units)
     host
+    metrics
     nixos
-    prometheus
     ;
 
   port = 9100;
@@ -26,7 +26,7 @@ in
           };
         })
 
-        (prometheus.target {
+        (metrics.scrape {
           job = "node";
           host = name;
           inherit port;

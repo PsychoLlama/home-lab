@@ -6,8 +6,8 @@ let
     datacenter
     host
     ingress
+    metrics
     nixos
-    prometheus
     ;
   inherit (platform.services) vpn;
 
@@ -48,7 +48,7 @@ in
           path = "/api/webhook/.*";
         })
 
-        (prometheus.target {
+        (metrics.scrape {
           job = "home-assistant";
           host = name;
           inherit port tag;

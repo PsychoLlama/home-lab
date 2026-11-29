@@ -3,7 +3,7 @@
 { platform, define, ... }:
 
 let
-  inherit (platform) datacenter prometheus;
+  inherit (platform) datacenter metrics;
 
   sensors = [
     "esp-001" # Bedroom
@@ -19,7 +19,7 @@ in
       { zone }:
       map (
         name:
-        prometheus.target {
+        metrics.scrape {
           job = "bme280";
           host = name;
           address = "${name}.host.${zone.datacenter}.${zone.domain}";

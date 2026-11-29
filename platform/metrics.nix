@@ -13,7 +13,7 @@ in
 {
   # Somewhere metrics can be scraped. Prometheus reads these to know where
   # to look, and Terraform reads them to let it through.
-  target = define.collection {
+  scrape = define.collection {
     scope = datacenter.scope;
 
     type = {

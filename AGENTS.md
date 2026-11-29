@@ -11,7 +11,7 @@ The lab is described with [rhizome](https://github.com/PsychoLlama/rhizome.nix) 
 - **`platform/`**: Capabilities. What a machine can be given. A capability takes every decision as input and makes none.
   - `datacenter`, `host`, `user`: the scopes and their facts. `nixos`, `home`, `secrets`: what turns a tree into machines.
   - `hardware/`, `services/`, `programs/`: what a machine can be and run. A program is for whoever logs in.
-  - `ingress`, `prometheus`: what several units talk over.
+  - `ingress`, `metrics`: what several units talk over.
 - **`nova/`**: This lab. Every decision is made here.
   - `default.nix`, `hosts/`, `devices/`: what exists. The datacenter, its machines, and things on the network that aren't ours to configure.
   - `hosts/default.nix`: what every machine gets (the baseline, the tailnet, root's shell), and the instance each is made from.
@@ -50,7 +50,7 @@ Conventions:
 { units, define, ... }:
 
 let
-  inherit (units) datacenter host ingress nixos prometheus;
+  inherit (units) datacenter host ingress metrics nixos;
   inherit (units.services) vpn;
 in
 
@@ -61,7 +61,7 @@ in
     provides = { zone, name }: [
       (vpn.tag "ntfy")
       (ingress.private { name = "ntfy.${zone.domain}"; backend = "${name}:2586"; tag = "ntfy"; })
-      (prometheus.target { job = "ntfy"; host = name; port = 9095; tag = "ntfy"; })
+      (metrics.scrape { job = "ntfy"; host = name; port = 9095; tag = "ntfy"; })
       (nixos.module { services.ntfy-sh = { enable = true; /* … */ }; })
     ];
   };
@@ -70,7 +70,7 @@ in
 
 ### Devices
 
-A device is a unit in the datacenter, outside any host. It says what it needs by adding to a collection of the service that provides it: `dhcp.reservation` (a fixed address), `gateway.port-forward` (ports opened to the internet), `discovery.host-record` (a DNS name), `prometheus.target` (the ESP sensors).
+A device is a unit in the datacenter, outside any host. It says what it needs by adding to a collection of the service that provides it: `dhcp.reservation` (a fixed address), `gateway.port-forward` (ports opened to the internet), `discovery.host-record` (a DNS name), `metrics.scrape` (the ESP sensors).
 
 ### Talking between machines
 
@@ -84,7 +84,7 @@ A unit never looks at another machine's config. It states a fact or adds to a co
 | `home.file` | a unit wanting a file in the user's home directory | `platform.home`, which links it there when the system activates |
 | `nixos.module` | every unit | `platform.nixos.unit`, which hands colmena a machine |
 | `vpn.tag` | a unit, for its own host | `services.vpn`, which reports `vpn.node` to Terraform |
-| `prometheus.target` | anything with metrics | `stacks.observability`, and Terraform for ACL grants |
+| `metrics.scrape` | anything with metrics | `stacks.observability`, and Terraform for ACL grants |
 | `ingress.private`, `ingress.public` | a service wanting a name | `stacks.ingress.private`, Terraform |
 | `dhcp.reservation`, `gateway.port-forward`, `discovery.host-record` | devices in `nova/devices` | `services.dhcp`, `services.gateway`, `services.discovery` |
 | `discovery.registry` | `services.discovery` | `services.dhcp`, to record leases, and `services.dns`, to serve them |
