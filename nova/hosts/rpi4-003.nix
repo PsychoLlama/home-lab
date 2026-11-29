@@ -2,7 +2,7 @@
 { platform, units, ... }:
 
 let
-  inherit (platform) hardware nixos services;
+  inherit (platform) hardware nixos;
   inherit (units) host stacks;
 in
 
@@ -17,7 +17,6 @@ in
       }
       [
         hardware.raspberry-pi-4.unit
-        (services.vpn.unit { })
         stacks.ingress.public.unit
         stacks.ingress.private.unit
 

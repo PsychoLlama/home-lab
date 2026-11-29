@@ -14,10 +14,10 @@ in
         system = "aarch64-linux";
         address = "10.0.0.208";
         keys = [ "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIJLMZ6+HaPahE4gGIAWW/uGIl/y40p/rSfIhb5t4G+g9" ];
+        exit-node = true;
       }
       [
         hardware.raspberry-pi-4.unit
-        (services.vpn.unit { exit-node = true; })
         services.ntfy.unit
         stacks.observability.unit
         stacks.home-automation.unit

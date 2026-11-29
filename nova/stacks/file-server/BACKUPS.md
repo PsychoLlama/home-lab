@@ -14,9 +14,9 @@ Backup server at `restic.selfhosted.city` (Tailscale only, append-only).
 nix run nixpkgs#mkpasswd -- -m bcrypt
 
 # Update htpasswd secret
-agenix -d platform/services/restic-server/restic-htpasswd.age > /tmp/htpasswd
+agenix -d nova/stacks/file-server/restic-htpasswd.age > /tmp/htpasswd
 echo 'workstation-newhost:<hash>' >> /tmp/htpasswd
-agenix -e platform/services/restic-server/restic-htpasswd.age < /tmp/htpasswd
+agenix -e nova/stacks/file-server/restic-htpasswd.age < /tmp/htpasswd
 rm /tmp/htpasswd
 
 # Deploy

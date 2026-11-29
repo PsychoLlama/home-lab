@@ -113,6 +113,9 @@ in
       system = platform.host.system.type;
       address = platform.host.address.type;
       keys = t.default platform.host.keys.type [ ];
+
+      # Offer this machine as a way out to the internet.
+      exit-node = t.default t.bool false;
     };
 
     includes = [
@@ -123,6 +126,16 @@ in
 
       host.baseline
       nixos.unit
+
+      # Every machine is on the tailnet: it is how they are deployed to.
+      (services.vpn.unit {
+        inherit (input) exit-node;
+
+        auth-key = {
+          source = ./tailscale-oauth.age;
+          file = "nova/host/tailscale-oauth.age";
+        };
+      })
 
       services.node-exporter.unit
       programs.tmux.unit

@@ -18,7 +18,6 @@ in
       }
       [
         hardware.raspberry-pi-4.unit
-        (services.vpn.unit { })
         stacks.router.unit
 
         (nixos.module ({

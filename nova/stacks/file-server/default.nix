@@ -152,7 +152,14 @@ in
         };
       })
 
-      (restic-server.unit { data-dir = "/mnt/pool0/restic"; })
+      (restic-server.unit {
+        data-dir = "/mnt/pool0/restic";
+
+        htpasswd = {
+          source = ./restic-htpasswd.age;
+          file = "nova/stacks/file-server/restic-htpasswd.age";
+        };
+      })
       file-server.main
     ];
   };
