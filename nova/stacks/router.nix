@@ -17,7 +17,6 @@ let
     datacenter
     host
     ingress
-    metrics
     nixos
     ;
   inherit (platform.services) vpn;
@@ -70,24 +69,6 @@ in
 
           # UniFi checks Origin/Referer against its local address.
           strip-origin = true;
-        })
-
-        (metrics.scrape {
-          job = "coredns";
-          host = name;
-          port = dns.values.metrics-port;
-        })
-
-        (metrics.scrape {
-          job = "kea";
-          host = name;
-          port = dhcp.values.metrics-port;
-        })
-
-        (metrics.scrape {
-          job = "etcd";
-          host = name;
-          inherit (discovery.values) port;
         })
       ];
   };
@@ -181,6 +162,8 @@ in
 
       # Powers host and service discovery.
       (discovery.unit {
+        metrics = true;
+
         interfaces = [
           interfaces.home
           interfaces.datacenter

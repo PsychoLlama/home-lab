@@ -12,16 +12,22 @@
 let
   t = types;
   dhcp = self;
-  inherit (units) datacenter nixos test;
+  inherit (units)
+    datacenter
+    host
+    metrics
+    nixos
+    test
+    ;
   inherit (units.services) discovery dns;
 
   optional = type: t.default (t.either type t.null) null;
+
+  # Where metrics are served, when asked for.
+  metrics-port = 9547;
 in
 
 {
-  # Where metrics are served, when asked for.
-  values.metrics-port = 9547;
-
   # A fixed address for one client, known by its MAC or by a client ID.
   reservation = define.collection {
     scope = datacenter.scope;
@@ -98,11 +104,12 @@ in
       # The interface each network is served on, by network name.
       interfaces = t.attrs-of t.str;
 
-      # Expose Prometheus metrics on `metrics-port`.
+      # Serve Prometheus metrics, and say so with a `metrics.scrape`.
       metrics = t.default t.bool false;
     };
 
     uses = {
+      inherit (host) name;
       inherit (datacenter) networks;
       nameservers = dns.nameserver;
       reservations = dhcp.reservation;
@@ -111,6 +118,7 @@ in
 
     provides =
       {
+        name,
         networks,
         nameservers,
         reservations,
@@ -127,6 +135,14 @@ in
       in
       [
         (test.vm ./vm.test.nix)
+
+        (lib.optional input.metrics (
+          metrics.scrape {
+            job = "kea";
+            host = name;
+            port = metrics-port;
+          }
+        ))
 
         (nixos.module (
           { config, pkgs, ... }:
@@ -146,7 +162,7 @@ in
             # Prometheus exporter for Kea DHCP metrics
             services.prometheus.exporters.kea = lib.mkIf input.metrics {
               enable = true;
-              port = dhcp.values.metrics-port;
+              port = metrics-port;
               targets = [ "http://localhost:8000" ];
             };
 

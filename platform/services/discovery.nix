@@ -12,13 +12,18 @@
 let
   t = types;
   discovery = self;
-  inherit (units) datacenter host nixos;
+  inherit (units)
+    datacenter
+    host
+    metrics
+    nixos
+    ;
+
+  # Where etcd listens for clients. It serves its metrics there too.
+  port = 2379;
 in
 
 {
-  # Where etcd listens for clients.
-  values.port = 2379;
-
   # A DNS name for something that can't announce its own.
   host-record = define.collection {
     scope = datacenter.scope;
@@ -56,6 +61,10 @@ in
 
       # The etcd key all DNS records live under.
       path = t.default t.str "dns";
+
+      # Say that etcd's metrics can be scraped, with a `metrics.scrape`.
+      # It serves them either way.
+      metrics = t.default t.bool false;
     };
 
     uses = {
@@ -88,6 +97,14 @@ in
           inherit prefix;
         })
 
+        (lib.optional input.metrics (
+          metrics.scrape {
+            job = "etcd";
+            host = name;
+            inherit port;
+          }
+        ))
+
         # TODO: Add a client service daemon that performs healthchecks and
         # updates etcd.
         (nixos.module (
@@ -103,7 +120,7 @@ in
               package = pkgs.etcd;
               extraConf = {
                 # Bind to all interfaces. Highly discouraged, but it's my LAN.
-                LISTEN_CLIENT_URLS = "http://0.0.0.0:${toString discovery.values.port}";
+                LISTEN_CLIENT_URLS = "http://0.0.0.0:${toString port}";
               };
             };
 
@@ -124,7 +141,7 @@ in
 
             # Open the firewall for etcd.
             networking.firewall.interfaces = lib.genAttrs input.interfaces (_: {
-              allowedTCPPorts = [ discovery.values.port ];
+              allowedTCPPorts = [ port ];
             });
           }
         ))

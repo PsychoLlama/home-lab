@@ -31,7 +31,7 @@ The platform is loaded first and cannot see nova. Nothing in it names a host, an
 - A stack is where decisions meet: it includes capabilities, hands them input, and states what follows from the role (`vpn.tag "router"`, an `ingress.private` route).
 - Policy about the lab as a whole (the tailnet ACL, public DNS) is derived in `nova/terraform.nix`, from what was stated.
 
-There are no NixOS option modules. A service is a unit: its input is typed by rhizome, including it is what enables it, and it writes straight to `nixos.module`. What others need to know about it is a value (`dns.values.metrics-port`, `zfs.values.decryption-target`), a fact or a collection.
+There are no NixOS option modules. A service is a unit: its input is typed by rhizome, including it is what enables it, and it writes straight to `nixos.module`. What others need to know about it is a value (`unifi.values.port`, `zfs.values.decryption-target`), a fact or a collection.
 
 ### Units
 
@@ -40,7 +40,7 @@ There are no NixOS option modules. A service is a unit: its input is typed by rh
 Every file receives `define`, the builders; `self`, what the file returns; `types`, for typing input, facts and collections; and `units`, the tree it is in. A file in `nova/` also receives `platform`. A file returns an attrset, and `load` checks it:
 
 - Every attribute is a definition made with `define`, and takes its name from the attribute and the file's path: `tag = define.collection { … }` in `platform/services/vpn` is `services.vpn.tag`.
-- Two attributes are not definitions: `lib` holds functions (`dhcp.lib.client-id`, `test.lib.nodes`) and `values` holds constants (`dns.values.metrics-port`, `router.values.interfaces`).
+- Two attributes are not definitions: `lib` holds functions (`dhcp.lib.client-id`, `test.lib.nodes`) and `values` holds constants (`unifi.values.port`, `router.values.interfaces`).
 
 Conventions:
 

@@ -16,6 +16,7 @@ let
   inherit (units)
     datacenter
     host
+    metrics
     nixos
     test
     ;
@@ -25,6 +26,9 @@ let
 
   # How long answers are cached, in seconds.
   ttl = "60";
+
+  # Where metrics are served, when asked for.
+  metrics-port = 9153;
 
   forward =
     upstream:
@@ -50,9 +54,6 @@ let
 in
 
 {
-  # Where metrics are served, when asked for.
-  values.metrics-port = 9153;
-
   # A record for whichever machine serves the zone.
   record = define.collection {
     scope = datacenter.scope;
@@ -129,7 +130,7 @@ in
       # server answers nobody else, with or without a firewall.
       clients = t.default (t.list t.str) [ ];
 
-      # Expose Prometheus metrics on `metrics-port`.
+      # Serve Prometheus metrics, and say so with a `metrics.scrape`.
       metrics = t.default t.bool false;
 
       # An `/etc/hosts` structured file, given the package set. Can be used
@@ -188,6 +189,14 @@ in
 
         (dns.nameserver address)
 
+        (lib.optional input.metrics (
+          metrics.scrape {
+            job = "coredns";
+            host = name;
+            port = metrics-port;
+          }
+        ))
+
         (dns.authority {
           host = name;
 
@@ -230,7 +239,7 @@ in
               # Expose DNS+UDP (no TCP support).
               firewall.interfaces = lib.genAttrs input.interfaces (_: {
                 allowedUDPPorts = [ 53 ];
-                allowedTCPPorts = lib.mkIf input.metrics [ dns.values.metrics-port ];
+                allowedTCPPorts = lib.mkIf input.metrics [ metrics-port ];
               });
             };
 
@@ -302,7 +311,7 @@ in
                   cache ${ttl}
 
                   ${lib.optionalString input.metrics ''
-                    prometheus 0.0.0.0:${toString dns.values.metrics-port}
+                    prometheus 0.0.0.0:${toString metrics-port}
                   ''}
 
                   hosts ${if input.hosts == null then pkgs.emptyFile else input.hosts pkgs} {
