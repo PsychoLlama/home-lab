@@ -3,13 +3,13 @@
 
 let
   inherit (platform) hardware nixos services;
-  inherit (units) host stacks;
+  inherit (units) hosts stacks;
   inherit (stacks.router.values) interfaces wan;
 in
 
 {
   unit =
-    host.instance
+    hosts.instance
       {
         name = "rpi4-001";
         system = "aarch64-linux";

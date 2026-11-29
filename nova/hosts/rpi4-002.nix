@@ -3,12 +3,12 @@
 
 let
   inherit (platform) hardware nixos services;
-  inherit (units) host stacks;
+  inherit (units) hosts stacks;
 in
 
 {
   unit =
-    host.instance
+    hosts.instance
       {
         name = "rpi4-002";
         system = "aarch64-linux";

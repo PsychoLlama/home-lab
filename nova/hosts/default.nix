@@ -1,4 +1,5 @@
-# A machine of this lab, and what every one of them gets.
+# The lab's machines: what every one of them gets, and the instance each
+# is made from. The machines themselves are the files beside this one.
 {
   platform,
   inputs,
@@ -10,7 +11,7 @@
 
 let
   t = types;
-  host = self;
+  hosts = self;
 
   inherit (platform)
     datacenter
@@ -82,8 +83,8 @@ in
 
             # Root access for deploys, and for me.
             users.users.root.openssh.authorizedKeys.keys = [
-              host.values.keys.deploy
-              host.values.keys.admin
+              hosts.values.keys.deploy
+              hosts.values.keys.admin
             ];
 
             system = {
@@ -124,7 +125,7 @@ in
       (platform.host.address input.address)
       (platform.host.keys input.keys)
 
-      host.baseline
+      hosts.baseline
       nixos.unit
 
       # Every machine is on the tailnet: it is how they are deployed to.
@@ -133,7 +134,7 @@ in
 
         auth-key = {
           source = ./tailscale-oauth.age;
-          file = "nova/host/tailscale-oauth.age";
+          file = "nova/hosts/tailscale-oauth.age";
         };
       })
 

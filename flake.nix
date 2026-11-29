@@ -55,7 +55,7 @@
       lab = rhizome.eval { name = "home-lab"; } nova.unit;
 
       # What the graph prints for a box or an edge: the name without what is
-      # the same everywhere. `host.instance[nas-001]` is `host[nas-001]`, and
+      # the same everywhere. `hosts.instance[nas-001]` is `hosts[nas-001]`, and
       # `services.ntfy.unit` is `services.ntfy`.
       display =
         { address, label }:
@@ -141,7 +141,7 @@
       # Who decrypts each secret, by file: the admin key, and the machines
       # that use it. Read by `secrets.nix`.
       secrets = lib.mapAttrs (
-        _: entries: [ nova.host.values.keys.admin ] ++ lib.concatMap (entry: entry.keys) entries
+        _: entries: [ nova.hosts.values.keys.admin ] ++ lib.concatMap (entry: entry.keys) entries
       ) (lib.groupBy (entry: entry.file) (lab.collect platform.secrets.recipients));
 
       # Who writes what to whom, as Graphviz. See `just graph`.
