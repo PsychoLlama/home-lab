@@ -190,6 +190,7 @@
               pkgs.unstable.nixVersions.latest
               pkgs.unstable.nixfmt
               pkgs.unstable.opentofu
+              pkgs.unstable.ruff
               pkgs.unstable.treefmt
             ];
           };

@@ -75,7 +75,9 @@ def load_wanted(manifest: Path) -> Entries:
     wanted = json.loads(manifest.read_text())
 
     if wanted["version"] != VERSION:
-        sys.exit(f"Manifest is version {wanted['version']}, and this linker reads {VERSION}")
+        sys.exit(
+            f"Manifest is version {wanted['version']}, and this linker reads {VERSION}"
+        )
 
     entries: Entries = wanted["entries"]
     unknown = sorted({entry["type"] for entry in entries.values()} - {"symlink"})
@@ -101,7 +103,11 @@ def load_applied(state: Path) -> Entries:
         log(f"Ignoring {state}: it is version {applied['version']}")
         return {}
 
-    return {path: entry for path, entry in applied["entries"].items() if entry["type"] == "symlink"}
+    return {
+        path: entry
+        for path, entry in applied["entries"].items()
+        if entry["type"] == "symlink"
+    }
 
 
 def plan(wanted: Entries, applied: Entries, home: Path) -> list[Step]:
@@ -169,10 +175,18 @@ def apply(step: Step, home: Path) -> None:
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="Make a home directory hold what a manifest describes.")
-    parser.add_argument("manifest", type=Path, help="what is wanted: { version, entries: { <path>: { type, source } } }")
+    parser = argparse.ArgumentParser(
+        description="Make a home directory hold what a manifest describes."
+    )
+    parser.add_argument(
+        "manifest",
+        type=Path,
+        help="what is wanted: { version, entries: { <path>: { type, source } } }",
+    )
     parser.add_argument("home", type=Path, help="the directory to fill")
-    parser.add_argument("--dry-run", action="store_true", help="print the plan and change nothing")
+    parser.add_argument(
+        "--dry-run", action="store_true", help="print the plan and change nothing"
+    )
     args = parser.parse_args()
 
     home: Path = args.home
@@ -182,7 +196,12 @@ def main() -> None:
     steps = plan(wanted, applied, home)
 
     if args.dry_run:
-        json.dump([dataclasses.asdict(step) for step in steps], sys.stdout, default=str, indent=2)
+        json.dump(
+            [dataclasses.asdict(step) for step in steps],
+            sys.stdout,
+            default=str,
+            indent=2,
+        )
         return
 
     conflicts = [step for step in steps if step.op == "conflict"]

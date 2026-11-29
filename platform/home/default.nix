@@ -105,8 +105,16 @@ in
 
             # Linted when built. It runs on every activation of every
             # machine, so its interpreter is one that seldom changes.
+            #
+            # Layout is the formatter's business (`just fmt`), so the
+            # rules it disagrees with are off.
             link = pkgs.writers.writePython3 "link-home-files" {
-              flakeIgnore = [ "E501" ];
+              flakeIgnore = [
+                "E203"
+                "E501"
+                "E701"
+                "W503"
+              ];
             } ./link.py;
           in
 

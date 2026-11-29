@@ -12,3 +12,8 @@ command = "just"
 options = ["--fmt", "--justfile"]
 includes = ["justfile", "**/justfile", "*.just"]
 no-positional-arg-support = true
+
+[formatter.python]
+command = "ruff"
+options = ["format"]
+includes = ["*.py"]
