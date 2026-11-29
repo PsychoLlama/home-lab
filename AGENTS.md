@@ -91,7 +91,7 @@ A unit never looks at another machine's config. It states a fact or adds to a co
 | `datacenter.zone`, `datacenter.networks` | the datacenter instance (networks arrive with everything derived from their CIDR, and their IPv6 `subnet-id`) | anything |
 | `host.name`, `host.system`, `host.address`, `host.keys` | the host instance | units on that host |
 | `user.name` | the user instance, inside a host | units set up for that user |
-| `home.file`, `home.config` | a unit wanting a file in the user's home directory, or under its `.config` | `platform.home`, which links it there when the system activates |
+| `home.file`, `home.xdg.config.file` | a unit wanting a file in the user's home directory, or under its `.config` | `platform.home`, which links it there when the system activates |
 | `nixos.module` | every unit | `platform.nixos.unit`, which hands colmena a machine |
 | `vpn.tag` | a stack, naming the role it gives its host | `services.vpn`, which reports `vpn.node` to Terraform |
 | `metrics.scrape` | anything with metrics | `stacks.observability`, and Terraform for ACL grants |
@@ -119,12 +119,12 @@ NixOS manages nothing under `/root` or `/home`. A unit that needs a file there s
 
 ```nix
 user.instance { name = "root"; } [
-  (home.config { path = "app/config.toml"; source = ./config.toml; })
+  (home.xdg.config.file { path = "app/config.toml"; source = ./config.toml; })
   (home.file { path = ".ssh/config"; source = ./ssh-config; })
 ]
 ```
 
-- `home.config` takes a path from `.config`, and `home.file` one from the home directory. Prefer the first.
+- `home.xdg.config.file` takes a path from `.config`, and `home.file` one from the home directory. Prefer the first.
 - `source` is a path, or a function from `pkgs` to one.
 - It works as `/etc` does. A user's files are one tree at `/etc/home-files/<user>`, swapped whole with each generation, and each file at home is a link to its place in it. A change of content never touches the home directory.
 - `platform.home` writes a manifest of those links per user, and `link.nu` applies it as that user on activation: it plans every change first, then makes them.

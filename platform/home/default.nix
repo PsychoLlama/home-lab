@@ -25,34 +25,26 @@ let
   # Where each user's tree is kept, under `/etc`. `MANAGED` in `link.nu`
   # names it too.
   root = "home-files";
-
-  entry = {
-    # Where it goes.
-    path = t.str;
-
-    # What is found there: a path, or a function from `pkgs` to one.
-    source = t.either t.path t.function;
-  };
 in
 
 {
-  # A file, by its path from the home directory.
   file = define.collection {
     scope = user.scope;
-    type = entry;
-  };
 
-  # A file of a program's config, by its path from `.config`.
-  config = define.collection {
-    scope = user.scope;
-    type = entry;
+    type = {
+      # Where it goes, relative to the home directory.
+      path = t.str;
+
+      # What is found there: a path, or a function from `pkgs` to one.
+      source = t.either t.path t.function;
+    };
   };
 
   unit = define.unit {
     uses = {
       inherit (user) name;
       files = home.file;
-      configs = home.config;
+      configs = units.home.xdg.config.file;
     };
 
     provides =

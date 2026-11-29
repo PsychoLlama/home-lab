@@ -33,7 +33,7 @@ in
       [
         (test.vm ./vm.test.nix)
 
-        (home.config {
+        (home.xdg.config.file {
           path = "nushell/env.nu";
 
           source =
@@ -45,7 +45,7 @@ in
             '';
         })
 
-        (home.config {
+        (home.xdg.config.file {
           path = "nushell/config.nu";
 
           source =

@@ -20,7 +20,7 @@ in
       ])
 
       (user.instance { name = "alice"; } [
-        (home.config {
+        (home.xdg.config.file {
           path = "app/kept";
           source = ./link.nu;
         })
