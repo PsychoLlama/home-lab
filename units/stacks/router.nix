@@ -12,6 +12,7 @@
 }:
 
 let
+  router = self;
   inherit (units.platform)
     datacenter
     host
@@ -222,8 +223,8 @@ in
         tailscale-address = "100.65.115.63";
       })
 
-      self.offers
-      self.main
+      router.offers
+      router.main
     ];
   };
 }

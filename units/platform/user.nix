@@ -8,21 +8,25 @@
   ...
 }:
 
+let
+  user = self;
+in
+
 {
   scope = define.scope { };
 
   # The account's name. It is not created here: it must exist on the host.
   name = define.fact {
-    scope = self.scope;
+    scope = user.scope;
     type = types.str;
   };
 
-  instance = self.scope.instance (input: {
+  instance = user.scope.instance (input: {
     label = input.name;
-    type.name = self.name.type;
+    type.name = user.name.type;
 
     includes = [
-      (self.name input.name)
+      (user.name input.name)
       units.platform.home.unit
     ];
   });

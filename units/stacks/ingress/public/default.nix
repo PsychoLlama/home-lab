@@ -8,6 +8,7 @@
 }:
 
 let
+  public = self;
   inherit (units.platform)
     nixos
     secrets
@@ -54,7 +55,7 @@ in
       # Cloudflare Tunnel token.
       (secrets.use { file = "units/stacks/ingress/public/cloudflare-tunnel-token.age"; })
 
-      self.main
+      public.main
     ];
   };
 }

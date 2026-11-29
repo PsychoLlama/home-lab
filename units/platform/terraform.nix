@@ -11,6 +11,7 @@
 
 let
   t = types;
+  terraform = self;
 
   inherit (units.platform)
     datacenter
@@ -44,7 +45,7 @@ in
         targets,
       }:
       [
-        (self.config {
+        (terraform.config {
           lab = { inherit (zone) domain datacenter; };
 
           router = {

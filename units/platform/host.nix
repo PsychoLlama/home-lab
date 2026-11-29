@@ -10,11 +10,12 @@
 
 let
   t = types;
+  host = self;
 
   fact =
     type:
     define.fact {
-      scope = self.scope;
+      scope = host.scope;
       inherit type;
       allow-unread = true;
     };
@@ -32,21 +33,21 @@ in
   # SSH host keys, for encrypting secrets to this machine.
   keys = fact (t.list t.str);
 
-  instance = self.scope.instance (input: {
+  instance = host.scope.instance (input: {
     label = input.name;
 
     type = {
-      name = self.name.type;
-      system = self.system.type;
-      address = self.address.type;
-      keys = t.default self.keys.type [ ];
+      name = host.name.type;
+      system = host.system.type;
+      address = host.address.type;
+      keys = t.default host.keys.type [ ];
     };
 
     includes = [
-      (self.name input.name)
-      (self.system input.system)
-      (self.address input.address)
-      (self.keys input.keys)
+      (host.name input.name)
+      (host.system input.system)
+      (host.address input.address)
+      (host.keys input.keys)
 
       units.platform.baseline.unit
       units.platform.nixos.unit

@@ -19,6 +19,7 @@
 
 let
   t = types;
+  gateway = self;
   inherit (units.platform) datacenter nixos;
 in
 
@@ -62,7 +63,7 @@ in
 
     uses = {
       inherit (datacenter) networks;
-      forwards = self.port-forward;
+      forwards = gateway.port-forward;
     };
 
     provides =

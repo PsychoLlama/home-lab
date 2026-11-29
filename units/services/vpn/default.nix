@@ -11,6 +11,7 @@
 
 let
   t = types;
+  vpn = self;
   inherit (units.platform)
     datacenter
     host
@@ -40,7 +41,7 @@ in
 
     type = {
       name = host.name.type;
-      tags = t.list self.tag.type;
+      tags = t.list vpn.tag.type;
     };
   };
 
@@ -53,7 +54,7 @@ in
     uses = {
       inherit (datacenter) zone;
       inherit (host) name;
-      tags = self.tag;
+      tags = vpn.tag;
     };
 
     provides =
@@ -63,7 +64,7 @@ in
         tags,
       }:
       [
-        (self.node {
+        (vpn.node {
           inherit name;
           tags = lib.optional input.exit-node "exit-node" ++ tags;
         })
@@ -148,7 +149,7 @@ in
     type.exit-node = t.default t.bool false;
 
     includes = [
-      (self.client input)
+      (vpn.client input)
 
       # Tailscale OAuth client secret for automatic node authentication.
       # Create at: https://login.tailscale.com/admin/settings/oauth

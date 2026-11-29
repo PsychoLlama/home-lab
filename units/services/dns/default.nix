@@ -12,6 +12,7 @@
 
 let
   t = types;
+  dns = self;
   inherit (units.platform) datacenter host nixos;
   inherit (units.services) discovery;
 
@@ -154,7 +155,7 @@ in
       inherit (host) name address;
       inherit (datacenter) networks;
       inherit (discovery) registry;
-      records = self.record;
+      records = dns.record;
     };
 
     provides =
@@ -181,12 +182,12 @@ in
         ++ input.clients;
       in
       [
-        (self.nameserver address)
+        (dns.nameserver address)
 
-        (self.authority {
+        (dns.authority {
           host = name;
 
-          suffixes = self.lib.authoritative {
+          suffixes = dns.lib.authoritative {
             discovery = lib.optional (registry != null) registry.zone;
             inherit zones;
           };
@@ -225,7 +226,7 @@ in
               # Expose DNS+UDP (no TCP support).
               firewall.interfaces = lib.genAttrs input.interfaces (_: {
                 allowedUDPPorts = [ 53 ];
-                allowedTCPPorts = lib.mkIf input.metrics [ self.values.metrics-port ];
+                allowedTCPPorts = lib.mkIf input.metrics [ dns.values.metrics-port ];
               });
             };
 
@@ -297,7 +298,7 @@ in
                   cache ${ttl}
 
                   ${lib.optionalString input.metrics ''
-                    prometheus 0.0.0.0:${toString self.values.metrics-port}
+                    prometheus 0.0.0.0:${toString dns.values.metrics-port}
                   ''}
 
                   hosts ${if input.hosts == null then pkgs.emptyFile else input.hosts pkgs} {

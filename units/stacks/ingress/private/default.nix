@@ -10,6 +10,7 @@
 }:
 
 let
+  private = self;
   inherit (units.platform)
     datacenter
     host
@@ -191,7 +192,7 @@ in
       # Permissions: Zone DNS Edit + Zone Read for selfhosted.city
       (secrets.use { file = "units/stacks/ingress/private/cloudflare-api-token.age"; })
 
-      self.main
+      private.main
     ];
   };
 }

@@ -7,6 +7,7 @@
 }:
 
 let
+  file-server = self;
   inherit (units.platform)
     datacenter
     host
@@ -152,7 +153,7 @@ in
       })
 
       (restic-server.unit { data-dir = "/mnt/pool0/restic"; })
-      self.main
+      file-server.main
     ];
   };
 }

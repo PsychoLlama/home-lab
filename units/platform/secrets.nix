@@ -10,6 +10,7 @@
 
 let
   t = types;
+  secrets = self;
 in
 
 {
@@ -32,7 +33,7 @@ in
     provides =
       { keys }:
       [
-        (self.recipients {
+        (secrets.recipients {
           inherit (input) file;
           inherit keys;
         })

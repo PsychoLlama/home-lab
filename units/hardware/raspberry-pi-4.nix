@@ -1,7 +1,6 @@
 {
   units,
   inputs,
-  self,
   define,
   ...
 }:

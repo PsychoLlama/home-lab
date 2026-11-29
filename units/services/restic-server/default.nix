@@ -10,6 +10,7 @@
 
 let
   t = types;
+  restic-server = self;
   inherit (units.platform) nixos secrets;
 in
 
@@ -35,7 +36,7 @@ in
             dataDir = input.data-dir;
             appendOnly = true;
             privateRepos = true;
-            listenAddress = toString self.values.port;
+            listenAddress = toString restic-server.values.port;
             extraFlags = [
               "--htpasswd-file"
               config.age.secrets.restic-htpasswd.path
@@ -54,7 +55,7 @@ in
       # Generate entries with: htpasswd -nB workstation-hostname
       (secrets.use { file = "units/services/restic-server/restic-htpasswd.age"; })
 
-      (self.server input)
+      (restic-server.server input)
     ];
   });
 }

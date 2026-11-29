@@ -11,6 +11,7 @@
 
 let
   t = types;
+  dhcp = self;
   inherit (units.platform) datacenter nixos;
   inherit (units.services) discovery dns;
 
@@ -105,7 +106,7 @@ in
     uses = {
       inherit (datacenter) networks;
       nameservers = dns.nameserver;
-      reservations = self.reservation;
+      reservations = dhcp.reservation;
       inherit (discovery) registry;
     };
 
@@ -144,7 +145,7 @@ in
             # Prometheus exporter for Kea DHCP metrics
             services.prometheus.exporters.kea = lib.mkIf input.metrics {
               enable = true;
-              port = self.values.metrics-port;
+              port = dhcp.values.metrics-port;
               targets = [ "http://localhost:8000" ];
             };
 
@@ -213,7 +214,7 @@ in
                   };
 
                   subnet4 = map (network: {
-                    id = self.lib.subnet-id network.name;
+                    id = dhcp.lib.subnet-id network.name;
                     subnet = network.subnet.cidr;
                     pools = map (lease: { pool = "${lease.start} - ${lease.end}"; }) network.pools;
 

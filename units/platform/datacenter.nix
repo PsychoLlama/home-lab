@@ -11,6 +11,7 @@
 
 let
   t = types;
+  datacenter = self;
   inherit (units.platform.network.lib) v4;
 
   pool = {
@@ -32,7 +33,7 @@ in
   scope = define.scope { };
 
   zone = define.fact {
-    scope = self.scope;
+    scope = datacenter.scope;
     allow-unread = true;
 
     type = {
@@ -49,7 +50,7 @@ in
 
   # Every network, by name, with what `network.v4.parse` derives from its CIDR.
   networks = define.fact {
-    scope = self.scope;
+    scope = datacenter.scope;
     allow-unread = true;
 
     type = t.attrs-of (
@@ -107,7 +108,7 @@ in
     networks =
       input:
       let
-        networks = lib.mapAttrs self.lib.network input;
+        networks = lib.mapAttrs datacenter.lib.network input;
 
         claims = lib.groupBy (network: toString network.ipv6.subnet-id) (lib.attrValues networks);
 
@@ -122,7 +123,7 @@ in
       }" networks;
   };
 
-  instance = self.scope.instance (input: {
+  instance = datacenter.scope.instance (input: {
     label = input.name;
 
     type = {
@@ -139,12 +140,12 @@ in
     };
 
     includes = [
-      (self.zone {
+      (datacenter.zone {
         inherit (input) domain tailnet;
         datacenter = input.name;
       })
 
-      (self.networks (self.lib.networks input.networks))
+      (datacenter.networks (datacenter.lib.networks input.networks))
       units.platform.terraform.unit
     ];
   });

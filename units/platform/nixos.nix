@@ -8,6 +8,7 @@
 
 let
   t = types;
+  nixos = self;
   inherit (units.platform) host;
 in
 
@@ -16,7 +17,7 @@ in
   module = define.collection {
     scope = host.scope;
     type = t.module;
-    combine = map self.lib.locate;
+    combine = map nixos.lib.locate;
   };
 
   # A machine, ready to be built: its name, platform and modules.
@@ -51,7 +52,7 @@ in
   unit = define.unit {
     uses = {
       inherit (host) name system;
-      modules = self.module;
+      modules = nixos.module;
     };
 
     provides =
@@ -61,7 +62,7 @@ in
         modules,
       }:
       [
-        (self.machine {
+        (nixos.machine {
           inherit name system;
           inherit modules;
         })

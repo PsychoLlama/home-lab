@@ -8,6 +8,7 @@
 }:
 
 let
+  nushell = self;
   inherit (units.platform) home nixos user;
 in
 
@@ -20,7 +21,7 @@ in
   };
 
   unit = define.unit {
-    uses.snippets = self.config;
+    uses.snippets = nushell.config;
 
     provides =
       { snippets }:

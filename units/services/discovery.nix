@@ -11,6 +11,7 @@
 
 let
   t = types;
+  discovery = self;
   inherit (units.platform) datacenter host nixos;
 in
 
@@ -62,7 +63,7 @@ in
     uses = {
       inherit (datacenter) zone;
       inherit (host) name address;
-      records = self.host-record;
+      records = discovery.host-record;
     };
 
     provides =
@@ -83,7 +84,7 @@ in
         static = [ { inherit name address; } ] ++ records;
       in
       [
-        (self.registry {
+        (discovery.registry {
           zone = hosts;
           path = "/${input.path}";
           inherit prefix;
@@ -104,7 +105,7 @@ in
               package = pkgs.etcd;
               extraConf = {
                 # Bind to all interfaces. Highly discouraged, but it's my LAN.
-                LISTEN_CLIENT_URLS = "http://0.0.0.0:${toString self.values.port}";
+                LISTEN_CLIENT_URLS = "http://0.0.0.0:${toString discovery.values.port}";
               };
             };
 
@@ -125,7 +126,7 @@ in
 
             # Open the firewall for etcd.
             networking.firewall.interfaces = lib.genAttrs input.interfaces (_: {
-              allowedTCPPorts = [ self.values.port ];
+              allowedTCPPorts = [ discovery.values.port ];
             });
           }
         ))

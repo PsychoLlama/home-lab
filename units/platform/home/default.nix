@@ -15,6 +15,7 @@
 
 let
   t = types;
+  home = self;
   inherit (units.platform) nixos user;
 in
 
@@ -34,7 +35,7 @@ in
   unit = define.unit {
     uses = {
       inherit (user) name;
-      files = self.file;
+      files = home.file;
     };
 
     provides =

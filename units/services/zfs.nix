@@ -2,7 +2,7 @@
 # process: reboot the machine after adding this.
 #
 # Use `zfs-attach` and `zfs-detach` to decrypt/encrypt pools after boot.
-# Services depending on ZFS datasets should wait on `self.values.decryption-target`.
+# Services depending on ZFS datasets should wait on `zfs.values.decryption-target`.
 #
 # Pools are created by hand. See the file-server README.
 {
@@ -16,6 +16,7 @@
 
 let
   t = types;
+  zfs = self;
   inherit (lib) concatMapStringsSep;
 in
 
@@ -87,12 +88,12 @@ in
               zpool import -a
               zfs load-key -a
               ${concatMapStringsSep "\n" (mountpoint: "mount ${mountpoint}") topoSortedMounts}
-              systemctl start ${self.values.decryption-target}
+              systemctl start ${zfs.values.decryption-target}
             '')
 
             (pkgs.writeShellScriptBin "zfs-detach" ''
               set -euo pipefail
-              systemctl stop ${self.values.decryption-target}
+              systemctl stop ${zfs.values.decryption-target}
               ${concatMapStringsSep "\n" (mountpoint: "umount ${mountpoint}") (lib.reverseList topoSortedMounts)}
               zfs unload-key -a
             '')

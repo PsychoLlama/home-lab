@@ -13,6 +13,7 @@
 
 let
   t = rhizome.types;
+  test = self;
   inherit (units.platform) datacenter host nixos;
 in
 
@@ -58,7 +59,7 @@ in
     includes = [
       (host.name input.name)
       (host.address input.address)
-      self.collect
+      test.collect
     ];
   });
 
@@ -71,7 +72,7 @@ in
     provides =
       { name, modules }:
       [
-        (self.node {
+        (test.node {
           inherit name;
           module.imports = modules;
         })
@@ -90,7 +91,7 @@ in
   lib.nodes =
     tree:
     lib.listToAttrs (
-      map (node: lib.nameValuePair node.name node.module) ((rhizome.eval { } tree).collect self.node)
+      map (node: lib.nameValuePair node.name node.module) ((rhizome.eval { } tree).collect test.node)
     );
 
   # A VM test, as a NixOS test module. Reaches the root.
@@ -114,12 +115,12 @@ in
   lib.vm =
     name:
     { tree, script }:
-    self.check {
+    test.check {
       inherit name;
 
       module = {
         inherit name;
-        nodes = self.lib.nodes tree;
+        nodes = test.lib.nodes tree;
         testScript = script;
 
         # What every machine in the lab has, that modules may rely on.
