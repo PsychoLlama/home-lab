@@ -101,7 +101,7 @@ A unit never looks at another machine's config. It states a fact or adds to a co
 | `discovery.registry` | `services.discovery` | `services.dhcp`, to record leases, and `services.dns`, to serve them |
 | `dns.record` | `stacks.ingress.private` | the router's DNS |
 | `dns.nameserver`, `dns.authority` | the router's DNS | the router's DHCP, Terraform |
-| `secrets.recipients` | `secrets.use { file }` | `secrets.nix` |
+| `secrets.recipients` | `secrets.use { name; file; }` | `secrets.nix` |
 
 So adding a service is one file: enable the module, then say where it listens, what to scrape and which tag it carries. The proxy, DNS, Prometheus and the tailnet ACL follow.
 
@@ -142,7 +142,15 @@ Dual-stack. IPv4 is the stable internal plane: host addresses, reservations and 
 
 ### Secrets
 
-A unit that reads an `.age` file says so with `secrets.use { file = "path/from/repo/root.age"; }`, beside the config that reads it. `secrets.nix` encrypts each file to the admin key (`hosts.values.keys.admin`) and to the machines that asked.
+A unit that reads an `.age` file says so once, beside the config that reads it:
+
+```nix
+(secrets.use { name = "api-token"; file = ./api-token.age; owner = "caddy"; })
+```
+
+- The machine decrypts it on activation. Read it at `config.age.secrets.<name>.path`.
+- `secrets.nix` encrypts each file to the admin key (`hosts.values.keys.admin`) and to the machines that asked.
+- A capability takes the file as input and gives it to `secrets.use` itself. Never write `age.secrets` directly.
 
 ## Testing
 

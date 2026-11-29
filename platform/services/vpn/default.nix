@@ -19,16 +19,13 @@ let
     secrets
     ;
 
-  # Tailscale OAuth client secret, for joining without anyone logging in.
+  # Tailscale OAuth client secret, for joining without anyone logging in:
+  # the encrypted file.
   # Create at: https://login.tailscale.com/admin/settings/oauth
   # Scope: auth_keys (write), with tags containing every tag a node carries.
-  auth-key = {
-    # The encrypted file.
-    source = t.path;
+  auth-key = t.path;
 
-    # Its path from the repository root, as `secrets.nix` names it.
-    file = t.str;
-  };
+  secret = "tailscale-oauth";
 in
 
 {
@@ -58,12 +55,8 @@ in
   # Joins the machine to the tailnet, carrying whatever tags the units on
   # it ask for.
   client = define.unit (input: {
-    type = {
-      # Offer this machine as a way out to the internet.
-      exit-node = t.default t.bool false;
-
-      inherit auth-key;
-    };
+    # Offer this machine as a way out to the internet.
+    type.exit-node = t.default t.bool false;
 
     uses = {
       inherit (datacenter) zone;
@@ -86,11 +79,9 @@ in
         (nixos.module (
           { config, ... }:
           {
-            age.secrets.tailscale-oauth.file = input.auth-key.source;
-
             services.tailscale = {
               enable = true;
-              authKeyFile = config.age.secrets.tailscale-oauth.path;
+              authKeyFile = config.age.secrets.${secret}.path;
 
               # OAuth client secrets register ephemeral nodes by default, which the
               # control plane purges after a node is offline past a timeout. A single
@@ -167,8 +158,12 @@ in
     };
 
     includes = [
-      (vpn.client input)
-      (secrets.use { inherit (input.auth-key) file; })
+      (vpn.client { inherit (input) exit-node; })
+
+      (secrets.use {
+        name = secret;
+        file = input.auth-key;
+      })
     ];
   });
 }

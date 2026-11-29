@@ -24,8 +24,6 @@ in
       (nixos.module (
         { config, pkgs, ... }:
         {
-          age.secrets.cloudflare-tunnel-token.file = ./cloudflare-tunnel-token.age;
-
           # Token-based tunnel (remotely-managed ingress via Terraform)
           systemd.services.cloudflared-tunnel = {
             description = "Cloudflare Tunnel";
@@ -53,7 +51,10 @@ in
   unit = define.group {
     includes = [
       # Cloudflare Tunnel token.
-      (secrets.use { file = "nova/stacks/ingress/public/cloudflare-tunnel-token.age"; })
+      (secrets.use {
+        name = "cloudflare-tunnel-token";
+        file = ./cloudflare-tunnel-token.age;
+      })
 
       public.main
     ];

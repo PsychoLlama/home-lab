@@ -93,7 +93,7 @@
       # root it sits in.
       testsIn =
         root: args:
-        map (file: lib.nameValuePair (testName file) (import file ({ inherit lib rhizome; } // args))) (
+        map (file: lib.nameValuePair (fromRoot file) (import file ({ inherit lib rhizome; } // args))) (
           lib.filter (file: lib.hasSuffix ".test.nix" (toString file) && baseNameOf file != "vm.test.nix") (
             lib.filesystem.listFilesRecursive root
           )
@@ -102,7 +102,7 @@
       # A path from the repo root. Unit tests are keyed by their file, so
       # nix-unit reports failures as `<path>.<case>`, and VM tests by their
       # directory.
-      testName = file: lib.removePrefix "./" (lib.path.removePrefix ./. file);
+      fromRoot = file: lib.removePrefix "./" (lib.path.removePrefix ./. file);
     in
 
     {
@@ -140,7 +140,7 @@
       # that use it. Read by `secrets.nix`.
       secrets = lib.mapAttrs (
         _: entries: [ nova.hosts.values.keys.admin ] ++ lib.concatMap (entry: entry.keys) entries
-      ) (lib.groupBy (entry: entry.file) (lab.collect platform.secrets.recipients));
+      ) (lib.groupBy (entry: fromRoot entry.file) (lab.collect platform.secrets.recipients));
 
       # Who writes what to whom, as Graphviz. See `just graph`.
       graphs.nova = rhizome.render.dot { inherit display; } lab.routes;
@@ -171,7 +171,7 @@
           map (
             file:
             let
-              name = testName (dirOf file);
+              name = fromRoot (dirOf file);
             in
             lib.nameValuePair name (pkgs.testers.runNixOSTest (platform.test.lib.check name file))
           ) (lib.unique (lab.collect platform.test.vm))

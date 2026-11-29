@@ -13,38 +13,22 @@ let
   restic-server = self;
   inherit (units) nixos secrets;
 
-  type = {
-    # Directory where backups are stored.
-    data-dir = t.default t.str "/var/lib/restic";
+  # Directory where backups are stored.
+  data-dir = t.default t.str "/var/lib/restic";
 
-    # Who may back up, as an encrypted htpasswd file.
-    # Generate entries with: htpasswd -nB workstation-hostname
-    htpasswd = {
-      # The encrypted file.
-      source = t.path;
-
-      # Its path from the repository root, as `secrets.nix` names it.
-      file = t.str;
-    };
-  };
+  secret = "restic-htpasswd";
 in
 
 {
   values.port = 8000;
 
   server = define.unit (input: {
-    inherit type;
+    type = { inherit data-dir; };
 
     provides = [
       (nixos.module (
         { config, ... }:
         {
-          age.secrets.restic-htpasswd = {
-            file = input.htpasswd.source;
-            owner = "restic";
-            group = "restic";
-          };
-
           services.restic.server = {
             enable = true;
             dataDir = input.data-dir;
@@ -53,7 +37,7 @@ in
             listenAddress = toString restic-server.values.port;
             extraFlags = [
               "--htpasswd-file"
-              config.age.secrets.restic-htpasswd.path
+              config.age.secrets.${secret}.path
             ];
           };
         }
@@ -62,12 +46,23 @@ in
   });
 
   unit = define.group (input: {
-    inherit type;
+    type = {
+      inherit data-dir;
+
+      # Who may back up, as an encrypted htpasswd file.
+      # Generate entries with: htpasswd -nB workstation-hostname
+      htpasswd = t.path;
+    };
 
     includes = [
-      (secrets.use { inherit (input.htpasswd) file; })
+      (secrets.use {
+        name = secret;
+        file = input.htpasswd;
+        owner = "restic";
+        group = "restic";
+      })
 
-      (restic-server.server input)
+      (restic-server.server { inherit (input) data-dir; })
     ];
   });
 }

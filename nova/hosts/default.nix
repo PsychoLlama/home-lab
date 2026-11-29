@@ -132,10 +132,7 @@ in
       (services.vpn.unit {
         inherit (input) exit-node;
 
-        auth-key = {
-          source = ./tailscale-oauth.age;
-          file = "nova/hosts/tailscale-oauth.age";
-        };
+        auth-key = ./tailscale-oauth.age;
       })
 
       services.node-exporter.unit

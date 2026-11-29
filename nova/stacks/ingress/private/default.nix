@@ -117,8 +117,6 @@ in
           { config, pkgs, ... }:
 
           {
-            age.secrets.cloudflare-api-token.file = ./cloudflare-api-token.age;
-
             # A name outside the zone is broken twice over: the router can't
             # publish DNS for it, and the ACME policy below only holds a
             # token for the zone, so it can't get a certificate either.
@@ -190,7 +188,10 @@ in
       # Cloudflare API token for ACME DNS-01 challenge.
       # Create at: https://dash.cloudflare.com/profile/api-tokens
       # Permissions: Zone DNS Edit + Zone Read for selfhosted.city
-      (secrets.use { file = "nova/stacks/ingress/private/cloudflare-api-token.age"; })
+      (secrets.use {
+        name = "cloudflare-api-token";
+        file = ./cloudflare-api-token.age;
+      })
 
       private.main
     ];
