@@ -1,6 +1,6 @@
 # VM tests, and stand-ins for the datacenter and host scopes to write them
-# with. A test describes its machines as a tree, the same way the lab is
-# described.
+# with. A unit states its test beside what else it provides, and the test
+# describes its machines as a tree, the same way the lab is described.
 {
   lib,
   rhizome,
@@ -94,34 +94,40 @@ in
       map (node: lib.nameValuePair node.name node.module) ((rhizome.eval { } tree).collect test.node)
     );
 
-  # A VM test, as a NixOS test module. Reaches the root.
-  check = define.collection {
-    type = {
-      name = t.str;
-      module = t.module;
-    };
+  # A VM test of the unit that states it: the path of a `vm.test.nix`
+  # beside it. Reaches the root, so the tests collected are those of the
+  # units a tree uses.
+  vm = define.collection {
+    type = t.path;
   };
 
   /**
-    A VM test: its machines as a tree, and a script to drive them. Include
-    it in `test.unit` to make it a flake check of the same name.
+    The NixOS test in a `vm.test.nix`. The file is a function of `lib` and
+    `units`, returning the test's `name`, its machines as a `tree`, and a
+    `script` to drive them.
 
     # Type
 
     ```
-    vm :: String -> { tree :: Node | [Node], script :: String } -> Emission
+    check :: Path -> { name :: String, module :: Module }
     ```
   */
-  lib.vm =
-    name:
-    { tree, script }:
-    test.check {
-      inherit name;
+  lib.check =
+    file:
+    let
+      written = t.validate "test.vm: ${toString file}" (t.from {
+        name = t.str;
+        tree = t.any;
+        script = t.str;
+      }) (import file { inherit lib units; });
+    in
+    {
+      inherit (written) name;
 
       module = {
-        inherit name;
-        nodes = test.lib.nodes tree;
-        testScript = script;
+        inherit (written) name;
+        nodes = test.lib.nodes written.tree;
+        testScript = written.script;
 
         # What every machine in the lab has, that modules may rely on.
         defaults.imports = [
@@ -132,14 +138,15 @@ in
       };
     };
 
-  # Every VM test. Each becomes a flake check: `just test dhcp`.
-  unit = define.group {
-    includes = [
-      units.services.dhcp.vm-test.unit
-      units.services.dns.vm-test.unit
-      units.services.gateway.vm-test.unit
-      units.home.vm-test.unit
-      units.programs.nushell.vm-test.unit
-    ];
-  };
+  /**
+    Every VM test stated in a tree, once each: a unit on several machines
+    states its test on every one.
+
+    # Type
+
+    ```
+    checks :: [Path] -> [{ name :: String, module :: Module }]
+    ```
+  */
+  lib.checks = files: map test.lib.check (lib.unique files);
 }

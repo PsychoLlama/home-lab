@@ -13,7 +13,12 @@
 let
   t = types;
   dns = self;
-  inherit (units) datacenter host nixos;
+  inherit (units)
+    datacenter
+    host
+    nixos
+    test
+    ;
   inherit (units.services) discovery;
 
   optional = type: t.default (t.either type t.null) null;
@@ -182,6 +187,8 @@ in
         ++ input.clients;
       in
       [
+        (test.vm ./vm.test.nix)
+
         (dns.nameserver address)
 
         (dns.authority {

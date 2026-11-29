@@ -16,7 +16,7 @@
 let
   t = types;
   home = self;
-  inherit (units) nixos user;
+  inherit (units) nixos test user;
 in
 
 {
@@ -41,6 +41,8 @@ in
     provides =
       { name, files }:
       [
+        (test.vm ./vm.test.nix)
+
         (nixos.module (
           { config, pkgs, ... }:
 

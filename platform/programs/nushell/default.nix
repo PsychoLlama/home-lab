@@ -9,7 +9,12 @@
 
 let
   nushell = self;
-  inherit (units) home nixos user;
+  inherit (units)
+    home
+    nixos
+    test
+    user
+    ;
 in
 
 {
@@ -26,6 +31,8 @@ in
     provides =
       { snippets }:
       [
+        (test.vm ./vm.test.nix)
+
         (home.file {
           path = ".config/nushell/env.nu";
 

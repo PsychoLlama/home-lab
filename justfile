@@ -12,7 +12,7 @@ fmt:
 fmt-check:
   treefmt --fail-on-change
 
-# Run one of the VM tests listed in `platform/test.nix`.
+# Run a VM test by name: the `vm.test.nix` of a unit the lab uses.
 test expr:
   @nix run ".#checks.$(nix eval --impure --raw --expr builtins.currentSystem).{{ expr }}.driver"
 

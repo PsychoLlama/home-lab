@@ -20,7 +20,7 @@
 let
   t = types;
   gateway = self;
-  inherit (units) datacenter nixos;
+  inherit (units) datacenter nixos test;
 in
 
 {
@@ -96,6 +96,8 @@ in
         quoted = lib.concatMapStringsSep ", " (name: ''"${name}"'');
       in
       [
+        (test.vm ./vm.test.nix)
+
         (nixos.module {
           networking = {
             useDHCP = false;

@@ -12,7 +12,7 @@
 let
   t = types;
   dhcp = self;
-  inherit (units) datacenter nixos;
+  inherit (units) datacenter nixos test;
   inherit (units.services) discovery dns;
 
   optional = type: t.default (t.either type t.null) null;
@@ -127,6 +127,8 @@ in
         ) input.interfaces;
       in
       [
+        (test.vm ./vm.test.nix)
+
         (nixos.module (
           { config, pkgs, ... }:
 

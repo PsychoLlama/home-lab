@@ -73,9 +73,6 @@
         in
         if label == null then name else "${name}[${label}]";
 
-      # The VM tests, each holding a small datacenter of its own.
-      tests = rhizome.eval { name = "tests"; } platform.test.unit;
-
       machines = lib.listToAttrs (
         map (machine: lib.nameValuePair machine.name machine) (lab.collect platform.nixos.machine)
       );
@@ -97,7 +94,7 @@
       testsIn =
         root: args:
         map (file: lib.nameValuePair (testName file) (import file ({ inherit lib rhizome; } // args))) (
-          lib.filter (file: lib.hasSuffix ".test.nix" (toString file)) (
+          lib.filter (file: lib.hasSuffix ".test.nix" (toString file) && baseNameOf file != "vm.test.nix") (
             lib.filesystem.listFilesRecursive root
           )
         );
@@ -163,12 +160,13 @@
         }
       );
 
-      # Virtual machine tests, listed in `platform/test.nix`.
+      # Virtual machine tests of the units the lab uses. A unit states its
+      # test as `test.vm ./vm.test.nix`.
       checks = eachSystem (
         _: pkgs:
         lib.listToAttrs (
           map (check: lib.nameValuePair check.name (pkgs.testers.runNixOSTest check.module)) (
-            tests.collect platform.test.check
+            platform.test.lib.checks (lab.collect platform.test.vm)
           )
         )
       );

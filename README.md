@@ -19,7 +19,7 @@ Run 'em with `just test <name>`:
 just test dns
 ```
 
-Each test is a `vm-test.nix` beside the unit it covers, under [`platform`](https://github.com/PsychoLlama/home-lab/tree/main/platform). Or, cripple your machine by running all the tests:
+Each test is a `vm.test.nix` beside the unit it covers, under [`platform`](https://github.com/PsychoLlama/home-lab/tree/main/platform). Or, cripple your machine by running all the tests:
 
 ```bash
 nix flake check

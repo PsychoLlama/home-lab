@@ -29,7 +29,7 @@ There are no NixOS option modules. A service is a unit: its input is typed by rh
 Every file receives `define`, the builders; `self`, what the file returns; `types`, for typing input, facts and collections; and `units`, the tree it is in. A file in `nova/` also receives `platform`. A file returns an attrset, and `load` checks it:
 
 - Every attribute is a definition made with `define`, and takes its name from the attribute and the file's path: `tag = define.collection { … }` in `platform/services/vpn` is `services.vpn.tag`.
-- Two attributes are not definitions: `lib` holds functions (`dhcp.lib.client-id`, `test.lib.vm`) and `values` holds constants (`dns.values.metrics-port`, `router.values.interfaces`).
+- Two attributes are not definitions: `lib` holds functions (`dhcp.lib.client-id`, `test.lib.nodes`) and `values` holds constants (`dns.values.metrics-port`, `router.values.interfaces`).
 
 Conventions:
 
@@ -136,13 +136,35 @@ A unit that reads an `.age` file says so with `secrets.use { file = "path/from/r
 VM tests are flake checks. Run them all with `nix flake check`, or one by name:
 
 ```sh
-just test dhcp  # platform/services/dhcp/vm-test.nix
+just test dhcp  # platform/services/dhcp/vm.test.nix
 ```
 
-A VM test is a `vm-test.nix` beside the unit it covers, listed in `test.unit`. Its `unit` is a unit that provides `test.check`, and each one collected becomes a flake check of the same name. It describes its machines as a tree, the same way the lab is described, using the stand-in instances in `platform/test.nix`:
+A VM test is a `vm.test.nix` beside the unit it covers. The unit states it with what else it provides, and every test stated in the lab's tree becomes a flake check named by the test:
 
 ```nix
-test.lib.vm "dhcp" {
+provides = [
+  (nixos.module { /* … */ })
+  (test.vm ./vm.test.nix)
+];
+```
+
+- Nothing registers a test. It runs because the lab uses the unit.
+- A unit nothing in `nova/` includes has its test left out.
+- The file is not a unit file: it is a function of `lib` and `units` returning `name`, `tree` and `script`.
+
+It describes its machines as a tree, the same way the lab is described, using the stand-in instances in `platform/test.nix`:
+
+```nix
+{ units, ... }:
+
+let
+  inherit (units) nixos test;
+  inherit (units.services) dhcp;
+in
+
+{
+  name = "dhcp";
+
   tree = test.datacenter { networks.test.cidr = "10.0.5.3/24"; } [
     (test.host { name = "server"; } [
       (dhcp.unit { interfaces.test = "eth1"; })
@@ -162,7 +184,7 @@ A test host gets only what the test gives it: no baseline, no VPN.
 
 - Powered by `nix-unit`, grouped by filename.
 - Run with `just test-unit [file_path]`. Omitting the arg runs all of them.
-- Files matching `{name}.test.nix` under `platform/` or `nova/` load automatically. Each receives `lib`, `rhizome` and the `units` of its tree, and `platform` under `nova/`.
+- Files matching `{name}.test.nix` under `platform/` or `nova/` load automatically, except `vm.test.nix`. Each receives `lib`, `rhizome` and the `units` of its tree, and `platform` under `nova/`.
 - Co-locate unit tests with the file they test and a symmetric name.
 - Useful for standalone Nix functions with significant complexity (rare).
 
