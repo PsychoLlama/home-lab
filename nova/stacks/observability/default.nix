@@ -20,7 +20,6 @@ let
     ;
   inherit (platform.services) vpn;
 
-  tag = "monitoring";
 in
 
 {
@@ -35,7 +34,7 @@ in
     provides =
       { zone, name }:
       [
-        (vpn.tag tag)
+        (vpn.tag "monitoring")
 
         (ingress.private {
           name = "grafana.${zone.domain}";
@@ -43,7 +42,6 @@ in
             host = name;
             port = 3000;
           };
-          inherit tag;
         })
       ];
   };

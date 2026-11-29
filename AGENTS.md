@@ -62,7 +62,6 @@ Conventions:
 
 let
   inherit (units) datacenter host ingress metrics nixos;
-  inherit (units.services) vpn;
 in
 
 {
@@ -70,9 +69,8 @@ in
     uses = { inherit (datacenter) zone; inherit (host) name; };
 
     provides = { zone, name }: [
-      (vpn.tag "ntfy")
-      (ingress.private { name = "ntfy.${zone.domain}"; backend = { host = name; port = 2586; }; tag = "ntfy"; })
-      (metrics.scrape { job = "ntfy"; host = name; port = 9095; tag = "ntfy"; })
+      (ingress.private { name = "ntfy.${zone.domain}"; backend = { host = name; port = 2586; }; })
+      (metrics.scrape { job = "ntfy"; host = name; port = 9095; })
       (nixos.module { services.ntfy-sh = { enable = true; /* … */ }; })
     ];
   };
@@ -94,7 +92,7 @@ A unit never looks at another machine's config. It states a fact or adds to a co
 | `user.name` | the user instance, inside a host | units set up for that user |
 | `home.file` | a unit wanting a file in the user's home directory | `platform.home`, which links it there when the system activates |
 | `nixos.module` | every unit | `platform.nixos.unit`, which hands colmena a machine |
-| `vpn.tag` | a unit, for its own host | `services.vpn`, which reports `vpn.node` to Terraform |
+| `vpn.tag` | a stack, naming the role it gives its host | `services.vpn`, which reports `vpn.node` to Terraform |
 | `metrics.scrape` | anything with metrics | `stacks.observability`, and Terraform for ACL grants |
 | `ingress.private`, `ingress.public` | a service wanting a name | `stacks.ingress.private`, Terraform |
 | `dhcp.reservation`, `gateway.port-forward`, `discovery.host-record` | devices in `nova/devices` | `services.dhcp`, `services.gateway`, `services.discovery` |
@@ -103,7 +101,7 @@ A unit never looks at another machine's config. It states a fact or adds to a co
 | `dns.nameserver`, `dns.authority` | the router's DNS | the router's DHCP, Terraform |
 | `secrets.recipients` | `secrets.use { name; file; }` | `secrets.nix` |
 
-So adding a service is one file: enable the module, then say where it listens, what to scrape and which tag it carries. The proxy, DNS, Prometheus and the tailnet ACL follow.
+So adding a service is one file: enable the module, then say where it listens and what to scrape. The proxy, DNS, Prometheus and the tailnet ACL follow.
 
 Rules worth knowing:
 
@@ -251,7 +249,7 @@ OpenTofu (`tofu`) manages external infrastructure in `terraform/`:
 - **Cloudflare**: DNS for `selfhosted.city`
 - **Tailscale**: ACL policies
 
-HCL files in `terraform/*.tf` consume JSON assembled from collections by `nova/terraform.nix`. Ingress routes become DNS records, tags and scrape targets become ACL grants. It needs no machine to be evaluated, so it is cheap: `nix eval --json .#terraform`.
+HCL files in `terraform/*.tf` consume JSON assembled from collections by `nova/terraform.nix`. Ingress routes become DNS records, and routes and scrape targets become ACL grants. It needs no machine to be evaluated, so it is cheap: `nix eval --json .#terraform`.
 
 ```sh
 just terraform build-inputs  # Generate terraform/config.json from Nix
@@ -261,6 +259,11 @@ just terraform apply         # Generate + apply
 Credentials come from `TF_VAR_*` env vars (see `.env`).
 
 Tailscale bypasses the firewall (`services.vpn` trusts `tailscale0`), so don't open ports for inter-host traffic.
+
+The tailnet ACL:
+
+- Every machine carries a tag of its own name (`tag:nas-001`). Grants for routes and scrapes are derived from the `host` each names, so a unit never states a tag for them.
+- `vpn.tag` is for a role the ACL names by hand in `terraform/tailscale.tf`: `router`, `ingress`, `monitoring`.
 
 ## Tools
 

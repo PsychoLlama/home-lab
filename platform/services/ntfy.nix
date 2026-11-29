@@ -9,9 +9,6 @@ let
     metrics
     nixos
     ;
-  inherit (units.services) vpn;
-
-  tag = "ntfy";
   port = 2586;
   metrics-port = 9095;
 in
@@ -29,15 +26,12 @@ in
         address = "ntfy.${zone.domain}";
       in
       [
-        (vpn.tag tag)
-
         (ingress.private {
           name = address;
           backend = {
             host = name;
             inherit port;
           };
-          inherit tag;
           streaming = true;
         })
 
@@ -45,7 +39,6 @@ in
           job = "ntfy";
           host = name;
           port = metrics-port;
-          inherit tag;
         })
 
         (nixos.module {

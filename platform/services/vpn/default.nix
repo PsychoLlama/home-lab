@@ -1,5 +1,5 @@
-# The tailnet. Access between machines is granted by tag, and Terraform
-# applies the tags, so a machine only has to say which ones it carries.
+# The tailnet. A machine says which tags it carries, and whoever writes the
+# tailnet's policy applies them and grants access by them.
 {
   lib,
   types,
@@ -36,7 +36,8 @@ in
     "fd7a:115c:a1e0::/48"
   ];
 
-  # A tag this machine carries, written by whatever runs on it.
+  # A tag this machine carries: a role the tailnet's policy knows by name,
+  # written by whatever gives the machine that role.
   tag = define.collection {
     scope = host.scope;
     type = t.str;

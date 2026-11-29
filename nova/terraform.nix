@@ -55,19 +55,15 @@ in
             dns.authoritative = authority.suffixes;
           };
 
+          # Every machine also carries a tag of its own name, so access can
+          # be granted to one machine: `tag:nas-001`.
           vpn.nodes = lib.listToAttrs (
-            map (node: lib.nameValuePair node.name { inherit (node) tags; }) nodes
+            map (node: lib.nameValuePair node.name { tags = node.tags ++ [ node.name ]; }) nodes
           );
 
           ingress = {
             private = lib.listToAttrs (
-              map (
-                route:
-                lib.nameValuePair route.name {
-                  inherit (route) backend;
-                  acl.tag = route.tag;
-                }
-              ) private
+              map (route: lib.nameValuePair route.name { inherit (route) backend; }) private
             );
 
             public = lib.listToAttrs (
@@ -81,9 +77,12 @@ in
             );
           };
 
-          # Tag to ports. Prometheus is granted these, and nothing else.
+          # Machine to ports. Prometheus is granted these, and nothing else.
+          # What isn't on the tailnet needs no grant.
           monitoring.grants = lib.mapAttrs (_: group: lib.unique (map (target: target.port) group)) (
-            lib.groupBy (target: target.tag) (lib.filter (target: target.tag != null) targets)
+            lib.groupBy (target: target.host) (
+              lib.filter (target: lib.elem target.host (map (node: node.name) nodes)) targets
+            )
           );
         })
       ];

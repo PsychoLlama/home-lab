@@ -27,9 +27,6 @@ in
         port = t.int;
       };
 
-      # The tag carried by the machine it runs on.
-      tag = units.services.vpn.tag.type;
-
       # Whether the backend speaks TLS: null for no, true to verify its
       # certificate, false to accept any.
       tls-verify = t.default (t.either t.bool t.null) null;

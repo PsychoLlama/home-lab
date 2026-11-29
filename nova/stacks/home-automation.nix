@@ -11,7 +11,6 @@ let
     ;
   inherit (platform.services) vpn;
 
-  tag = "home-automation";
   port = 8123;
 in
 
@@ -29,7 +28,7 @@ in
         address = "home.${zone.domain}";
       in
       [
-        (vpn.tag tag)
+        (vpn.tag "home-automation")
 
         (ingress.private {
           name = address;
@@ -37,7 +36,6 @@ in
             host = name;
             inherit port;
           };
-          inherit tag;
         })
 
         # Webhook IDs are the secret, not the endpoint. IDs are random UUIDs
@@ -55,7 +53,7 @@ in
           job = "home-assistant";
           path = "/api/prometheus";
           host = name;
-          inherit port tag;
+          inherit port;
         })
 
         (nixos.module {

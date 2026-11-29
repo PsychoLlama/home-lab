@@ -17,7 +17,6 @@ let
     ;
   inherit (platform.services) restic-server vpn zfs;
 
-  tag = "nas";
 in
 
 {
@@ -30,7 +29,7 @@ in
     provides =
       { zone, name }:
       [
-        (vpn.tag tag)
+        (vpn.tag "nas")
 
         (ingress.private {
           name = "syncthing.${zone.domain}";
@@ -38,7 +37,6 @@ in
             host = name;
             port = 8384;
           };
-          inherit tag;
         })
 
         (ingress.private {
@@ -47,14 +45,12 @@ in
             host = name;
             inherit (restic-server.values) port;
           };
-          inherit tag;
         })
 
         (metrics.scrape {
           job = "syncthing";
           host = name;
           port = 8384;
-          inherit tag;
         })
 
         (nixos.module (

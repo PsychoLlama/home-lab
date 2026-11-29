@@ -1,18 +1,19 @@
 locals {
+  # Every machine carries a tag of its own name. The proxy reaches each
+  # backend on the machine it runs on, and nowhere else.
   ingress_grants = [
-    for name, host in local.config.ingress.private : {
+    for name, route in local.config.ingress.private : {
       src = ["tag:ingress"]
-      dst = ["tag:${host.acl.tag}"]
-      ip  = [tostring(host.backend.port)]
+      dst = ["tag:${route.backend.host}"]
+      ip  = [tostring(route.backend.port)]
     }
   ]
 
-  # Generate monitoring grants from terraform-config
-  # monitoring.grants is a map of tag -> list of ports
+  # monitoring.grants is a map of machine -> list of ports
   monitoring_grants = [
-    for tag, ports in local.config.monitoring.grants : {
+    for host, ports in local.config.monitoring.grants : {
       src = ["tag:monitoring"]
-      dst = ["tag:${tag}"]
+      dst = ["tag:${host}"]
       ip  = [for port in ports : tostring(port)]
     }
   ]

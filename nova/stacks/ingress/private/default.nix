@@ -21,7 +21,6 @@ let
     ;
   inherit (platform.services) dns vpn;
 
-  tag = "ingress";
   metrics-port = 2019;
 
   withoutNulls = lib.filterAttrsRecursive (_: value: value != null);
@@ -92,13 +91,12 @@ in
         ) routes;
       in
       [
-        (vpn.tag tag)
+        (vpn.tag "ingress")
 
         (metrics.scrape {
           job = "caddy";
           host = name;
           port = metrics-port;
-          inherit tag;
         })
 
         # A CNAME for each name served, pointing at this machine's MagicDNS

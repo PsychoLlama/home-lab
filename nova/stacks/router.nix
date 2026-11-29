@@ -30,8 +30,6 @@ let
     unifi
     ;
 
-  tag = "router";
-
   # The interface each network is on, by network name. They MUST exist
   # under these names: name them with udev on the host.
   interfaces = {
@@ -60,7 +58,7 @@ in
     provides =
       { zone, name }:
       [
-        (vpn.tag tag)
+        (vpn.tag "router")
 
         (ingress.private {
           name = "unifi.${zone.domain}";
@@ -68,7 +66,6 @@ in
             host = name;
             inherit (unifi.values) port;
           };
-          inherit tag;
           tls-verify = false;
 
           # UniFi checks Origin/Referer against its local address.
@@ -79,21 +76,18 @@ in
           job = "coredns";
           host = name;
           port = dns.values.metrics-port;
-          inherit tag;
         })
 
         (metrics.scrape {
           job = "kea";
           host = name;
           port = dhcp.values.metrics-port;
-          inherit tag;
         })
 
         (metrics.scrape {
           job = "etcd";
           host = name;
           inherit (discovery.values) port;
-          inherit tag;
         })
       ];
   };

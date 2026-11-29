@@ -30,9 +30,6 @@ in
           job = "node";
           host = name;
           inherit port;
-
-          # Carried by every machine in the lab.
-          tag = "lab";
         })
       ];
   };
