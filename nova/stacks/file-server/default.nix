@@ -34,13 +34,19 @@ in
 
         (ingress.private {
           name = "syncthing.${zone.domain}";
-          backend = "${name}:8384";
+          backend = {
+            host = name;
+            port = 8384;
+          };
           inherit tag;
         })
 
         (ingress.private {
           name = "restic.${zone.domain}";
-          backend = "${name}:${toString restic-server.values.port}";
+          backend = {
+            host = name;
+            inherit (restic-server.values) port;
+          };
           inherit tag;
         })
 

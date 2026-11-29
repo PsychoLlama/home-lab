@@ -39,7 +39,10 @@ in
 
         (ingress.private {
           name = "grafana.${zone.domain}";
-          backend = "${name}:3000";
+          backend = {
+            host = name;
+            port = 3000;
+          };
           inherit tag;
         })
       ];

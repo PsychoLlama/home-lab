@@ -71,7 +71,7 @@ in
 
     provides = { zone, name }: [
       (vpn.tag "ntfy")
-      (ingress.private { name = "ntfy.${zone.domain}"; backend = "${name}:2586"; tag = "ntfy"; })
+      (ingress.private { name = "ntfy.${zone.domain}"; backend = { host = name; port = 2586; }; tag = "ntfy"; })
       (metrics.scrape { job = "ntfy"; host = name; port = 9095; tag = "ntfy"; })
       (nixos.module { services.ntfy-sh = { enable = true; /* … */ }; })
     ];

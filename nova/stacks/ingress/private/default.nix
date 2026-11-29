@@ -38,7 +38,7 @@ let
       handle = [
         (withoutNulls {
           handler = "reverse_proxy";
-          upstreams = [ { dial = route.backend; } ];
+          upstreams = [ { dial = "${route.backend.host}:${toString route.backend.port}"; } ];
           flush_interval = if route.streaming then -1 else null;
 
           # Strip Origin/Referer so backends don't reject proxied

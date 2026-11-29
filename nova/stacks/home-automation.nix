@@ -33,7 +33,10 @@ in
 
         (ingress.private {
           name = address;
-          backend = "${name}:${toString port}";
+          backend = {
+            host = name;
+            inherit port;
+          };
           inherit tag;
         })
 

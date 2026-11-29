@@ -9,7 +9,7 @@
 
 let
   t = types;
-  inherit (units) datacenter;
+  inherit (units) datacenter host;
 in
 
 {
@@ -21,8 +21,11 @@ in
       # The name it is served under.
       name = t.str;
 
-      # Where it listens, as `host:port`.
-      backend = t.str;
+      # Where it listens.
+      backend = {
+        host = host.name.type;
+        port = t.int;
+      };
 
       # The tag carried by the machine it runs on.
       tag = units.services.vpn.tag.type;

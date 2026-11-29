@@ -1,10 +1,9 @@
 locals {
-  # Extract port from "host:port" backend
   ingress_grants = [
     for name, host in local.config.ingress.private : {
       src = ["tag:ingress"]
       dst = ["tag:${host.acl.tag}"]
-      ip  = [split(":", host.backend)[1]]
+      ip  = [tostring(host.backend.port)]
     }
   ]
 

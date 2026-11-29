@@ -64,7 +64,10 @@ in
 
         (ingress.private {
           name = "unifi.${zone.domain}";
-          backend = "${name}:${toString unifi.values.port}";
+          backend = {
+            host = name;
+            inherit (unifi.values) port;
+          };
           inherit tag;
           tls-verify = false;
 
