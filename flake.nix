@@ -74,7 +74,7 @@
         if label == null then name else "${name}[${label}]";
 
       # The VM tests, each holding a small datacenter of its own.
-      tests = rhizome.eval { name = "tests"; } platform.tests.unit;
+      tests = rhizome.eval { name = "tests"; } platform.test.unit;
 
       machines = lib.listToAttrs (
         map (machine: lib.nameValuePair machine.name machine) (lab.collect platform.nixos.machine)
@@ -163,7 +163,7 @@
         }
       );
 
-      # Virtual machine tests, listed in `platform/tests.nix`.
+      # Virtual machine tests, listed in `platform/test.nix`.
       checks = eachSystem (
         _: pkgs:
         lib.listToAttrs (

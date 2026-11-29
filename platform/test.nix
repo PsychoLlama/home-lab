@@ -104,7 +104,7 @@ in
 
   /**
     A VM test: its machines as a tree, and a script to drive them. Include
-    it in `tests.unit` to make it a flake check of the same name.
+    it in `test.unit` to make it a flake check of the same name.
 
     # Type
 
@@ -131,4 +131,15 @@ in
         ];
       };
     };
+
+  # Every VM test. Each becomes a flake check: `just test dhcp`.
+  unit = define.group {
+    includes = [
+      units.services.dhcp.vm-test.unit
+      units.services.dns.vm-test.unit
+      units.services.gateway.vm-test.unit
+      units.home.vm-test.unit
+      units.programs.nushell.vm-test.unit
+    ];
+  };
 }

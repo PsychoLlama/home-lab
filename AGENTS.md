@@ -139,7 +139,7 @@ VM tests are flake checks. Run them all with `nix flake check`, or one by name:
 just test dhcp  # platform/services/dhcp/vm-test.nix
 ```
 
-A VM test is a `vm-test.nix` beside the unit it covers, listed in `platform/tests.nix`. Its `unit` is a unit that provides `test.check`, and each one collected becomes a flake check of the same name. It describes its machines as a tree, the same way the lab is described, using the stand-in instances in `platform/test.nix`:
+A VM test is a `vm-test.nix` beside the unit it covers, listed in `test.unit`. Its `unit` is a unit that provides `test.check`, and each one collected becomes a flake check of the same name. It describes its machines as a tree, the same way the lab is described, using the stand-in instances in `platform/test.nix`:
 
 ```nix
 test.lib.vm "dhcp" {
