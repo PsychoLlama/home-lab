@@ -22,7 +22,7 @@ in
       (user.instance { name = "alice"; } [
         (home.xdg.config.file {
           path = "app/kept";
-          source = ./link.nu;
+          source = ./link.py;
         })
 
         (home.file {
@@ -48,10 +48,10 @@ in
               ]
             );
           };
-          environment.systemPackages = [ pkgs.unstable.nushell ];
+          environment.systemPackages = [ pkgs.python3 ];
 
           # To run by hand, against manifests the test writes.
-          environment.etc."link.nu".source = ./link.nu;
+          environment.etc."link.py".source = ./link.py;
         }
       ))
     ])
@@ -70,7 +70,7 @@ in
       }
 
       machine.succeed(f"cat > /tmp/manifest.json <<'EOF'\n{json.dumps(manifest)}\nEOF")
-      status, _ = machine.execute("runuser -u alice -- nu /etc/link.nu /tmp/manifest.json /home/alice")
+      status, _ = machine.execute("runuser -u alice -- python3 /etc/link.py /tmp/manifest.json /home/alice")
       return status
 
     with subtest("Files are linked when the system activates"):

@@ -22,7 +22,7 @@ let
   home = self;
   inherit (units) nixos test user;
 
-  # Where each user's tree is kept, under `/etc`. `MANAGED` in `link.nu`
+  # Where each user's tree is kept, under `/etc`. `MANAGED` in `link.py`
   # names it too.
   root = "home-files";
 in
@@ -86,7 +86,7 @@ in
             # A link names the file's place in the tree, not what is there,
             # so a file whose content changed is no change to the manifest.
             #
-            # The version is `VERSION` in `link.nu`. Read the warning there
+            # The version is `VERSION` in `link.py`. Read the warning there
             # before changing either.
             manifest = (pkgs.formats.json { }).generate "home-files-${name}.json" {
               version = 1;
@@ -103,13 +103,11 @@ in
               );
             };
 
-            link = pkgs.unstable.writers.writeNu "link-home-files.nu" {
-              makeWrapperArgs = [
-                "--set"
-                "PATH"
-                (lib.makeBinPath [ pkgs.coreutils ])
-              ];
-            } ./link.nu;
+            # Linted when built. It runs on every activation of every
+            # machine, so its interpreter is one that seldom changes.
+            link = pkgs.writers.writePython3 "link-home-files" {
+              flakeIgnore = [ "E501" ];
+            } ./link.py;
           in
 
           {

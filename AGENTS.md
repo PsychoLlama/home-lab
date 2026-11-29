@@ -127,7 +127,7 @@ user.instance { name = "root"; } [
 - `home.xdg.config.file` takes a path from `.config`, and `home.file` one from the home directory. Prefer the first.
 - `source` is a path, or a function from `pkgs` to one.
 - It works as `/etc` does. A user's files are one tree at `/etc/home-files/<user>`, swapped whole with each generation, and each file at home is a link to its place in it. A change of content never touches the home directory.
-- `platform.home` writes a manifest of those links per user, and `link.nu` applies it as that user on activation: it plans every change first, then makes them.
+- `platform.home` writes a manifest of those links per user, and `link.py` applies it as that user on activation: it plans every change first, then makes them.
 - A file no longer declared is removed. A file Nix didn't put there is never replaced: it fails the activation, and nothing is changed.
 - The manifest's format is also the format of the state saved in each home directory. Changing its `version` makes every machine forget its links: add a `type` or a field instead.
 - The user instance doesn't create the account.
