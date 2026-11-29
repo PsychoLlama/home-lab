@@ -109,10 +109,14 @@ in
               # in the system path, so each commit rebuilt and restarted
               # what depends on it.
               systemBuilderCommands = ''
-                echo -n ${
-                  lib.escapeShellArg (inputs.self.rev or inputs.self.dirtyRev or "dirty")
-                } > $out/configuration-revision
-                echo -n ${lib.escapeShellArg config.system.nixos.revision} > $out/nixpkgs-revision
+                echo ${
+                  lib.escapeShellArg (
+                    builtins.toJSON {
+                      config = inputs.self.rev or inputs.self.dirtyRev or "dirty";
+                      nixpkgs = config.system.nixos.revision;
+                    }
+                  )
+                } > $out/revisions.json
               '';
 
               # Flake inputs don't write .git-revision into the source tree, so the

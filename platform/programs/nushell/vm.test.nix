@@ -16,7 +16,9 @@ in
 
       # As a host records it. This one has no nixpkgs revision.
       (nixos.module {
-        system.systemBuilderCommands = "echo -n abc123 > $out/configuration-revision";
+        system.systemBuilderCommands = ''
+          echo '{"config":"abc123","nixpkgs":null}' > $out/revisions.json
+        '';
       })
     ])
   ];
@@ -37,8 +39,16 @@ in
       machine.succeed(f"{shell} 'lab'")
 
     with subtest("The system's revisions are reported"):
-      version = json.loads(machine.succeed(f"{shell} 'lab version | to json'"))
-      assert version == {"config": "abc123", "nixpkgs": None}, version
+      def version():
+        return json.loads(machine.succeed(f"{shell} 'lab version | to json'"))
+
+      # A test machine has no profile: nothing here would survive a reboot.
+      revisions = {"config": "abc123", "nixpkgs": None}
+      assert version() == {"activation": "test", "needs-reboot": True, "running": revisions, "booted": revisions}, version()
+
+    with subtest("A system that is the boot default was switched to"):
+      machine.succeed("ln -s $(readlink -f /run/current-system) /nix/var/nix/profiles/system")
+      assert version() == {"activation": "switch", "needs-reboot": False, "running": revisions, "booted": revisions}, version()
 
     with subtest("Starship draws the prompt"):
       machine.succeed(f"{shell} '$env.STARSHIP_CONFIG | open | get format'")
