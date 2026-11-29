@@ -33,8 +33,8 @@ in
       [
         (test.vm ./vm.test.nix)
 
-        (home.file {
-          path = ".config/nushell/env.nu";
+        (home.config {
+          path = "nushell/env.nu";
 
           source =
             pkgs:
@@ -45,8 +45,8 @@ in
             '';
         })
 
-        (home.file {
-          path = ".config/nushell/config.nu";
+        (home.config {
+          path = "nushell/config.nu";
 
           source =
             pkgs:

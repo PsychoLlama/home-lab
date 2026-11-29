@@ -20,8 +20,8 @@ in
       ])
 
       (user.instance { name = "alice"; } [
-        (home.file {
-          path = ".config/app/kept";
+        (home.config {
+          path = "app/kept";
           source = ./link.nu;
         })
 

@@ -25,29 +25,47 @@ let
   # Where each user's tree is kept, under `/etc`. `MANAGED` in `link.nu`
   # names it too.
   root = "home-files";
+
+  entry = {
+    # Where it goes.
+    path = t.str;
+
+    # What is found there: a path, or a function from `pkgs` to one.
+    source = t.either t.path t.function;
+  };
 in
 
 {
+  # A file, by its path from the home directory.
   file = define.collection {
     scope = user.scope;
+    type = entry;
+  };
 
-    type = {
-      # Where it goes, relative to the home directory.
-      path = t.str;
-
-      # What is found there: a path, or a function from `pkgs` to one.
-      source = t.either t.path t.function;
-    };
+  # A file of a program's config, by its path from `.config`.
+  config = define.collection {
+    scope = user.scope;
+    type = entry;
   };
 
   unit = define.unit {
     uses = {
       inherit (user) name;
       files = home.file;
+      configs = home.config;
     };
 
     provides =
-      { name, files }:
+      {
+        name,
+        files,
+        configs,
+      }:
+
+      let
+        entries = files ++ map (file: file // { path = ".config/${file.path}"; }) configs;
+      in
+
       [
         (test.vm ./vm.test.nix)
 
@@ -62,7 +80,7 @@ in
               map (file: {
                 name = file.path;
                 path = "${if lib.isFunction file.source then file.source pkgs else file.source}";
-              }) files
+              }) entries
             );
 
             # What this generation wants in the home directory. The linker
@@ -89,7 +107,7 @@ in
                     type = "symlink";
                     source = "/etc/${root}/${name}/${file.path}";
                   };
-                }) files
+                }) entries
               );
             };
 
@@ -105,7 +123,7 @@ in
           {
             assertions = [
               {
-                assertion = lib.allUnique (map (file: file.path) files);
+                assertion = lib.allUnique (map (file: file.path) entries);
                 message = "Two files were declared at the same path in the home of ${name}.";
               }
             ];
