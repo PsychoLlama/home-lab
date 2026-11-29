@@ -230,6 +230,8 @@ colmena apply test --on rpi4-001
 
 This activates the config without adding it to the boot menu - safer for remote changes.
 
+To see what a machine is running, ask it: `lab version` reports the commit of this repo and of nixpkgs its system was built from.
+
 The router (`rpi4-001`) is the house's internet. Before activating a change to its networking, schedule a reboot on it as a way back, and cancel it once the change is seen working:
 
 ```sh
