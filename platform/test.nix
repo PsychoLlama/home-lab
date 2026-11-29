@@ -104,7 +104,7 @@ in
 
   /**
     A VM test: its machines as a tree, and a script to drive them. Include
-    it in `nova/tests.nix` to make it a flake check of the same name.
+    it in `tests.unit` to make it a flake check of the same name.
 
     # Type
 

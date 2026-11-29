@@ -1,8 +1,8 @@
 # Every VM test. Each becomes a flake check: `just test dhcp`.
-{ platform, define, ... }:
+{ units, define, ... }:
 
 let
-  inherit (platform) services;
+  inherit (units) services;
 in
 
 {
@@ -11,8 +11,8 @@ in
       services.dhcp.vm-test.unit
       services.dns.vm-test.unit
       services.gateway.vm-test.unit
-      platform.home.vm-test.unit
-      platform.programs.nushell.vm-test.unit
+      units.home.vm-test.unit
+      units.programs.nushell.vm-test.unit
     ];
   };
 }
