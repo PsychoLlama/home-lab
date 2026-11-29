@@ -213,7 +213,7 @@ in
             # A BIND zone file.
             file =
               zone: records:
-              pkgs.unstable.writeText "${zone}.zone" ''
+              pkgs.writeText "${zone}.zone" ''
                 $ORIGIN ${zone}.
                 @       IN SOA dns trash (
                         1         ; Version number

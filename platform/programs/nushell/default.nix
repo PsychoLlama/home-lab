@@ -59,8 +59,8 @@ in
         (nixos.module (
           { pkgs, ... }:
           {
-            users.defaultUserShell = pkgs.unstable.nushell;
-            environment.systemPackages = [ pkgs.unstable.nushell ];
+            users.defaultUserShell = pkgs.nushell;
+            environment.systemPackages = [ pkgs.nushell ];
           }
         ))
       ];

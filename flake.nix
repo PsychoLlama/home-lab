@@ -3,13 +3,12 @@
 
   inputs = {
     systems.url = "github:nix-systems/default";
-    nixpkgs-unstable.url = "github:NixOS/nixpkgs/nixpkgs-unstable";
     nixpkgs.url = "github:NixOS/nixpkgs/nixos-26.05";
 
     colmena = {
       url = "github:zhaofengli/colmena";
       inputs = {
-        nixpkgs.follows = "nixpkgs-unstable";
+        nixpkgs.follows = "nixpkgs";
         stable.follows = "nixpkgs";
         flake-utils.inputs.systems.follows = "systems";
       };
@@ -78,12 +77,7 @@
       );
 
       # The only place that knows how nixpkgs is instantiated for this lab.
-      loadPkgs =
-        system:
-        import inputs.nixpkgs {
-          inherit system;
-          overlays = [ self.overlays.unstable-packages ];
-        };
+      loadPkgs = system: import inputs.nixpkgs { inherit system; };
 
       packages = lib.genAttrs (import inputs.systems) loadPkgs;
       eachSystem = lib.flip lib.mapAttrs packages;
@@ -106,14 +100,6 @@
     in
 
     {
-      # Add `pkgs.unstable` to the package set.
-      overlays.unstable-packages = final: prev: {
-        unstable = import inputs.nixpkgs-unstable {
-          inherit (prev.stdenv.hostPlatform) system;
-          inherit (prev) config;
-        };
-      };
-
       colmena = lib.mapAttrs (_: machine: { imports = machine.modules; }) machines // {
         meta = {
           description = self.terraform.lab.domain;
@@ -184,14 +170,14 @@
             packages = [
               inputs.agenix.packages.${system}.default
               inputs.colmena.packages.${system}.colmena
-              pkgs.unstable.just
-              pkgs.unstable.mcp-grafana
-              pkgs.unstable.nix-unit
-              pkgs.unstable.nixVersions.latest
-              pkgs.unstable.nixfmt
-              pkgs.unstable.opentofu
-              pkgs.unstable.ruff
-              pkgs.unstable.treefmt
+              pkgs.just
+              pkgs.mcp-grafana
+              pkgs.nix-unit
+              pkgs.nixVersions.latest
+              pkgs.nixfmt
+              pkgs.opentofu
+              pkgs.ruff
+              pkgs.treefmt
             ];
 
             RHIZOME_SKILL = inputs.rhizome.skills.default;

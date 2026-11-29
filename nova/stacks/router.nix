@@ -93,10 +93,10 @@ in
             deployment.tags = [ "router" ];
 
             environment.systemPackages = [
-              pkgs.unstable.bottom # System load observer
-              pkgs.unstable.conntrack-tools # Inspect active connection states
-              pkgs.unstable.doggo # DNS testing
-              pkgs.unstable.tcpdump # Inspect traffic (used with Wireshark)
+              pkgs.bottom # System load observer
+              pkgs.conntrack-tools # Inspect active connection states
+              pkgs.doggo # DNS testing
+              pkgs.tcpdump # Inspect traffic (used with Wireshark)
               config.services.etcd.package # For probing dynamic DNS records
             ];
 
@@ -179,7 +179,7 @@ in
         interfaces = lib.attrValues interfaces ++ [ "tailscale0" ];
         clients = vpn.values.networks;
         metrics = true;
-        hosts = pkgs: "${pkgs.unstable.stevenblack-blocklist}/hosts";
+        hosts = pkgs: "${pkgs.stevenblack-blocklist}/hosts";
 
         forward = [
           # MagicDNS for Tailscale hostnames (used by split-horizon CNAMEs)

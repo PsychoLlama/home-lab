@@ -198,7 +198,7 @@ in
                       library = "${kea}/lib/kea/hooks/libdhcp_run_script.so";
                       parameters = {
                         sync = false; # Non-blocking script
-                        name = pkgs.unstable.writers.writeNu "sync-records-to-etcd.nu" {
+                        name = pkgs.writers.writeNu "sync-records-to-etcd.nu" {
                           makeWrapperArgs = [
                             # Add etcd to the path
                             "--set"

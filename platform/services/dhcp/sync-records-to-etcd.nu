@@ -1,5 +1,9 @@
 use std/log
 
+# The default format ends in a `%CONTEXT%` placeholder that this version of
+# `std/log` never fills in, so it would be printed on every line.
+$env.NU_LOG_FORMAT = "%ANSI_START%%DATE%|%LEVEL%|%MSG%%ANSI_STOP%"
+
 # Passed in from nix.
 let settings = open $env.SETTINGS
 
@@ -98,7 +102,7 @@ def remove_lease [lease] {
 # lives under a single `host.<zone>` prefix, so only the first label is
 # meaningful -- anything else produces a key that never resolves.
 def normalize_hostname [hostname: string] {
-  $hostname | str trim | split row "." | first | str lowercase
+  $hostname | str trim | split row "." | first | str downcase
 }
 
 # Find the right etcd key for the DNS record

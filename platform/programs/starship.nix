@@ -11,7 +11,7 @@ in
       (nixos.module (
         { pkgs, ... }:
         {
-          environment.systemPackages = [ pkgs.unstable.starship ];
+          environment.systemPackages = [ pkgs.starship ];
         }
       ))
 
@@ -24,7 +24,7 @@ in
           inherit (pkgs) lib;
 
           init = pkgs.runCommand "starship-init.nu" { } ''
-            ${lib.getExe pkgs.unstable.starship} init nu > "$out"
+            ${lib.getExe pkgs.starship} init nu > "$out"
           '';
 
           settings = (pkgs.formats.toml { }).generate "starship.toml" {

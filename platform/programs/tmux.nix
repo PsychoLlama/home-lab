@@ -8,7 +8,6 @@
         {
           programs.tmux = {
             enable = true;
-            package = pkgs.unstable.tmux;
             keyMode = "vi";
             escapeTime = 10;
 
