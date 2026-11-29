@@ -37,19 +37,31 @@
       inherit (inputs.nixpkgs) lib;
 
       rhizome = inputs.rhizome.lib;
-      units = rhizome.load ./units { inherit inputs lib rhizome; };
+
+      # What a machine can be given, knowing nothing of this lab.
+      platform = rhizome.load ./platform { inherit inputs lib rhizome; };
+
+      # This lab, built from the platform.
+      nova = rhizome.load ./nova {
+        inherit
+          inputs
+          lib
+          rhizome
+          platform
+          ;
+      };
 
       # The datacenter, evaluated once. Everything about it is read from here.
-      nova = rhizome.eval { name = "home-lab"; } units.nova.unit;
+      lab = rhizome.eval { name = "home-lab"; } nova.unit;
 
       # What the graph prints for a box or an edge: the name without what is
-      # the same everywhere. `platform.host.instance[nas-001]` is
-      # `host[nas-001]`, and `services.ntfy.unit` is `services.ntfy`.
+      # the same everywhere. `host.instance[nas-001]` is `host[nas-001]`, and
+      # `services.ntfy.unit` is `services.ntfy`.
       display =
         { address, label }:
         let
           parts =
-            lib.remove "platform" address.path
+            address.path
             ++ lib.optional (
               !lib.elem address.name [
                 "unit"
@@ -62,10 +74,10 @@
         if label == null then name else "${name}[${label}]";
 
       # The VM tests, each holding a small datacenter of its own.
-      tests = rhizome.eval { name = "tests"; } units.tests.unit;
+      tests = rhizome.eval { name = "tests"; } nova.tests.unit;
 
       machines = lib.listToAttrs (
-        map (machine: lib.nameValuePair machine.name machine) (nova.collect units.platform.nixos.machine)
+        map (machine: lib.nameValuePair machine.name machine) (lab.collect platform.nixos.machine)
       );
 
       # The only place that knows how nixpkgs is instantiated for this lab.
@@ -80,10 +92,15 @@
       eachSystem = lib.flip lib.mapAttrs packages;
 
       # Tests live beside the file they cover: `foo.nix` is tested by
-      # `foo.test.nix`.
-      testFiles = lib.filter (file: lib.hasSuffix ".test.nix" (toString file)) (
-        lib.filesystem.listFilesRecursive ./units
-      );
+      # `foo.test.nix`. Each receives what its neighbours do: `units` is the
+      # root it sits in.
+      testsIn =
+        root: args:
+        map (file: lib.nameValuePair (testName file) (import file ({ inherit lib rhizome; } // args))) (
+          lib.filter (file: lib.hasSuffix ".test.nix" (toString file)) (
+            lib.filesystem.listFilesRecursive root
+          )
+        );
 
       # Keyed by the test file's path from the repo root, so nix-unit reports
       # failures as `<path>.<case>`.
@@ -119,21 +136,24 @@
       colmenaHive = inputs.colmena.lib.makeHive self.colmena;
 
       # What Terraform reads, as data. `packages.terraform-config` is the file.
-      terraform = nova.collect units.platform.terraform.config;
+      terraform = lab.collect platform.terraform.config;
 
       # Who decrypts each secret, by file: the admin key, and the machines
       # that use it. Read by `secrets.nix`.
       secrets = lib.mapAttrs (
-        _: entries:
-        [ units.platform.baseline.values.keys.admin ] ++ lib.concatMap (entry: entry.keys) entries
-      ) (lib.groupBy (entry: entry.file) (nova.collect units.platform.secrets.recipients));
+        _: entries: [ platform.baseline.values.keys.admin ] ++ lib.concatMap (entry: entry.keys) entries
+      ) (lib.groupBy (entry: entry.file) (lab.collect platform.secrets.recipients));
 
       # Who writes what to whom, as Graphviz. See `just graph`.
-      graphs.nova = rhizome.render.dot { inherit display; } nova.routes;
+      graphs.nova = rhizome.render.dot { inherit display; } lab.routes;
 
       # The unit test suite as data, for `nix-unit --flake .#libTests`.
       libTests = lib.listToAttrs (
-        map (file: lib.nameValuePair (testName file) (import file { inherit lib rhizome units; })) testFiles
+        testsIn ./platform { units = platform; }
+        ++ testsIn ./nova {
+          inherit platform;
+          units = nova;
+        }
       );
 
       packages = eachSystem (
@@ -143,12 +163,12 @@
         }
       );
 
-      # Virtual machine tests, listed in `units/tests.nix`.
+      # Virtual machine tests, listed in `nova/tests.nix`.
       checks = eachSystem (
         _: pkgs:
         lib.listToAttrs (
           map (check: lib.nameValuePair check.name (pkgs.testers.runNixOSTest check.module)) (
-            tests.collect units.platform.test.check
+            tests.collect platform.test.check
           )
         )
       );

@@ -19,7 +19,7 @@ Run 'em with `just test <name>`:
 just test dns
 ```
 
-Each test is a `vm-test.nix` beside the unit it covers, under [`units`](https://github.com/PsychoLlama/home-lab/tree/main/units). Or, cripple your machine by running all the tests:
+Each test is a `vm-test.nix` beside the unit it covers, under [`platform`](https://github.com/PsychoLlama/home-lab/tree/main/platform). Or, cripple your machine by running all the tests:
 
 ```bash
 nix flake check
@@ -43,10 +43,12 @@ Split-horizon DNS over my `selfhosted.city` domain. Internal services are only a
 
 ## Project Structure
 
-- `units`: The lab, described with [rhizome](https://github.com/PsychoLlama/rhizome.nix).
-  - `nova`: The datacenter, its hosts, and the devices on its network.
-  - `hardware`, `services`, `stacks`, `programs`: What a machine can be and run.
-  - `platform`: Levels, shared channels, and what every machine gets.
+- `platform`: What a machine can be given, described with [rhizome](https://github.com/PsychoLlama/rhizome.nix). It knows nothing of this lab.
+  - `hardware`, `services`, `programs`: What a machine can be and run.
+  - The rest: Levels, shared channels, and what turns a description into machines.
+- `nova`: This lab, built from the platform.
+  - `hosts`, `devices`: The datacenter's machines, and the devices on its network.
+  - `stacks`: The roles a machine plays.
 - `terraform`: Cloud resources, configured from the same description.
 
 ## Inspiration

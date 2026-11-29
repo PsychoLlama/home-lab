@@ -12,7 +12,7 @@ fmt:
 fmt-check:
   treefmt --fail-on-change
 
-# Run one of the VM tests listed in `units/tests.nix`.
+# Run one of the VM tests listed in `nova/tests.nix`.
 test expr:
   @nix run ".#checks.$(nix eval --impure --raw --expr builtins.currentSystem).{{ expr }}.driver"
 
