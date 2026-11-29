@@ -12,9 +12,9 @@ fmt:
 fmt-check:
   treefmt --fail-on-change
 
-# Run a VM test by name: the `vm.test.nix` of a unit the lab uses.
-test expr:
-  @nix run ".#checks.$(nix eval --impure --raw --expr builtins.currentSystem).{{ expr }}.driver"
+# Run the `vm.test.nix` in a directory: `just test platform/services/dhcp`.
+test path:
+  @nix run '.#checks.'"$(nix eval --impure --raw --expr builtins.currentSystem)"'."{{ trim_end_match(path, "/") }}".driver'
 
 # Run the `*.test.nix` unit tests, or only those in a specific file.
 test-unit file="":

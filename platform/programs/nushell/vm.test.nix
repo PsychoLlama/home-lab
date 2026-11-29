@@ -6,8 +6,6 @@ let
 in
 
 {
-  name = "nushell";
-
   tree = test.datacenter { } [
     (test.host { name = "machine"; } [
       # As root gets it on every machine.

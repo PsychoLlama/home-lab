@@ -133,13 +133,13 @@ A unit that reads an `.age` file says so with `secrets.use { file = "path/from/r
 
 ## Testing
 
-VM tests are flake checks. Run them all with `nix flake check`, or one by name:
+VM tests are flake checks, named by the directory they are in. Run them all with `nix flake check`, or one:
 
 ```sh
-just test dhcp  # platform/services/dhcp/vm.test.nix
+just test platform/services/dhcp  # platform/services/dhcp/vm.test.nix
 ```
 
-A VM test is a `vm.test.nix` beside the unit it covers. The unit states it with what else it provides, and every test stated in the lab's tree becomes a flake check named by the test:
+A VM test is a `vm.test.nix` beside the unit it covers. The unit states it with what else it provides, and every test stated in the lab's tree becomes a flake check:
 
 ```nix
 provides = [
@@ -150,7 +150,8 @@ provides = [
 
 - Nothing registers a test. It runs because the lab uses the unit.
 - A unit nothing in `nova/` includes has its test left out.
-- The file is not a unit file: it is a function of `lib` and `units` returning `name`, `tree` and `script`.
+- The file is not a unit file: it is a function of `lib` and `units` returning `tree` and `script`.
+- One test per directory. A unit that is a single file becomes a directory to hold its test.
 
 It describes its machines as a tree, the same way the lab is described, using the stand-in instances in `platform/test.nix`:
 
@@ -163,8 +164,6 @@ let
 in
 
 {
-  name = "dhcp";
-
   tree = test.datacenter { networks.test.cidr = "10.0.5.3/24"; } [
     (test.host { name = "server"; } [
       (dhcp.unit { interfaces.test = "eth1"; })

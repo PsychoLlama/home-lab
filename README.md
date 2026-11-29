@@ -12,11 +12,11 @@ The router module configures a router (nat, dhcp, dns, ...) and manages the netw
 
 Losing the network brings big sadness so those components are heavily tested.
 
-Run 'em with `just test <name>`:
+Run 'em with `just test <directory>`:
 
 ```bash
 # Example:
-just test dns
+just test platform/services/dns
 ```
 
 Each test is a `vm.test.nix` beside the unit it covers, under [`platform`](https://github.com/PsychoLlama/home-lab/tree/main/platform). Or, cripple your machine by running all the tests:

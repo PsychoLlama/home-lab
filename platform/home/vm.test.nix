@@ -10,8 +10,6 @@ let
 in
 
 {
-  name = "home";
-
   tree = test.datacenter { } [
     (test.host { name = "machine"; } [
       (user.instance { name = "root"; } [

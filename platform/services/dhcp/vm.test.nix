@@ -13,8 +13,6 @@ let
 in
 
 {
-  name = "dhcp";
-
   tree =
     test.datacenter
       {

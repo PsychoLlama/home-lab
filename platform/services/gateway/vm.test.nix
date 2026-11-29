@@ -43,8 +43,6 @@ let
 in
 
 {
-  name = "gateway";
-
   tree =
     test.datacenter
       {

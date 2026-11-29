@@ -10,8 +10,6 @@ let
 in
 
 {
-  name = "dns";
-
   tree =
     test.datacenter
       {

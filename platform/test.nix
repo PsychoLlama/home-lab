@@ -102,51 +102,35 @@ in
   };
 
   /**
-    The NixOS test in a `vm.test.nix`. The file is a function of `lib` and
-    `units`, returning the test's `name`, its machines as a `tree`, and a
-    `script` to drive them.
+    The NixOS test in a `vm.test.nix`, under the name given. The file is a
+    function of `lib` and `units`, returning the test's machines as a
+    `tree` and a `script` to drive them.
 
     # Type
 
     ```
-    check :: Path -> { name :: String, module :: Module }
+    check :: String -> Path -> Module
     ```
   */
   lib.check =
-    file:
+    name: file:
     let
-      written = t.validate "test.vm: ${toString file}" (t.from {
-        name = t.str;
+      written = t.validate "test.vm: ${name}" (t.from {
         tree = t.any;
         script = t.str;
       }) (import file { inherit lib units; });
     in
     {
-      inherit (written) name;
+      # A test is named by where it is, and a store path can't hold a slash.
+      name = lib.replaceStrings [ "/" ] [ "-" ] name;
+      nodes = test.lib.nodes written.tree;
+      testScript = written.script;
 
-      module = {
-        inherit (written) name;
-        nodes = test.lib.nodes written.tree;
-        testScript = written.script;
-
-        # What every machine in the lab has, that modules may rely on.
-        defaults.imports = [
-          inputs.colmena.nixosModules.deploymentOptions
-          inputs.colmena.nixosModules.assertionModule
-          inputs.agenix.nixosModules.default
-        ];
-      };
+      # What every machine in the lab has, that modules may rely on.
+      defaults.imports = [
+        inputs.colmena.nixosModules.deploymentOptions
+        inputs.colmena.nixosModules.assertionModule
+        inputs.agenix.nixosModules.default
+      ];
     };
-
-  /**
-    Every VM test stated in a tree, once each: a unit on several machines
-    states its test on every one.
-
-    # Type
-
-    ```
-    checks :: [Path] -> [{ name :: String, module :: Module }]
-    ```
-  */
-  lib.checks = files: map test.lib.check (lib.unique files);
 }

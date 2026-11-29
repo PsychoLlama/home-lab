@@ -99,8 +99,9 @@
           )
         );
 
-      # Keyed by the test file's path from the repo root, so nix-unit reports
-      # failures as `<path>.<case>`.
+      # A path from the repo root. Unit tests are keyed by their file, so
+      # nix-unit reports failures as `<path>.<case>`, and VM tests by their
+      # directory.
       testName = file: lib.removePrefix "./" (lib.path.removePrefix ./. file);
     in
 
@@ -161,13 +162,19 @@
       );
 
       # Virtual machine tests of the units the lab uses. A unit states its
-      # test as `test.vm ./vm.test.nix`.
+      # test as `test.vm ./vm.test.nix`, and the check is named by the
+      # directory holding it: `platform/services/dhcp`. A unit on several
+      # machines states its test on every one, so each is taken once.
       checks = eachSystem (
         _: pkgs:
         lib.listToAttrs (
-          map (check: lib.nameValuePair check.name (pkgs.testers.runNixOSTest check.module)) (
-            platform.test.lib.checks (lab.collect platform.test.vm)
-          )
+          map (
+            file:
+            let
+              name = testName (dirOf file);
+            in
+            lib.nameValuePair name (pkgs.testers.runNixOSTest (platform.test.lib.check name file))
+          ) (lib.unique (lab.collect platform.test.vm))
         )
       );
 
