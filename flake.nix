@@ -127,7 +127,7 @@
       );
 
       # Who writes what to whom, as Graphviz. See `just graph`.
-      graphs.nova = rhizome.graph.dot { inherit display; } nova.routes;
+      graphs.nova = rhizome.render.dot { inherit display; } nova.routes;
 
       # The unit test suite as data, for `nix-unit --flake .#libTests`.
       libTests = lib.listToAttrs (
