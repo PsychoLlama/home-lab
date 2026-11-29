@@ -18,7 +18,12 @@ in
       }
       [
         hardware.raspberry-pi-4.unit
-        services.ntfy.unit
+
+        (services.ntfy.unit {
+          subdomain = "ntfy";
+          metrics = true;
+        })
+
         stacks.observability.unit
         stacks.home-automation.unit
 

@@ -58,22 +58,23 @@ Conventions:
 - A fact or collection belongs to the unit that reads it: `dhcp.reservation` is in `services/dhcp`. What several units read sits at the top of `platform/`.
 
 ```nix
-{ units, define, ... }:
+{ lib, types, units, define, ... }:
 
 let
   inherit (units) datacenter host ingress metrics nixos;
 in
 
 {
-  unit = define.unit {
+  unit = define.unit (input: {
+    type = { subdomain = types.str; metrics = types.default types.bool false; };
     uses = { inherit (datacenter) zone; inherit (host) name; };
 
     provides = { zone, name }: [
-      (ingress.private { name = "ntfy.${zone.domain}"; backend = { host = name; port = 2586; }; })
-      (metrics.scrape { job = "ntfy"; host = name; port = 9095; })
+      (ingress.private { name = "${input.subdomain}.${zone.domain}"; backend = { host = name; port = 2586; }; })
+      (lib.optional input.metrics (metrics.scrape { job = "ntfy"; host = name; port = 9095; }))
       (nixos.module { services.ntfy-sh = { enable = true; /* … */ }; })
     ];
-  };
+  });
 }
 ```
 

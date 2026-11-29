@@ -1,7 +1,14 @@
 # Push notifications.
-{ units, define, ... }:
+{
+  lib,
+  types,
+  units,
+  define,
+  ...
+}:
 
 let
+  t = types;
   inherit (units)
     datacenter
     host
@@ -14,7 +21,15 @@ let
 in
 
 {
-  unit = define.unit {
+  unit = define.unit (input: {
+    type = {
+      # The subdomain of the lab's domain it is served under.
+      subdomain = t.str;
+
+      # Serve Prometheus metrics, and say so with a `metrics.scrape`.
+      metrics = t.default t.bool false;
+    };
+
     uses = {
       inherit (datacenter) zone;
       inherit (host) name;
@@ -23,7 +38,7 @@ in
     provides =
       { zone, name }:
       let
-        address = "ntfy.${zone.domain}";
+        address = "${input.subdomain}.${zone.domain}";
       in
       [
         (ingress.private {
@@ -35,11 +50,13 @@ in
           streaming = true;
         })
 
-        (metrics.scrape {
-          job = "ntfy";
-          host = name;
-          port = metrics-port;
-        })
+        (lib.optional input.metrics (
+          metrics.scrape {
+            job = "ntfy";
+            host = name;
+            port = metrics-port;
+          }
+        ))
 
         (nixos.module {
           services.ntfy-sh = {
@@ -48,11 +65,13 @@ in
             settings = {
               base-url = "https://${address}";
               listen-http = "0.0.0.0:${toString port}";
+            }
+            // lib.optionalAttrs input.metrics {
               enable-metrics = true;
               metrics-listen-http = "0.0.0.0:${toString metrics-port}";
             };
           };
         })
       ];
-  };
+  });
 }
