@@ -22,7 +22,6 @@ in
   # A DNS name for something that can't announce its own.
   host-record = define.collection {
     scope = datacenter.scope;
-    allow-unread = true;
 
     type = {
       name = t.str;
@@ -35,7 +34,6 @@ in
   registry = define.fact {
     scope = datacenter.scope;
     default = null;
-    allow-unread = true;
 
     type = t.either t.null (
       t.from {

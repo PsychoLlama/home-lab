@@ -39,7 +39,6 @@ in
       streaming = t.default t.bool false;
     };
 
-    allow-unread = true;
   };
 
   # Reachable from the internet, through the tunnel.
@@ -59,6 +58,5 @@ in
       tls-verify = t.default t.bool true;
     };
 
-    allow-unread = true;
   };
 }

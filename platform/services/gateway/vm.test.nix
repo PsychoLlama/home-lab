@@ -1,5 +1,6 @@
 {
   lib,
+  rhizome,
   units,
   ...
 }:
@@ -189,6 +190,9 @@ in
 
             (dhcp.unit { interfaces.lan = "eth2"; })
             (dns.unit { interfaces = [ "eth2" ]; })
+
+            # Nothing here delegates names to the server.
+            (rhizome.discard dns.authority)
 
             (dns.record {
               inherit zone;

@@ -16,7 +16,6 @@ in
 {
   # Reaches the root: `secrets.nix` reads it from outside the lab.
   recipients = define.collection {
-    allow-unread = true;
 
     type = {
       # Path of the encrypted file, from the repository root.

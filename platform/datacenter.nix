@@ -34,7 +34,6 @@ in
 
   zone = define.fact {
     scope = datacenter.scope;
-    allow-unread = true;
 
     type = {
       # Public domain owned by the lab.
@@ -51,7 +50,6 @@ in
   # Every network, by name, with what `network.v4.parse` derives from its CIDR.
   networks = define.fact {
     scope = datacenter.scope;
-    allow-unread = true;
 
     type = t.attrs-of (
       v4.type

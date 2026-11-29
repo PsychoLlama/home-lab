@@ -56,7 +56,6 @@ in
   # A record for whichever machine serves the zone.
   record = define.collection {
     scope = datacenter.scope;
-    allow-unread = true;
 
     type = {
       zone = t.str;
@@ -77,7 +76,6 @@ in
   nameserver = define.collection {
     scope = datacenter.scope;
     type = t.str;
-    allow-unread = true;
   };
 
   # The names the lab's server answers for, as DNS suffixes. Split-horizon
@@ -85,7 +83,6 @@ in
   # public records for names hosted outside the lab.
   authority = define.fact {
     scope = datacenter.scope;
-    allow-unread = true;
 
     type = {
       host = host.name.type;

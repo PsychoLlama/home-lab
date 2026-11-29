@@ -42,6 +42,10 @@ in
         datacenter = input.name;
         tailnet = "example.ts.net";
       })
+
+      # A test reads only what it is about.
+      (rhizome.discard datacenter.networks)
+      (rhizome.discard datacenter.zone)
     ];
   });
 
@@ -103,8 +107,8 @@ in
 
   /**
     The NixOS test in a `vm.test.nix`, under the name given. The file is a
-    function of `lib` and `units`, returning the test's machines as a
-    `tree` and a `script` to drive them.
+    function of `lib`, `rhizome` and `units`, returning the test's machines
+    as a `tree` and a `script` to drive them.
 
     # Type
 
@@ -118,7 +122,7 @@ in
       written = t.validate "test.vm: ${name}" (t.from {
         tree = t.any;
         script = t.str;
-      }) (import file { inherit lib units; });
+      }) (import file { inherit lib rhizome units; });
     in
     {
       # A test is named by where it is, and a store path can't hold a slash.

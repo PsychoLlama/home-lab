@@ -1,5 +1,6 @@
 {
   lib,
+  rhizome,
   units,
   ...
 }:
@@ -50,6 +51,10 @@ in
               }
             ];
           })
+
+          # Nothing here hands the server out, or delegates names to it.
+          (rhizome.discard dns.authority)
+          (rhizome.discard dns.nameserver)
 
           # Several zones, in a hierarchy. A wildcard for services, apart
           # from the discovery zone.

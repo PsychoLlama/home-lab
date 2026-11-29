@@ -25,7 +25,6 @@ in
   # A fixed address for one client, known by its MAC or by a client ID.
   reservation = define.collection {
     scope = datacenter.scope;
-    allow-unread = true;
 
     type = {
       address = t.str;

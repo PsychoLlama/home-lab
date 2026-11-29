@@ -52,7 +52,7 @@ Conventions:
 - A group holds members and may take input, but reads nothing: `define.group { includes = [ … ]; }`.
 - A scope declares nothing: `define.scope { }`. What sits inside what is decided by the tree, so a host is in a datacenter because its instance is among the datacenter's members.
 - An instance is made from its scope: `platform.host.scope.instance (input: { … })`. A scope may have several: `hosts.instance` for the lab's machines, `test.host` for a bare one. Using one takes its input, then its members: `hosts.instance { name = "nas"; } [ … ]`. A host file exports exactly that as its `unit`.
-- One value is a fact: `define.fact { scope; type; }`, stated exactly once, or at most once with a `default`. Any number of values is a collection: `define.collection { scope; type; }`, read as a list unless it has a `combine`. `allow-unread = true` lets either go unread.
+- One value is a fact: `define.fact { scope; type; }`, stated exactly once, or at most once with a `default`. Any number of values is a collection: `define.collection { scope; type; }`, read as a list unless it has a `combine`.
 - Build record types from the facts they carry: `name = host.name.type`, not `t.str`.
 - What belongs to no unit is a file in `platform/` exporting only `lib` (`network`).
 - A fact or collection belongs to the unit that reads it: `dhcp.reservation` is in `services/dhcp`. What several units read sits at the top of `platform/`.
@@ -108,6 +108,8 @@ So adding a service is one file: enable the module, then say where it listens, w
 Rules worth knowing:
 
 - Rhizome checks the whole tree before anything is built: a value nobody reads, a fact nobody provides, and cycles between them are errors.
+- Leave that check on. `allow-unread` is only for the `host` facts, which an instance states whether or not its units care.
+- A tree that states something it has no reader for says so where it is stated: `(rhizome.discard dns.authority)`. Tests do this; the lab shouldn't need to.
 - A unit that both reads something scoped to the datacenter and provides something makes everything it provides depend on everything it reads. If that forms a cycle, split it: see `offers` beside `main` in `nova/stacks/router.nix`.
 - What a unit provides to can't depend on what it read. For a number of values that does (one `dns.record` per route), use one emission: `dns.record.each [ … ]`.
 - `just graph` draws who writes what to whom, as `nova.svg`.
@@ -161,7 +163,7 @@ provides = [
 
 - Nothing registers a test. It runs because the lab uses the unit.
 - A unit nothing in `nova/` includes has its test left out.
-- The file is not a unit file: it is a function of `lib` and `units` returning `tree` and `script`.
+- The file is not a unit file: it is a function of `lib`, `rhizome` and `units` returning `tree` and `script`.
 - One test per directory. A unit that is a single file becomes a directory to hold its test.
 
 It describes its machines as a tree, the same way the lab is described, using the stand-in instances in `platform/test.nix`:
@@ -188,7 +190,7 @@ in
 }
 ```
 
-A test host gets only what the test gives it: no baseline, no VPN.
+A test host gets only what the test gives it: no baseline, no VPN. The test datacenter discards its own zone and networks, and a test discards what its units announce to nobody.
 
 ### Unit Tests
 

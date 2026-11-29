@@ -48,7 +48,6 @@ in
   # A machine on the tailnet, with every tag it carries.
   node = define.collection {
     scope = datacenter.scope;
-    allow-unread = true;
 
     type = {
       name = host.name.type;

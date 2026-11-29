@@ -27,7 +27,6 @@ in
   # Ports opened to the internet and sent to one device.
   port-forward = define.collection {
     scope = datacenter.scope;
-    allow-unread = true;
 
     type = {
       # Where IPv4 sends them.

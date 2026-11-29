@@ -30,6 +30,5 @@ in
       tag = t.default (t.either units.services.vpn.tag.type t.null) null;
     };
 
-    allow-unread = true;
   };
 }
