@@ -193,6 +193,8 @@
               pkgs.unstable.ruff
               pkgs.unstable.treefmt
             ];
+
+            RHIZOME_SKILL = inputs.rhizome.skills.default;
           };
         }
       );
