@@ -46,7 +46,7 @@ Conventions:
 
 - **`unit` is what you include**: `services.ntfy.unit`, `stacks.router.unit`, `hosts.nas-001.unit`. It is one unit, or a group of things that belong together; the consumer doesn't care which.
 - Anything else is what the unit offers alongside: facts and collections (`services.vpn.tag`), parts, `lib`, `values`.
-- A file refers to its own definitions through `self`, aliased to the file's name in its `let`: `vpn = self;`, then `vpn.tag`. Never `rec` or a `let` binding of a definition: it has no name until the file has returned it.
+- A file refers to its own definitions through `self`, aliased to the file's name in its `let`: `vpn = self;`, then `vpn.tag`. When the last name alone says little, alias the path: `ingress.private = self;` in `stacks/ingress/private`. Never `rec` or a `let` binding of a definition: it has no name until the file has returned it.
 - A unit is a record. What it states goes in `provides`.
 - A definition that takes input is a function of it, typed by `type`: `define.unit (input: { type.exit-node = …; })`.
 - A group holds members and may take input, but reads nothing: `define.group { includes = [ … ]; }`.

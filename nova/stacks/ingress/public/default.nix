@@ -8,7 +8,7 @@
 }:
 
 let
-  public = self;
+  ingress.public = self;
   inherit (platform)
     nixos
     secrets
@@ -56,7 +56,7 @@ in
         file = ./cloudflare-tunnel-token.age;
       })
 
-      public.main
+      ingress.public.main
     ];
   };
 }

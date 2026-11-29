@@ -10,11 +10,11 @@
 }:
 
 let
-  private = self;
+  # The platform's collection of the same name is `platform.ingress.private`.
+  ingress.private = self;
   inherit (platform)
     datacenter
     host
-    ingress
     metrics
     nixos
     secrets
@@ -74,7 +74,7 @@ in
     uses = {
       inherit (datacenter) zone;
       inherit (host) name;
-      routes = ingress.private;
+      routes = platform.ingress.private;
     };
 
     provides =
@@ -193,7 +193,7 @@ in
         file = ./cloudflare-api-token.age;
       })
 
-      private.main
+      ingress.private.main
     ];
   };
 }
