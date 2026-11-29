@@ -20,6 +20,17 @@ The lab is described with [rhizome](https://github.com/PsychoLlama/rhizome.nix) 
 
 The platform is loaded first and cannot see nova. Nothing in it names a host, an address or a domain, and it holds no secrets: a service that needs one takes the file as input.
 
+### Capabilities and decisions
+
+`platform/` is what could be true of any lab. `nova/` is what is true of this one. To place something, ask whether another lab would answer differently.
+
+- A decision is nova's: a name, a domain, an address, a tag, who may reach what, which machine runs it, how often, whether at all.
+- A capability receives a decision as typed input, or leaves it to a stack to state. It never picks one, not even as a default that names something.
+- A capability states what is true of itself once it runs: that it listens here, serves metrics there, answers DNS at this address. Given its input, that is a fact and not a choice.
+- What a stack must know to decide on a capability's behalf is a `values` constant: `unifi.values.port`, for the stack that gives it a name.
+- A stack is where decisions meet: it includes capabilities, hands them input, and states what follows from the role (`vpn.tag "router"`, an `ingress.private` route).
+- Policy about the lab as a whole (the tailnet ACL, public DNS) is derived in `nova/terraform.nix`, from what was stated.
+
 There are no NixOS option modules. A service is a unit: its input is typed by rhizome, including it is what enables it, and it writes straight to `nixos.module`. What others need to know about it is a value (`dns.values.metrics-port`, `zfs.values.decryption-target`), a fact or a collection.
 
 ### Units
