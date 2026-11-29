@@ -121,10 +121,12 @@
       # What Terraform reads, as data. `packages.terraform-config` is the file.
       terraform = nova.collect units.platform.terraform.config;
 
-      # Which machines decrypt each secret, by file. Read by `secrets.nix`.
-      secrets = lib.mapAttrs (_: lib.concatMap (entry: entry.keys)) (
-        lib.groupBy (entry: entry.file) (nova.collect units.platform.secrets.recipients)
-      );
+      # Who decrypts each secret, by file: the admin key, and the machines
+      # that use it. Read by `secrets.nix`.
+      secrets = lib.mapAttrs (
+        _: entries:
+        [ units.platform.baseline.values.keys.admin ] ++ lib.concatMap (entry: entry.keys) entries
+      ) (lib.groupBy (entry: entry.file) (nova.collect units.platform.secrets.recipients));
 
       # Who writes what to whom, as Graphviz. See `just graph`.
       graphs.nova = rhizome.render.dot { inherit display; } nova.routes;

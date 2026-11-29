@@ -2,6 +2,7 @@
 {
   units,
   inputs,
+  self,
   define,
   ...
 }:
@@ -12,9 +13,20 @@ let
     host
     nixos
     ;
+
+  baseline = self;
 in
 
 {
+  # Public keys of whoever runs the lab.
+  values.keys = {
+    # Mine. Logs in as root, and decrypts and edits every secret.
+    admin = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIHAMADENOb8Pe0kysfLc6BxK2VUiPMt57IOaDYa7J/M5";
+
+    # Logs in as root to deploy.
+    deploy = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIMkXjJPcjT6vwl1gB9ok8oQ6OiCMzqmeSyOulFyVg+tp";
+  };
+
   unit = define.unit {
     uses = {
       inherit (datacenter) zone;
@@ -64,9 +76,9 @@ in
             };
 
             # Root access for deploys, and for me.
-            users.users.root.openssh.authorizedKeys.keyFiles = [
-              ../../lib/keys/deploy.pub
-              ../../lib/keys/admin.pub
+            users.users.root.openssh.authorizedKeys.keys = [
+              baseline.values.keys.deploy
+              baseline.values.keys.admin
             ];
 
             system = {

@@ -121,7 +121,7 @@ Dual-stack. IPv4 is the stable internal plane: host addresses, reservations and 
 
 ### Secrets
 
-A unit that reads an `.age` file says so with `secrets.use { file = "path/from/repo/root.age"; }`, beside the config that reads it. `secrets.nix` encrypts each file to the admin key and to the machines that asked.
+A unit that reads an `.age` file says so with `secrets.use { file = "path/from/repo/root.age"; }`, beside the config that reads it. `secrets.nix` encrypts each file to the admin key (`baseline.values.keys.admin`) and to the machines that asked.
 
 ## Testing
 
