@@ -23,7 +23,6 @@ in
         stacks.home-automation.unit
 
         (nixos.module {
-          home-manager.users.root.home.stateVersion = "23.11";
           system.stateVersion = "21.11";
         })
       ];

@@ -12,7 +12,7 @@ The lab itself is described in `units/` with [rhizome](https://github.com/Psycho
 - **`units/hardware/`**, **`units/services/`**, **`units/stacks/`**, **`units/programs/`**: What a machine can be and run. A stack is a role specific to this lab (`router`, `file-server`); a service is smaller; a program is for whoever logs in.
 - **`units/platform/`**: The vocabulary. The `datacenter`, `host` and `user` scopes and instances, the facts and collections units talk over, and the baseline every machine gets.
 
-There are no NixOS option modules. A service is a unit: its input is typed by rhizome, including it is what enables it, and it writes straight to `nixos.module` (or `home-manager.module`). What others need to know about it is a value (`dns.values.metrics-port`, `zfs.values.decryption-target`), a fact or a collection.
+There are no NixOS option modules. A service is a unit: its input is typed by rhizome, including it is what enables it, and it writes straight to `nixos.module`. What others need to know about it is a value (`dns.values.metrics-port`, `zfs.values.decryption-target`), a fact or a collection.
 
 ### Units
 

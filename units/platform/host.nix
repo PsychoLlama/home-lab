@@ -49,7 +49,6 @@ in
       (self.keys input.keys)
 
       units.platform.baseline.unit
-      units.platform.home-manager.unit
       units.platform.nixos.unit
 
       units.services.node-exporter.unit

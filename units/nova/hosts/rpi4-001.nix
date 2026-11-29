@@ -29,8 +29,6 @@ in
             SUBSYSTEM=="net", ACTION=="add", ATTR{address}=="dc:a6:32:e1:42:81", NAME="${interfaces.datacenter}"
             SUBSYSTEM=="net", ACTION=="add", ATTR{address}=="60:a4:b7:59:07:f2", NAME="${wan}"
           '';
-
-          home-manager.users.root.home.stateVersion = "23.11";
           system.stateVersion = "21.05";
         }))
       ];
