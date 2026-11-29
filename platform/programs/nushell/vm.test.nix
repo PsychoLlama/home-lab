@@ -1,7 +1,7 @@
 { units, ... }:
 
 let
-  inherit (units) test user;
+  inherit (units) nixos test user;
   inherit (units.programs) nushell starship;
 in
 
@@ -13,10 +13,17 @@ in
         nushell.unit
         starship.unit
       ])
+
+      # As a host records it. This one has no nixpkgs revision.
+      (nixos.module {
+        system.systemBuilderCommands = "echo -n abc123 > $out/configuration-revision";
+      })
     ])
   ];
 
   script = ''
+    import json
+
     machine.wait_for_unit("multi-user.target")
 
     # Fails if either config file has an error. Starship draws nothing
@@ -28,6 +35,10 @@ in
 
     with subtest("The lab's library is loaded"):
       machine.succeed(f"{shell} 'lab'")
+
+    with subtest("The system's revisions are reported"):
+      version = json.loads(machine.succeed(f"{shell} 'lab version | to json'"))
+      assert version == {"config": "abc123", "nixpkgs": None}, version
 
     with subtest("Starship draws the prompt"):
       machine.succeed(f"{shell} '$env.STARSHIP_CONFIG | open | get format'")

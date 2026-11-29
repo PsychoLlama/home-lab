@@ -105,7 +105,15 @@ in
             ];
 
             system = {
-              configurationRevision = inputs.self.rev or inputs.self.dirtyRev or "dirty";
+              # Read by `lab version`. Not `configurationRevision`: that is
+              # in the system path, so each commit rebuilt and restarted
+              # what depends on it.
+              systemBuilderCommands = ''
+                echo -n ${
+                  lib.escapeShellArg (inputs.self.rev or inputs.self.dirtyRev or "dirty")
+                } > $out/configuration-revision
+                echo -n ${lib.escapeShellArg config.system.nixos.revision} > $out/nixpkgs-revision
+              '';
 
               # Flake inputs don't write .git-revision into the source tree, so the
               # defaults read by lib.trivial.revisionWithDefault return null and we end
