@@ -62,15 +62,40 @@ in
         targets,
       }:
       let
-        # One entry per machine offering the job, by name.
-        scrape =
-          job:
-          map (target: {
-            targets = [
-              "${if target.address == null then target.host else target.address}:${toString target.port}"
-            ];
-            labels.instance = target.host;
-          }) (lib.sort (a: b: a.host < b.host) (lib.filter (target: target.job == job) targets));
+        # A scrape job for each one stated, holding every machine that
+        # offers it, by name.
+        jobs = lib.mapAttrs (
+          job: offers:
+          let
+            paths = lib.unique (map (target: target.path) offers);
+          in
+          {
+            job_name = job;
+
+            metrics_path =
+              if lib.length paths == 1 then
+                lib.head paths
+              else
+                throw "observability: job `${job}` is served at several paths: ${lib.concatStringsSep ", " paths}";
+
+            static_configs = map (target: {
+              targets = [
+                "${if target.address == null then target.host else target.address}:${toString target.port}"
+              ];
+              labels.instance = target.host;
+            }) (lib.sort (a: b: a.host < b.host) offers);
+          }
+        ) (lib.groupBy (target: target.job) targets);
+
+        # What this lab wants of a job, beyond where it is.
+        tuned =
+          overrides:
+          let
+            unknown = lib.attrNames (lib.removeAttrs overrides (lib.attrNames jobs));
+          in
+          lib.throwIf (unknown != [ ])
+            "observability: nothing offers the job ${lib.concatStringsSep ", " unknown}"
+            (lib.attrValues (lib.recursiveUpdate jobs overrides));
       in
       [
         (nixos.module (
@@ -100,55 +125,11 @@ in
                       }
                     ];
                   }
-
-                  {
-                    job_name = "coredns";
-                    static_configs = scrape "coredns";
-                  }
-
-                  {
-                    job_name = "node";
-                    static_configs = scrape "node";
-                  }
-
-                  {
-                    job_name = "home-assistant";
-                    metrics_path = "/api/prometheus";
-                    authorization.credentials_file = config.age.secrets.ha-prometheus-token.path;
-                    static_configs = scrape "home-assistant";
-                  }
-
-                  {
-                    job_name = "syncthing";
-                    static_configs = scrape "syncthing";
-                  }
-
-                  {
-                    job_name = "caddy";
-                    static_configs = scrape "caddy";
-                  }
-
-                  {
-                    job_name = "etcd";
-                    static_configs = scrape "etcd";
-                  }
-
-                  {
-                    job_name = "kea";
-                    static_configs = scrape "kea";
-                  }
-
-                  {
-                    job_name = "ntfy";
-                    static_configs = scrape "ntfy";
-                  }
-
-                  {
-                    job_name = "bme280";
-                    scrape_interval = "30s";
-                    static_configs = scrape "bme280";
-                  }
-                ];
+                ]
+                ++ tuned {
+                  home-assistant.authorization.credentials_file = config.age.secrets.ha-prometheus-token.path;
+                  bme280.scrape_interval = "30s";
+                };
               };
 
               grafana = {

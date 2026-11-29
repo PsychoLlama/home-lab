@@ -53,6 +53,7 @@ in
 
         (metrics.scrape {
           job = "home-assistant";
+          path = "/api/prometheus";
           host = name;
           inherit port tag;
         })
