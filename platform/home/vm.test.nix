@@ -32,9 +32,22 @@ in
       ])
 
       (nixos.module (
-        { pkgs, ... }:
+        { lib, pkgs, ... }:
         {
           users.users.alice.isNormalUser = true;
+
+          # A generation where root's file says something else. Only the
+          # tree differs: what is declared, and so the manifest, is the same.
+          specialisation.changed.configuration = {
+            environment.etc."home-files/root".source = lib.mkForce (
+              pkgs.linkFarm "home-files-root" [
+                {
+                  name = ".config/app/config";
+                  path = pkgs.writeText "config" "changed";
+                }
+              ]
+            );
+          };
           environment.systemPackages = [ pkgs.unstable.nushell ];
 
           # To run by hand, against manifests the test writes.
@@ -65,11 +78,18 @@ in
       assert machine.succeed("cat /home/alice/dropped") == "dropped"
 
       kept = machine.succeed("readlink /home/alice/.config/app/kept").strip()
-      assert kept.startswith("/nix/store/"), kept
+      assert kept == "/etc/home-files/alice/.config/app/kept", kept
 
     with subtest("Links belong to the user"):
       owners = machine.succeed("stat -c %U /home/alice/dropped /home/alice/.config/app").split()
       assert owners == ["alice", "alice"], owners
+
+    with subtest("A new generation changes a file and leaves its link alone"):
+      link_before = machine.succeed("stat -c '%i %N' /root/.config/app/config")
+      machine.succeed("/run/current-system/specialisation/changed/bin/switch-to-configuration test")
+
+      assert machine.succeed("cat /root/.config/app/config") == "changed"
+      assert machine.succeed("stat -c '%i %N' /root/.config/app/config") == link_before
 
     with subtest("A file no longer declared is removed"):
       assert link({".config/app/kept": kept}) == 0

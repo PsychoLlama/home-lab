@@ -1,9 +1,13 @@
 # Files in a user's home directory.
 #
 # NixOS manages `/etc` and nothing under `/home` or `/root`. This fills the
-# gap for programs that only read their config from there: each file is a
-# link into the store, made when the system activates, and removed again
-# once nothing declares it.
+# gap for programs that only read their config from there.
+#
+# It works the way `/etc` does. A user's files are built as one tree, which
+# the system keeps at a path that never changes, and each file at home is a
+# link to its place in that tree. A new generation swaps the tree, and with
+# it every file at once: the links are only made when a file is first
+# declared, and removed once nothing declares it.
 {
   lib,
   types,
@@ -17,6 +21,10 @@ let
   t = types;
   home = self;
   inherit (units) nixos test user;
+
+  # Where each user's tree is kept, under `/etc`. `MANAGED` in `link.nu`
+  # names it too.
+  root = "home-files";
 in
 
 {
@@ -27,7 +35,7 @@ in
       # Where it goes, relative to the home directory.
       path = t.str;
 
-      # What it links to: a path, or a function from `pkgs` to one.
+      # What is found there: a path, or a function from `pkgs` to one.
       source = t.either t.path t.function;
     };
   };
@@ -49,12 +57,24 @@ in
           let
             account = config.users.users.${name};
 
+            # Every file, laid out as it is at home.
+            tree = pkgs.linkFarm "home-files-${name}" (
+              map (file: {
+                name = file.path;
+                path = "${if lib.isFunction file.source then file.source pkgs else file.source}";
+              }) files
+            );
+
             # What this generation wants in the home directory. The linker
             # keeps a copy of the last one it applied, and the difference
             # is what it does.
+            #
             # Keyed by where each thing goes, with a description of what it
             # is. Only links exist so far. `type` leaves room for more, and
             # for a link to grow fields, without a new version.
+            #
+            # A link names the file's place in the tree, not what is there,
+            # so a file whose content changed is no change to the manifest.
             #
             # The version is `VERSION` in `link.nu`. Read the warning there
             # before changing either.
@@ -67,7 +87,7 @@ in
 
                   value = {
                     type = "symlink";
-                    source = "${if lib.isFunction file.source then file.source pkgs else file.source}";
+                    source = "/etc/${root}/${name}/${file.path}";
                   };
                 }) files
               );
@@ -90,10 +110,15 @@ in
               }
             ];
 
+            environment.etc."${root}/${name}".source = tree;
+
             # Runs as the user, so nothing they put in their home directory
             # can point the linker at a file they couldn't write themselves.
             system.activationScripts."home-files-${name}" = {
-              deps = [ "users" ];
+              deps = [
+                "users"
+                "etc"
+              ];
 
               text = ''
                 ${pkgs.util-linux}/bin/setpriv \

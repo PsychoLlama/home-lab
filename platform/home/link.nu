@@ -10,7 +10,10 @@ const VERSION = 1
 
 # Links to these were made by Nix, by us or by something before us. One can
 # always be replaced, since what it points to can always be had again.
-const STORE = "/nix/store/"
+#
+# The second is where the system keeps each user's files, and where our own
+# links point: `root` in `default.nix`.
+const MANAGED = ["/nix/store/" "/etc/home-files/"]
 
 # Where the last manifest applied is kept, relative to the home directory.
 const STATE = ".local/state/home-files/manifest.json"
@@ -87,7 +90,7 @@ def plan [wanted: table, applied: table, home: path] {
       null
     } else if not ($target | path exists --no-symlink) {
       { op: link, ...$step }
-    } else if $current != null and ($current | str starts-with $STORE) {
+    } else if $current != null and ($MANAGED | any {|prefix| $current | str starts-with $prefix }) {
       { op: replace, ...$step }
     } else {
       { op: conflict, ...$step }
