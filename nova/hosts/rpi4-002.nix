@@ -2,9 +2,8 @@
 { platform, units, ... }:
 
 let
-  inherit (platform) host nixos;
-  inherit (platform) hardware services;
-  inherit (units) stacks;
+  inherit (platform) hardware nixos services;
+  inherit (units) host stacks;
 in
 
 {

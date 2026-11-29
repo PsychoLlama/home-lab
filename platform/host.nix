@@ -1,8 +1,8 @@
 # A machine in the datacenter. Its scope says what it is, and hands what was
-# written inside to whoever builds it.
+# written inside to whoever builds it. What a machine is given is the
+# business of whoever makes an instance: see `test.host` for a bare one.
 {
   types,
-  units,
   self,
   define,
   ...
@@ -32,33 +32,4 @@ in
 
   # SSH host keys, for encrypting secrets to this machine.
   keys = fact (t.list t.str);
-
-  instance = host.scope.instance (input: {
-    label = input.name;
-
-    type = {
-      name = host.name.type;
-      system = host.system.type;
-      address = host.address.type;
-      keys = t.default host.keys.type [ ];
-    };
-
-    includes = [
-      (host.name input.name)
-      (host.system input.system)
-      (host.address input.address)
-      (host.keys input.keys)
-
-      units.baseline.unit
-      units.nixos.unit
-
-      units.services.node-exporter.unit
-      units.programs.tmux.unit
-
-      (units.user.instance { name = "root"; } [
-        units.programs.nushell.unit
-        units.programs.starship.unit
-      ])
-    ];
-  });
 }

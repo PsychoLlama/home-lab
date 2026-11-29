@@ -1,20 +1,24 @@
-# What every machine in the lab gets.
+# A machine of this lab, and what every one of them gets.
 {
-  units,
+  platform,
   inputs,
+  types,
   self,
   define,
   ...
 }:
 
 let
-  inherit (units)
-    datacenter
-    host
-    nixos
-    ;
+  t = types;
+  host = self;
 
-  baseline = self;
+  inherit (platform)
+    datacenter
+    nixos
+    programs
+    services
+    user
+    ;
 in
 
 {
@@ -27,10 +31,11 @@ in
     deploy = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIMkXjJPcjT6vwl1gB9ok8oQ6OiCMzqmeSyOulFyVg+tp";
   };
 
-  unit = define.unit {
+  # Reached over SSH, deployed with colmena, and tidy about its Nix store.
+  baseline = define.unit {
     uses = {
       inherit (datacenter) zone;
-      inherit (host) name;
+      inherit (platform.host) name;
     };
 
     provides =
@@ -77,8 +82,8 @@ in
 
             # Root access for deploys, and for me.
             users.users.root.openssh.authorizedKeys.keys = [
-              baseline.values.keys.deploy
-              baseline.values.keys.admin
+              host.values.keys.deploy
+              host.values.keys.admin
             ];
 
             system = {
@@ -99,4 +104,33 @@ in
         ))
       ];
   };
+
+  instance = platform.host.scope.instance (input: {
+    label = input.name;
+
+    type = {
+      name = platform.host.name.type;
+      system = platform.host.system.type;
+      address = platform.host.address.type;
+      keys = t.default platform.host.keys.type [ ];
+    };
+
+    includes = [
+      (platform.host.name input.name)
+      (platform.host.system input.system)
+      (platform.host.address input.address)
+      (platform.host.keys input.keys)
+
+      host.baseline
+      nixos.unit
+
+      services.node-exporter.unit
+      programs.tmux.unit
+
+      (user.instance { name = "root"; } [
+        programs.nushell.unit
+        programs.starship.unit
+      ])
+    ];
+  });
 }

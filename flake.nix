@@ -141,7 +141,7 @@
       # Who decrypts each secret, by file: the admin key, and the machines
       # that use it. Read by `secrets.nix`.
       secrets = lib.mapAttrs (
-        _: entries: [ platform.baseline.values.keys.admin ] ++ lib.concatMap (entry: entry.keys) entries
+        _: entries: [ nova.host.values.keys.admin ] ++ lib.concatMap (entry: entry.keys) entries
       ) (lib.groupBy (entry: entry.file) (lab.collect platform.secrets.recipients));
 
       # Who writes what to whom, as Graphviz. See `just graph`.

@@ -14,6 +14,7 @@ The lab is described with [rhizome](https://github.com/PsychoLlama/rhizome.nix) 
   - `ingress`, `prometheus`: what several units talk over.
 - **`nova/`**: This lab. Every decision is made here.
   - `default.nix`, `hosts/`, `devices/`: what exists. The datacenter, its machines, and things on the network that aren't ours to configure.
+  - `host.nix`: what every machine of the lab gets, and the instance its hosts are made from.
   - `stacks/`: how it is run. A stack is a role (`router`, `file-server`) built from services.
 
 The platform is loaded first and cannot see nova. Nothing in it names a host, an address or a domain.
@@ -38,7 +39,7 @@ Conventions:
 - A definition that takes input is a function of it, typed by `type`: `define.unit (input: { type.exit-node = …; })`.
 - A group holds members and may take input, but reads nothing: `define.group { includes = [ … ]; }`.
 - A scope declares nothing: `define.scope { }`. What sits inside what is decided by the tree, so a host is in a datacenter because its instance is among the datacenter's members.
-- An instance is made from its scope: `host.scope.instance (input: { … })`. Using one takes its input, then its members: `host.instance { name = "nas"; } [ … ]`. A host file exports exactly that as its `unit`.
+- An instance is made from its scope: `platform.host.scope.instance (input: { … })`. A scope may have several: `nova/host.nix` for the lab's machines, `test.host` for a bare one. Using one takes its input, then its members: `host.instance { name = "nas"; } [ … ]`. A host file exports exactly that as its `unit`.
 - One value is a fact: `define.fact { scope; type; }`, stated exactly once, or at most once with a `default`. Any number of values is a collection: `define.collection { scope; type; }`, read as a list unless it has a `combine`. `allow-unread = true` lets either go unread.
 - Build record types from the facts they carry: `name = host.name.type`, not `t.str`.
 - What belongs to no unit is a file in `platform/` exporting only `lib` (`network`).
@@ -127,7 +128,7 @@ Dual-stack. IPv4 is the stable internal plane: host addresses, reservations and 
 
 ### Secrets
 
-A unit that reads an `.age` file says so with `secrets.use { file = "path/from/repo/root.age"; }`, beside the config that reads it. `secrets.nix` encrypts each file to the admin key (`baseline.values.keys.admin`) and to the machines that asked.
+A unit that reads an `.age` file says so with `secrets.use { file = "path/from/repo/root.age"; }`, beside the config that reads it. `secrets.nix` encrypts each file to the admin key (`host.values.keys.admin` in `nova/host.nix`) and to the machines that asked.
 
 ## Testing
 
