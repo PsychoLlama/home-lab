@@ -2,8 +2,8 @@
 # may reach whom over the tailnet. Written to `terraform/config.json`.
 {
   lib,
+  platform,
   types,
-  units,
   self,
   define,
   ...
@@ -13,12 +13,12 @@ let
   t = types;
   terraform = self;
 
-  inherit (units)
+  inherit (platform)
     datacenter
     ingress
     prometheus
     ;
-  inherit (units.services) dns vpn;
+  inherit (platform.services) dns vpn;
 in
 
 {

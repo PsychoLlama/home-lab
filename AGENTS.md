@@ -15,6 +15,7 @@ The lab is described with [rhizome](https://github.com/PsychoLlama/rhizome.nix) 
 - **`nova/`**: This lab. Every decision is made here.
   - `default.nix`, `hosts/`, `devices/`: what exists. The datacenter, its machines, and things on the network that aren't ours to configure.
   - `host.nix`: what every machine of the lab gets, and the instance its hosts are made from.
+  - `terraform.nix`: what the lab's cloud resources are told about it.
   - `stacks/`: how it is run. A stack is a role (`router`, `file-server`) built from services.
 
 The platform is loaded first and cannot see nova. Nothing in it names a host, an address or a domain.
@@ -208,7 +209,7 @@ OpenTofu (`tofu`) manages external infrastructure in `terraform/`:
 - **Cloudflare**: DNS for `selfhosted.city`
 - **Tailscale**: ACL policies
 
-HCL files in `terraform/*.tf` consume JSON assembled from collections by `platform/terraform.nix`. Ingress routes become DNS records, tags and scrape targets become ACL grants. It needs no machine to be evaluated, so it is cheap: `nix eval --json .#terraform`.
+HCL files in `terraform/*.tf` consume JSON assembled from collections by `nova/terraform.nix`. Ingress routes become DNS records, tags and scrape targets become ACL grants. It needs no machine to be evaluated, so it is cheap: `nix eval --json .#terraform`.
 
 ```sh
 just terraform build-inputs  # Generate terraform/config.json from Nix

@@ -79,6 +79,8 @@ in
         };
       }
       [
+        units.terraform.unit
+
         hosts.nas-001.unit
         hosts.rpi4-001.unit
         hosts.rpi4-002.unit

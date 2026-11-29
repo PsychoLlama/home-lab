@@ -146,7 +146,6 @@ in
       })
 
       (datacenter.networks (datacenter.lib.networks input.networks))
-      units.terraform.unit
     ];
   });
 }

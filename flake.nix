@@ -136,7 +136,7 @@
       colmenaHive = inputs.colmena.lib.makeHive self.colmena;
 
       # What Terraform reads, as data. `packages.terraform-config` is the file.
-      terraform = lab.collect platform.terraform.config;
+      terraform = lab.collect nova.terraform.config;
 
       # Who decrypts each secret, by file: the admin key, and the machines
       # that use it. Read by `secrets.nix`.
