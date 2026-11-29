@@ -20,6 +20,9 @@ let
     services
     user
     ;
+
+  # System generations kept on each machine.
+  generations = 10;
 in
 
 {
@@ -69,12 +72,26 @@ in
               # Use hard links to save disk space.
               optimise.automatic = true;
 
-              # Enable Flake support.
-              settings.experimental-features = [
-                "nix-command"
-                "flakes"
-              ];
+              settings = {
+                # Enable Flake support.
+                experimental-features = [
+                  "nix-command"
+                  "flakes"
+                ];
+
+                # Keep build tools, or every deploy fetches them again.
+                keep-outputs = true;
+              };
             };
+
+            # `nix.gc.options` can only prune generations by age.
+            systemd.services.nix-gc.preStart = ''
+              ${config.nix.package}/bin/nix-env \
+                --profile /nix/var/nix/profiles/system \
+                --delete-generations +${toString generations}
+            '';
+
+            boot.loader.generic-extlinux-compatible.configurationLimit = generations;
 
             services.openssh = {
               enable = true;
