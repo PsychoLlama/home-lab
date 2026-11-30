@@ -80,6 +80,11 @@ in
             description = "ZFS Dataset Decryption";
             wants = [ "local-fs.target" ];
             after = [ "local-fs.target" ];
+
+            # Requiring the target starts it, and a target has nothing to
+            # wait for. Without this, a unit pulled in at boot would bring
+            # it up and run on the bare directory under the mount point.
+            unitConfig.AssertPathIsMountPoint = topoSortedMounts;
           };
 
           environment.systemPackages = [
