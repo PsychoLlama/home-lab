@@ -17,6 +17,7 @@ let
     host
     metrics
     nixos
+    test
     ;
 
   # Where etcd listens for clients. It serves its metrics there too.
@@ -91,6 +92,8 @@ in
         static = [ { inherit name address; } ] ++ records;
       in
       [
+        (test.vm ./vm.test.nix)
+
         (discovery.registry {
           zone = hosts;
           path = "/${input.path}";

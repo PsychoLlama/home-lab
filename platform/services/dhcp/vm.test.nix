@@ -6,7 +6,7 @@
 
 let
   inherit (units) nixos test;
-  inherit (units.services) dhcp discovery dns;
+  inherit (units.services) dhcp dns;
 
   gateway = "10.0.5.3";
   reserved = "10.0.5.68";
@@ -30,9 +30,6 @@ in
       [
         (test.host { name = "server"; } [
           (dhcp.unit { interfaces.test = "eth1"; })
-
-          # Somewhere to record leases, which runs the script that does it.
-          (discovery.unit { })
           (dns.nameserver gateway)
 
           (dhcp.reservation {
@@ -45,7 +42,6 @@ in
             {
               virtualisation.vlans = [ 1 ];
               networking.useDHCP = false;
-              environment.systemPackages = [ config.services.etcd.package ];
 
               assertions = [
                 {
@@ -132,12 +128,5 @@ in
       with subtest("reservations are given to recognized hosts"):
         reserved.start()
         reserved.wait_until_succeeds("ip addr show eth1 | grep -q '10.0.5.68/24'")
-
-      with subtest("leases are recorded for service discovery"):
-        prefix = "/dns/com/example/test/host"
-
-        for name, address in [("client", "10.0.5.22"), ("reserved", "10.0.5.68")]:
-          record = server.wait_until_succeeds(f"etcdctl get --print-value-only {prefix}/{name} | grep host")
-          assert json.loads(record) == {"host": address}, f"Wrong record for {name}: {record}"
     '';
 }

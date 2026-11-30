@@ -7,100 +7,90 @@
 
 let
   inherit (units) nixos test;
-  inherit (units.services) discovery dns;
+  inherit (units.services) dns;
 in
 
 {
-  tree =
-    test.datacenter
-      {
-        name = "dyn";
-        domain = "example.com";
-      }
-      [
-        (test.host { name = "machine"; } [
-          # TODO: Manage service discovery in a separate and focused test.
-          (discovery.unit { path = "skydns"; })
+  tree = test.datacenter { } [
+    (test.host { name = "machine"; } [
+      (dns.unit {
+        interfaces = [ "eth1" ];
 
-          (dns.unit {
-            interfaces = [ "eth1" ];
+        hosts =
+          pkgs:
+          pkgs.writeText "hosts" ''
+            127.1.2.3  custom-host.arpa
+          '';
 
-            hosts =
-              pkgs:
-              pkgs.writeText "hosts" ''
-                127.1.2.3  custom-host.arpa
-              '';
+        # These are not used, but it is important to test the generation
+        # code paths to validate that at least the server does not crash.
+        forward = [
+          {
+            zone = "non.existent.domain.one";
+            method = "udp";
+            ip = "9.9.9.9";
+          }
+          {
+            zone = "non.existent.domain.two";
+            method = "resolv.conf";
+          }
+          {
+            zone = ".";
+            method = "tls";
+            ip = "1.1.1.1";
+            servername = "cloudflare-dns.com";
+          }
+        ];
+      })
 
-            # These are not used, but it is important to test the generation
-            # code paths to validate that at least the server does not crash.
-            forward = [
-              {
-                zone = "non.existent.domain.one";
-                method = "udp";
-                ip = "9.9.9.9";
-              }
-              {
-                zone = "non.existent.domain.two";
-                method = "resolv.conf";
-              }
-              {
-                zone = ".";
-                method = "tls";
-                ip = "1.1.1.1";
-                servername = "cloudflare-dns.com";
-              }
-            ];
-          })
+      # Nothing here hands the server out, or delegates names to it.
+      (rhizome.discard dns.authority)
+      (rhizome.discard dns.nameserver)
 
-          # Nothing here hands the server out, or delegates names to it.
-          (rhizome.discard dns.authority)
-          (rhizome.discard dns.nameserver)
+      # Several zones, in a hierarchy: a wildcard for services, and a
+      # more specific zone beneath it.
+      (dns.record {
+        zone = "services.test";
+        type = "CNAME";
+        name = "*";
+        value = "ingress.services.test.";
+      })
 
-          # Several zones, in a hierarchy. A wildcard for services, apart
-          # from the discovery zone.
-          (dns.record {
-            zone = "services.test";
-            type = "CNAME";
-            name = "*";
-            value = "ingress.services.test.";
-          })
+      (dns.record {
+        zone = "services.test";
+        type = "A";
+        name = "ingress";
+        value = "192.168.1.1";
+      })
 
-          (dns.record {
-            zone = "services.test";
-            type = "A";
-            name = "ingress";
-            value = "192.168.1.1";
-          })
+      # The more specific zone takes precedence over its parent's wildcard.
+      (dns.record {
+        zone = "host.services.test";
+        type = "TXT";
+        name = "custom-record";
+        value = "magic-string-record";
+      })
 
-          # The more specific zone takes precedence over its parent's wildcard.
-          (dns.record {
-            zone = "host.services.test";
-            type = "TXT";
-            name = "custom-record";
-            value = "magic-string-record";
-          })
+      (nixos.module (
+        { config, pkgs, ... }:
+        {
+          environment.systemPackages = [
+            pkgs.dig
+            pkgs.doggo
+          ];
 
-          (nixos.module (
-            { config, pkgs, ... }:
+          assertions = [
             {
-              environment.systemPackages = [
-                config.services.etcd.package
-                pkgs.dig
-                pkgs.doggo
-              ];
-
-              assertions = [
-                {
-                  assertion = lib.any (port: port == 53) config.networking.firewall.interfaces.eth1.allowedUDPPorts;
-                  message = ''
-                    DNS server did not open firewall.
-                  '';
-                }
-              ];
+              assertion = lib.any (port: port == 53) config.networking.firewall.interfaces.eth1.allowedUDPPorts;
+              message = ''
+                DNS server did not open firewall.
+              '';
             }
-          ))
-        ])
-      ];
+          ];
+        }
+      ))
+    ])
+  ];
 
   script =
     # python
@@ -109,8 +99,9 @@ in
 
       start_all()
       machine.wait_for_unit("coredns.service")
-      machine.wait_for_unit("etcd.service")
-      machine.wait_for_unit("network-online.target")
+      machine.wait_for_open_port(53)
+      # The last test asks the server at its own address.
+      machine.wait_until_succeeds("ip -4 addr show eth1 | grep -q inet")
 
       with subtest("NSID is advertised in responses"):
         nsid_line = machine.succeed("dig +nsid @localhost localhost | grep NSID")
@@ -132,14 +123,6 @@ in
         result = machine.succeed("doggo custom-host.arpa")
         print(result)
         assert "127.1.2.3" in result, "Record from host file was not found"
-
-      with subtest("resolves dynamic hosts from etcd"):
-        payload = json.dumps({ "host": "10.20.30.40", "ttl": 3600, "type": "A" })
-        machine.succeed(f"etcdctl put /skydns/com/example/dyn/host/test '{payload}'")
-
-        resolved = machine.succeed("doggo @localhost A test.host.dyn.example.com")
-        print(resolved)
-        assert "10.20.30.40" in resolved, "Dynamic record not in response"
 
       with subtest("wildcard zone resolves subdomains"):
         # The wildcard *.services.test should return a CNAME to ingress.services.test
