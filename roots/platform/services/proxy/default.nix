@@ -31,6 +31,10 @@ let
   public-port = 8443;
   metrics-port = 2019;
 
+  # Caddy's admin API can rewrite all of its configuration, and asks for
+  # no credentials. It answers this machine alone.
+  admin-port = 2018;
+
   secret = "proxy-environment";
 
   withoutNulls = lib.filterAttrsRecursive (_: value: value != null);
@@ -115,7 +119,14 @@ let
 in
 
 {
-  values = { inherit port public-port; };
+  values = {
+    inherit
+      port
+      public-port
+      metrics-port
+      admin-port
+      ;
+  };
 
   main = define.unit (input: {
     type = input-type // {
@@ -178,11 +189,7 @@ in
               );
 
               settings = {
-                # Prometheus metrics.
-                admin = {
-                  listen = "0.0.0.0:${toString metrics-port}";
-                  origins = [ "0.0.0.0:${toString metrics-port}" ];
-                };
+                admin.listen = "localhost:${toString admin-port}";
 
                 apps = {
                   http.servers = {
@@ -194,6 +201,21 @@ in
                     public = {
                       listen = [ ":${toString public-port}" ];
                       routes = map public-route (by-name public) ++ [ not-found ];
+                    };
+
+                    # Prometheus metrics, and nothing else of the admin
+                    # API they used to be read from.
+                    metrics = {
+                      listen = [ ":${toString metrics-port}" ];
+                      automatic_https.disable = true;
+
+                      routes = [
+                        {
+                          match = [ { path = [ "/metrics" ]; } ];
+                          handle = [ { handler = "metrics"; } ];
+                        }
+                        not-found
+                      ];
                     };
                   };
 

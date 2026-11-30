@@ -147,6 +147,20 @@ in
           f"curl --silent --insecure --max-time 10 --resolve unknown.example.com:443:{internet} https://unknown.example.com/"
         )
 
+      with subtest("metrics are served without the admin API"):
+        metrics = ${toString proxy.values.metrics-port}
+        assert "caddy_" in client.succeed(f"curl --silent --fail --max-time 10 http://{trusted}:{metrics}/metrics")
+
+        status = client.succeed(
+          f"curl --silent --max-time 10 --output /dev/null --write-out '%{{http_code}}' http://{trusted}:{metrics}/config/"
+        )
+        assert status == "404", status
+
+        # The admin API is there, and answers nobody else.
+        admin = ${toString proxy.values.admin-port}
+        proxy.succeed(f"curl --silent --fail --max-time 10 http://localhost:{admin}/config/")
+        client.fail(f"curl --silent --max-time 10 http://{trusted}:{admin}/config/")
+
       with subtest("the public server's own port is no way around it"):
         port = ${toString proxy.values.public-port}
         assert get(internet, "private.example.com", port=port) == "404"
