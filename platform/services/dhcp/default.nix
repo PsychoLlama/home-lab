@@ -198,23 +198,29 @@ in
                       library = "${kea}/lib/kea/hooks/libdhcp_run_script.so";
                       parameters = {
                         sync = false; # Non-blocking script
-                        name = pkgs.writers.writeNu "sync-records-to-etcd.nu" {
-                          makeWrapperArgs = [
-                            # Add etcd to the path
-                            "--set"
-                            "PATH"
-                            (lib.makeBinPath [
-                              config.services.etcd.package
-                            ])
-
-                            # Pass options to the script.
-                            "--set"
-                            "SETTINGS"
-                            (json.generate "settings.json" {
-                              etcd_prefix = registry.prefix;
-                            })
+                        # Linted when built. Kea runs it for every event, so
+                        # its interpreter is one that seldom changes.
+                        #
+                        # Layout is the formatter's business (`just fmt`), so
+                        # the rules it disagrees with are off.
+                        name = pkgs.writers.writePython3 "record-leases" {
+                          flakeIgnore = [
+                            "E203"
+                            "E501"
+                            "E701"
+                            "W503"
                           ];
-                        } ./sync-records-to-etcd.nu;
+
+                          makeWrapperArgs = [
+                            "--set"
+                            "ETCDCTL"
+                            "${config.services.etcd.package}/bin/etcdctl"
+
+                            "--set"
+                            "ETCD_PREFIX"
+                            registry.prefix
+                          ];
+                        } ./record-leases.py;
                       };
                     }
                   ];
