@@ -27,105 +27,119 @@ let
     test
     ;
 
-  port = 443;
-  public-port = 8443;
-  metrics-port = 2019;
+  inherit (proxy.values)
+    port
+    public-port
+    metrics-port
+    admin-port
+    secret
+    not-found
+    input-type
+    ;
 
-  # Caddy's admin API can rewrite all of its configuration, and asks for
-  # no credentials. It answers this machine alone.
-  admin-port = 2018;
-
-  secret = "proxy-environment";
-
-  withoutNulls = lib.filterAttrsRecursive (_: value: value != null);
-
-  # Sends a request to where a route's backend listens.
-  forward =
-    route:
-    let
-      tls = route.tls-verify != null;
-    in
-    withoutNulls {
-      handler = "reverse_proxy";
-      upstreams = [ { dial = "${route.backend.host}:${toString route.backend.port}"; } ];
-      flush_interval = if route.streaming then -1 else null;
-
-      # Strip Origin/Referer so backends don't reject proxied
-      # requests as cross-origin (CSRF protection).
-      headers =
-        if route.strip-origin then
-          {
-            request.delete = [
-              "Origin"
-              "Referer"
-            ];
-          }
-        else
-          null;
-
-      transport =
-        if tls || route.streaming then
-          withoutNulls {
-            protocol = "http";
-            tls = if tls then { insecure_skip_verify = !route.tls-verify; } else null;
-            read_timeout = if route.streaming then 0 else null;
-            write_timeout = if route.streaming then 0 else null;
-          }
-        else
-          null;
-    };
-
-  # A Caddy route for one private name.
-  private-route = route: {
-    match = [ { host = [ route.name ]; } ];
-    handle = [ (forward route) ];
-  };
-
-  # A Caddy route for one public name, and only the paths it asked for.
-  public-route = route: {
-    match = [
-      (withoutNulls {
-        host = [ route.name ];
-        path_regexp = if route.path == null then null else { pattern = "^(?:${route.path})$"; };
-      })
-    ];
-
-    handle = [
-      {
-        handler = "reverse_proxy";
-        upstreams = [ { dial = "${route.backend.host}:${toString route.backend.port}"; } ];
-      }
-    ];
-  };
-
-  # Caddy answers what matches no route with an empty 200.
-  not-found = {
-    handle = [
-      {
-        handler = "static_response";
-        status_code = 404;
-      }
-    ];
-  };
-
-  input-type = {
-    # Caddy plugins to build with, and the hash of the result.
-    plugins = t.default (t.list t.str) [ ];
-    hash = t.default (t.either t.str t.null) null;
-
-    # Who issues the certificates: Caddy issuer modules, tried in order.
-    issuers = t.list t.attrs;
-  };
+  inherit (proxy.lib)
+    withoutNulls
+    forward
+    private-route
+    public-route
+    ;
 in
 
 {
   values = {
-    inherit
-      port
-      public-port
-      metrics-port
-      admin-port
-      ;
+    port = 443;
+    public-port = 8443;
+    metrics-port = 2019;
+
+    # Caddy's admin API can rewrite all of its configuration, and asks for
+    # no credentials. It answers this machine alone.
+    admin-port = 2018;
+
+    # The name the environment file is decrypted under.
+    secret = "proxy-environment";
+
+    # Caddy answers what matches no route with an empty 200.
+    not-found = {
+      handle = [
+        {
+          handler = "static_response";
+          status_code = 404;
+        }
+      ];
+    };
+
+    # What both `main` and `unit` take.
+    input-type = {
+      # Caddy plugins to build with, and the hash of the result.
+      plugins = t.default (t.list t.str) [ ];
+      hash = t.default (t.either t.str t.null) null;
+
+      # Who issues the certificates: Caddy issuer modules, tried in order.
+      issuers = t.list t.attrs;
+    };
+  };
+
+  lib = {
+    withoutNulls = lib.filterAttrsRecursive (_: value: value != null);
+
+    # Sends a request to where a route's backend listens.
+    forward =
+      route:
+      let
+        tls = route.tls-verify != null;
+      in
+      withoutNulls {
+        handler = "reverse_proxy";
+        upstreams = [ { dial = "${route.backend.host}:${toString route.backend.port}"; } ];
+        flush_interval = if route.streaming then -1 else null;
+
+        # Strip Origin/Referer so backends don't reject proxied
+        # requests as cross-origin (CSRF protection).
+        headers =
+          if route.strip-origin then
+            {
+              request.delete = [
+                "Origin"
+                "Referer"
+              ];
+            }
+          else
+            null;
+
+        transport =
+          if tls || route.streaming then
+            withoutNulls {
+              protocol = "http";
+              tls = if tls then { insecure_skip_verify = !route.tls-verify; } else null;
+              read_timeout = if route.streaming then 0 else null;
+              write_timeout = if route.streaming then 0 else null;
+            }
+          else
+            null;
+      };
+
+    # A Caddy route for one private name.
+    private-route = route: {
+      match = [ { host = [ route.name ]; } ];
+      handle = [ (forward route) ];
+    };
+
+    # A Caddy route for one public name, and only the paths it asked for.
+    public-route = route: {
+      match = [
+        (withoutNulls {
+          host = [ route.name ];
+          path_regexp = if route.path == null then null else { pattern = "^(?:${route.path})$"; };
+        })
+      ];
+
+      handle = [
+        {
+          handler = "reverse_proxy";
+          upstreams = [ { dial = "${route.backend.host}:${toString route.backend.port}"; } ];
+        }
+      ];
+    };
   };
 
   main = define.unit (input: {
