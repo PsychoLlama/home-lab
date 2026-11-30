@@ -41,21 +41,23 @@ in
 
   };
 
-  # Reachable from the internet, through the tunnel.
+  # Reachable from the internet, at the proxy's public listener.
   public = define.collection {
     scope = datacenter.scope;
 
     type = {
-      # Subdomain of the lab's domain.
+      # The name it is served under.
       name = t.str;
 
-      # Where the tunnel sends it.
-      service = t.str;
+      # Where it listens.
+      backend = {
+        host = host.name.type;
+        port = t.int;
+      };
 
-      # Only paths matching this regex, when given.
+      # Only paths this regex matches in full, when given. The rest of the
+      # name is not served.
       path = t.default (t.either t.str t.null) null;
-
-      tls-verify = t.default t.bool true;
     };
 
   };

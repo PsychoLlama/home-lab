@@ -16,8 +16,12 @@ in
       }
       [
         hardware.raspberry-pi-4.unit
-        stacks.ingress.public.unit
         stacks.ingress.private.unit
+
+        (stacks.ingress.public.unit {
+          interface = "end0";
+          mac = "dc:a6:32:77:bb:82";
+        })
 
         (nixos.module {
           system.stateVersion = "21.05";

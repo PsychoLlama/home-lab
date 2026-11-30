@@ -40,13 +40,13 @@ in
 
         # Webhook IDs are the secret, not the endpoint. IDs are random UUIDs
         # stored in Home Assistant, not this repo.
-        #
-        # Routes through the reverse proxy for access logging and consistent
-        # TLS termination. Resolves via Tailscale split-horizon DNS.
         (ingress.public {
-          name = "home";
-          service = "https://${address}";
-          path = "/api/webhook/.*";
+          name = address;
+          path = "/api/webhook/[^/]+";
+          backend = {
+            host = name;
+            inherit port;
+          };
         })
 
         (metrics.scrape {

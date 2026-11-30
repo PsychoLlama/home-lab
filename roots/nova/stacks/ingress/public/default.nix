@@ -1,62 +1,57 @@
-# The way in from the internet: a Cloudflare Tunnel. What it serves is
-# configured remotely by Terraform, from `ingress.public`.
+# The way in from the internet: a port of the house's address, forwarded
+# to the proxy's public listener.
+# Belongs on the machine `ingress.private` is on.
 {
   platform,
+  types,
   self,
   define,
   ...
 }:
 
 let
+  t = types;
   ingress.public = self;
-  inherit (platform)
-    nixos
-    secrets
+  inherit (platform) host;
+  inherit (platform.services)
+    dhcp
+    gateway
+    proxy
     ;
-  inherit (platform.services) vpn;
 in
 
 {
-  main = define.unit {
-    provides = [
-      (vpn.tag "public-gateway")
+  # The gateway sends the port to an address, so the machine keeps one.
+  forward = define.unit (input: {
+    type.mac = t.str;
+    uses = { inherit (host) address; };
 
-      (nixos.module (
-        { config, pkgs, ... }:
-        {
-          # Token-based tunnel (remotely-managed ingress via Terraform)
-          systemd.services.cloudflared-tunnel = {
-            description = "Cloudflare Tunnel";
-            after = [ "network-online.target" ];
-            wants = [ "network-online.target" ];
-            wantedBy = [ "multi-user.target" ];
+    provides =
+      { address }:
+      [
+        (dhcp.reservation {
+          inherit address;
+          inherit (input) mac;
+        })
 
-            serviceConfig = {
-              ExecStart = pkgs.writeShellScript "cloudflared-tunnel" ''
-                exec ${pkgs.cloudflared}/bin/cloudflared tunnel \
-                  --no-autoupdate \
-                  run --token "$(cat $CREDENTIALS_DIRECTORY/token)"
-              '';
-              Restart = "on-failure";
-              RestartSec = "5s";
-              DynamicUser = true;
-              LoadCredential = "token:${config.age.secrets.cloudflare-tunnel-token.path}";
-            };
-          };
-        }
-      ))
-    ];
-  };
+        (gateway.port-forward {
+          inherit address;
+          inherit (input) mac;
+          tcp = [ proxy.values.port ];
+        })
+      ];
+  });
 
-  unit = define.group {
+  unit = define.group (input: {
+    type = {
+      # The interface the internet arrives on, and its MAC address.
+      interface = t.str;
+      mac = t.str;
+    };
+
     includes = [
-      # Cloudflare Tunnel token.
-      (secrets.use {
-        name = "cloudflare-tunnel-token";
-        file = ./cloudflare-tunnel-token.age;
-      })
-
-      ingress.public.main
+      (proxy.public { interfaces = [ input.interface ]; })
+      (ingress.public.forward { inherit (input) mac; })
     ];
-  };
+  });
 }

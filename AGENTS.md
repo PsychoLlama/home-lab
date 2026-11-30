@@ -36,7 +36,7 @@ The platform is loaded first and cannot see nova. Nothing in it names a host, an
 - A capability states what is true of itself once it runs: that it listens here, serves metrics there, answers DNS at this address. Given its input, that is a fact and not a choice.
 - What a stack must know to decide on a capability's behalf is a `values` constant: `unifi.values.port`, for the stack that gives it a name.
 - A stack is where decisions meet: it includes capabilities, hands them input, and states what follows from the role (`vpn.tag "router"`, an `ingress.private` route).
-- Policy about the lab as a whole (the tailnet ACL, public DNS) is derived in `roots/nova/terraform.nix`, from what was stated.
+- Policy about the lab as a whole (the tailnet ACL) is derived in `roots/nova/terraform.nix`, from what was stated.
 
 There are no NixOS option modules. A service is a unit: its input is typed by rhizome, including it is what enables it, and it writes straight to `nixos.module`. What others need to know about it is a value (`unifi.values.port`, `restic-server.values.port`), a fact or a collection.
 
@@ -104,8 +104,8 @@ A unit never looks at another machine's config. It states a fact or adds to a co
 | `nixos.module` | every unit | `platform.nixos.unit`, which states a `nixos.machine` |
 | `vpn.tag` | a stack, naming the role it gives its host | `services.vpn`, which reports `vpn.node` to Terraform |
 | `metrics.scrape` | anything with metrics | `stacks.observability`, and Terraform for ACL grants |
-| `ingress.private`, `ingress.public` | a service wanting a name | `stacks.ingress.private`, Terraform |
-| `dhcp.reservation`, `gateway.port-forward`, `discovery.host-record` | devices in `roots/nova/devices` | `services.dhcp`, `services.gateway`, `services.discovery` |
+| `ingress.private`, `ingress.public` | a service wanting a name | `services.proxy`, which serves each from a listener of its own, Terraform |
+| `dhcp.reservation`, `gateway.port-forward`, `discovery.host-record` | devices in `roots/nova/devices`, and `stacks.ingress.public` for the proxy | `services.dhcp`, `services.gateway`, `services.discovery` |
 | `discovery.registry` | `services.discovery` | `services.dhcp`, to record leases, and `services.dns`, to serve them |
 | `dns.record` | `stacks.ingress.private` | the router's DNS |
 | `dns.hosts` | a stack with a hosts file to answer from (`router.blocklist`) | `services.dns` on that host |
@@ -263,10 +263,9 @@ Always run `just fmt` before committing.
 
 OpenTofu (`tofu`) manages external infrastructure in `terraform/`:
 
-- **Cloudflare**: DNS for `selfhosted.city`
 - **Tailscale**: ACL policies
 
-HCL files in `terraform/*.tf` consume JSON assembled from collections by `roots/nova/terraform.nix`. Ingress routes become DNS records, and routes and scrape targets become ACL grants. It needs no machine to be evaluated, so it is cheap: `nix eval --json .#terraform`.
+HCL files in `terraform/*.tf` consume JSON assembled from collections by `roots/nova/terraform.nix`. Routes and scrape targets become ACL grants. It needs no machine to be evaluated, so it is cheap: `nix eval --json .#terraform`.
 
 ```sh
 just terraform build-inputs  # Generate terraform/config.json from Nix
@@ -274,6 +273,8 @@ just terraform apply         # Generate + apply
 ```
 
 Credentials come from `TF_VAR_*` env vars (see `.env`).
+
+Cloudflare hosts DNS for `selfhosted.city`, and no machine of its is in the way. The lab writes there itself: the proxy for certificates, and `services.cloudflare-ddns` to point public names at the house.
 
 Tailscale bypasses the firewall (`services.vpn` trusts `tailscale0`), so don't open ports for inter-host traffic.
 

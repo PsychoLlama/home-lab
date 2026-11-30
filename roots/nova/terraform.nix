@@ -67,13 +67,7 @@ in
             );
 
             public = lib.listToAttrs (
-              map (
-                route:
-                lib.nameValuePair route.name {
-                  inherit (route) service path;
-                  tlsVerify = route.tls-verify;
-                }
-              ) public
+              map (route: lib.nameValuePair route.name { inherit (route) backend; }) public
             );
           };
 

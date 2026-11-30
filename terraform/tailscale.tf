@@ -2,7 +2,7 @@ locals {
   # Every machine carries a tag of its own name. The proxy reaches each
   # backend on the machine it runs on, and nowhere else.
   ingress_grants = [
-    for name, route in local.config.ingress.private : {
+    for route in concat(values(local.config.ingress.private), values(local.config.ingress.public)) : {
       src = ["tag:ingress"]
       dst = ["tag:${route.backend.host}"]
       ip  = [tostring(route.backend.port)]
@@ -19,13 +19,6 @@ locals {
   ]
 
   static_grants = [
-    # Cloudflare Tunnel -> Caddy (both on ingress host)
-    {
-      src = ["tag:public-gateway"]
-      dst = ["tag:ingress"]
-      ip  = ["443"]
-    },
-
     # Home Assistant -> ingress for ntfy-sh alerts
     {
       src = ["tag:home-automation"]

@@ -14,9 +14,3 @@ locals {
 
   all_tags = distinct(concat(local.client_tags, local.host_tags))
 }
-
-data "cloudflare_zone" "main" {
-  filter = {
-    name = local.config.lab.domain
-  }
-}
