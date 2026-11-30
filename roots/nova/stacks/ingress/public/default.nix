@@ -1,8 +1,9 @@
 # The way in from the internet: a port of the house's address, forwarded
-# to the proxy's public listener.
+# to the proxy's public listener, and DNS that follows the address around.
 # Belongs on the machine `ingress.private` is on.
 {
   platform,
+  root,
   types,
   self,
   define,
@@ -14,6 +15,7 @@ let
   ingress.public = self;
   inherit (platform) host;
   inherit (platform.services)
+    cloudflare-ddns
     dhcp
     gateway
     proxy
@@ -52,6 +54,7 @@ in
     includes = [
       (proxy.public { interfaces = [ input.interface ]; })
       (ingress.public.forward { inherit (input) mac; })
+      (cloudflare-ddns.unit { credentials = root.stacks.ingress.private.values.cloudflare-token; })
     ];
   });
 }
