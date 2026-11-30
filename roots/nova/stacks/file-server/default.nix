@@ -106,7 +106,7 @@ in
                     };
 
                     phone = {
-                      addresses = [ "tcp://google-pixel-7" ];
+                      addresses = [ "tcp://pixel-7" ];
                       id = "7B5KM6T-7NXKMY5-KM7TIQJ-WFX2OBO-OHMZOPA-HAXTV5B-5RNKXFM-OEF5AAL";
                     };
                   };
