@@ -2,27 +2,56 @@
 # process: reboot the machine after adding this.
 #
 # Use `zfs-attach` and `zfs-detach` to decrypt/encrypt pools after boot.
-# Services depending on ZFS datasets should wait on `zfs.values.decryption-target`.
+# What runs from a dataset is bound to its mount with `zfs.lib.bind`.
 #
 # Pools are created by hand. See the file-server README.
 {
   lib,
   types,
   root,
-  self,
   define,
   ...
 }:
 
 let
   t = types;
-  zfs = self;
-  inherit (lib) concatMapStringsSep;
 in
 
 {
-  # The systemd target reached once datasets are decrypted and mounted.
-  values.decryption-target = "zfs-decryption.target";
+  /**
+    A NixOS module binding units to the mount of a dataset. They start
+    when `zfs-attach` mounts it and stop before it is unmounted. Pulled in
+    any sooner, they fail: systemd tries the mount, and its key isn't
+    loaded.
+
+    # Type
+
+    ```
+    bind :: String -> { services :: [String]?; sockets :: [String]?; } -> Module
+    ```
+  */
+  lib.bind =
+    mountpoint:
+    {
+      services ? [ ],
+      sockets ? [ ],
+    }:
+    { utils, ... }:
+    let
+      mount = "${utils.escapeSystemdPath mountpoint}.mount";
+
+      bound = {
+        bindsTo = [ mount ];
+        after = [ mount ];
+
+        # And not by boot, as most are.
+        wantedBy = lib.mkForce [ mount ];
+      };
+    in
+    {
+      systemd.services = lib.genAttrs services (_: bound);
+      systemd.sockets = lib.genAttrs sockets (_: bound);
+    };
 
   unit = define.unit (input: {
     # Mount points and the dataset at each: `{ "/mnt/tank" = "tank"; }`.
@@ -30,7 +59,12 @@ in
 
     provides = [
       (root.nixos.module (
-        { config, pkgs, ... }:
+        {
+          config,
+          pkgs,
+          utils,
+          ...
+        }:
 
         let
           # Example: "/mnt/tank" must be mounted before "/mnt/tank/library".
@@ -38,7 +72,7 @@ in
           topoSortedMounts = lib.pipe input.mounts [
             lib.attrsToList
             (lib.sortOn (mount: lib.stringLength mount.name))
-            (map (mount: mount.name))
+            (map (mount: "${utils.escapeSystemdPath mount.name}.mount"))
           ];
 
           hostId = lib.pipe config.networking.hostName [
@@ -75,31 +109,20 @@ in
           # only one host mounts the disk at once.
           networking.hostId = lib.mkDefault hostId;
 
-          # This is used by other units to defer start until FS mounts are ready.
-          systemd.targets.zfs-decryption = {
-            description = "ZFS Dataset Decryption";
-            wants = [ "local-fs.target" ];
-            after = [ "local-fs.target" ];
-
-            # Requiring the target starts it, and a target has nothing to
-            # wait for. Without this, a unit pulled in at boot would bring
-            # it up and run on the bare directory under the mount point.
-            unitConfig.AssertPathIsMountPoint = topoSortedMounts;
-          };
-
           environment.systemPackages = [
             (pkgs.writeShellScriptBin "zfs-attach" ''
               set -euo pipefail
               zpool import -a
               zfs load-key -a
-              ${concatMapStringsSep "\n" (mountpoint: "mount ${mountpoint}") topoSortedMounts}
-              systemctl start ${zfs.values.decryption-target}
+
+              # Through systemd, and not `mount`: a mount unit starts what
+              # is bound to it only when it is started itself.
+              systemctl start ${lib.escapeShellArgs topoSortedMounts}
             '')
 
             (pkgs.writeShellScriptBin "zfs-detach" ''
               set -euo pipefail
-              systemctl stop ${zfs.values.decryption-target}
-              ${concatMapStringsSep "\n" (mountpoint: "umount ${mountpoint}") (lib.reverseList topoSortedMounts)}
+              systemctl stop ${lib.escapeShellArgs (lib.reverseList topoSortedMounts)}
               zfs unload-key -a
             '')
           ];
@@ -109,8 +132,8 @@ in
             fsType = "zfs";
 
             # Using `noauto` to prevent systemd from trying to mount the device at
-            # boot, which fails because it is encrypted. The `zfs-attach` command
-            # will mount the device later.
+            # boot, which fails because it is encrypted. It still gets a mount
+            # unit, which the `zfs-attach` command starts later.
             options = [
               "zfsutil"
               "noauto"

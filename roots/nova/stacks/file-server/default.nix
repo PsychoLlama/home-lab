@@ -63,32 +63,6 @@ in
 
           {
             deployment.tags = [ "file-server" ];
-            systemd.services.syncthing = {
-              requires = [ zfs.values.decryption-target ];
-              after = [ zfs.values.decryption-target ];
-
-              # Don't start automatically. Wait for pool decryption.
-              wantedBy = lib.mkForce [ zfs.values.decryption-target ];
-            };
-
-            # Applies the settings below, and requires Syncthing. Wanted at
-            # boot, it would start Syncthing before the pool is there.
-            systemd.services.syncthing-init = {
-              wantedBy = lib.mkForce [ zfs.values.decryption-target ];
-
-              # A target orders itself after what it wants, unless that is
-              # already ordered after it. Unsaid, this is a cycle through
-              # Syncthing, and systemd breaks it by not running this.
-              after = [ zfs.values.decryption-target ];
-            };
-
-            systemd.services.restic-rest-server = {
-              requires = [ zfs.values.decryption-target ];
-              after = [ zfs.values.decryption-target ];
-
-              # Don't start automatically. Wait for pool decryption.
-              wantedBy = lib.mkForce [ zfs.values.decryption-target ];
-            };
 
             services = {
               syncthing = {
@@ -163,6 +137,25 @@ in
           "/mnt/pool0/syncthing" = "pool0/syncthing";
         };
       })
+
+      # Nothing here runs until `zfs-attach`. `syncthing-init` applies the
+      # settings and requires Syncthing; restic's socket would otherwise
+      # listen from boot.
+      (nixos.module (
+        zfs.lib.bind "/mnt/pool0/syncthing" {
+          services = [
+            "syncthing"
+            "syncthing-init"
+          ];
+        }
+      ))
+
+      (nixos.module (
+        zfs.lib.bind "/mnt/pool0/restic" {
+          services = [ "restic-rest-server" ];
+          sockets = [ "restic-rest-server" ];
+        }
+      ))
 
       (restic-server.unit {
         data-dir = "/mnt/pool0/restic";

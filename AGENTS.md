@@ -38,7 +38,7 @@ The platform is loaded first and cannot see nova. Nothing in it names a host, an
 - A stack is where decisions meet: it includes capabilities, hands them input, and states what follows from the role (`vpn.tag "router"`, an `ingress.private` route).
 - Policy about the lab as a whole (the tailnet ACL, public DNS) is derived in `roots/nova/terraform.nix`, from what was stated.
 
-There are no NixOS option modules. A service is a unit: its input is typed by rhizome, including it is what enables it, and it writes straight to `nixos.module`. What others need to know about it is a value (`unifi.values.port`, `zfs.values.decryption-target`), a fact or a collection.
+There are no NixOS option modules. A service is a unit: its input is typed by rhizome, including it is what enables it, and it writes straight to `nixos.module`. What others need to know about it is a value (`unifi.values.port`, `restic-server.values.port`), a fact or a collection.
 
 ### Units
 
