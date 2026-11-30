@@ -1,5 +1,11 @@
 # Nova, the lab's only datacenter.
-{ platform, root, ... }:
+{
+  inputs,
+  nixpkgs,
+  platform,
+  root,
+  ...
+}:
 
 let
   inherit (root) devices hosts;
@@ -81,10 +87,19 @@ in
       [
         root.terraform.unit
 
-        hosts.nas-001.unit
-        hosts.rpi4-001.unit
-        hosts.rpi4-002.unit
-        hosts.rpi4-003.unit
+        # Machines on one system share its package set.
+        (nixpkgs.instance
+          {
+            source = inputs.nixpkgs;
+            system = "aarch64-linux";
+          }
+          [
+            hosts.nas-001.unit
+            hosts.rpi4-001.unit
+            hosts.rpi4-002.unit
+            hosts.rpi4-003.unit
+          ]
+        )
 
         devices.access-point.unit
         devices.xbox.unit

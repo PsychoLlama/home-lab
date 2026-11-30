@@ -25,7 +25,6 @@ in
   scope = define.scope { };
 
   name = fact t.str;
-  system = fact t.str;
 
   # IPv4 address of the primary network interface.
   address = fact t.str;

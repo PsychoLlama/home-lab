@@ -4,9 +4,9 @@ NixOS configurations for my home lab infrastructure.
 
 ## Architecture
 
-`flake.nix` declares inputs and every output.
+`flake.nix` declares inputs, loads the roots and evaluates one tree. Every output is stated by a unit in it.
 
-The lab is described with [rhizome](https://github.com/PsychoLlama/rhizome.nix) in two trees. `flake.nix` loads the platform, hands it to nova, evaluates the datacenter once and reads everything from the result: the colmena hive, the Terraform config, who decrypts which secret, and a graph.
+The lab is described with [rhizome](https://github.com/PsychoLlama/rhizome.nix). Each directory of `roots/` is one `rhizome.load` root, exported as `rhizome.roots.<name>`. Later ones build on earlier ones.
 
 - **`roots/platform/`**: Capabilities. What a machine can be given. A capability takes every decision as input and makes none.
   - `datacenter`, `host`, `user`: the scopes and their facts. `nixos`, `home`, `secrets`: what turns a tree into machines.
@@ -17,6 +17,13 @@ The lab is described with [rhizome](https://github.com/PsychoLlama/rhizome.nix) 
   - `hosts/default.nix`: what every machine gets (the baseline, the tailnet, root's shell), and the instance each is made from.
   - `terraform.nix`: what the lab's cloud resources are told about it.
   - `stacks/`: how it is run. A stack is a role (`router`, `file-server`) built from services.
+- **`roots/flake/`**: What the flake returns, read from the lab: the colmena hive, the Terraform config, who decrypts which secret, the unit tests.
+  - `per-system/`: VM tests, packages, the dev shell, the graph.
+
+`nixpkgs` and `flake`, as unit file arguments, are the roots rhizome ships (`inputs.rhizome.roots`).
+
+- A machine is built from the package set it sits in: nova wraps its hosts in a `nixpkgs.instance`, one per system.
+- An output is stated as `flake.output`, or `flake.per-system.package` and `dev-shell`. Nothing is added to `flake.nix`.
 
 The platform is loaded first and cannot see nova. Nothing in it names a host, an address or a domain, and it holds no secrets: a service that needs one takes the file as input.
 
@@ -37,7 +44,7 @@ There are no NixOS option modules. A service is a unit: its input is typed by rh
 
 `rhizome.load` mirrors each directory: `roots/platform/services/ntfy.nix` is `services.ntfy`, and `roots/nova/stacks/router.nix` is `stacks.router`. A directory's `default.nix` sits beside its files, and may not share a name with one. Files starting with `_` and `*.test.nix` are skipped.
 
-Every file receives `define`, the builders; `self`, what the file returns; `types`, for typing input, facts and collections; and `root`, the root it is in. A file in `roots/nova/` also receives `platform`. A file returns an attrset, and `load` checks it:
+Every file receives `define`, the builders; `self`, what the file returns; `types`, for typing input, facts and collections; and `root`, the root it is in. A file in `roots/nova/` also receives `platform`, and one in `roots/flake/` both `platform` and `nova`. A file returns an attrset, and `load` checks it:
 
 - Every attribute is a definition made with `define`, and takes its name from the attribute and the file's path: `tag = define.collection { … }` in `roots/platform/services/vpn` is `services.vpn.tag`.
 - Two attributes are not definitions: `lib` holds functions (`dhcp.lib.client-id`, `test.lib.nodes`) and `values` holds constants (`unifi.values.port`, `router.values.interfaces`).
@@ -89,10 +96,12 @@ A unit never looks at another machine's config. It states a fact or adds to a co
 | Fact or collection | Stated by | Read by |
 | --- | --- | --- |
 | `datacenter.zone`, `datacenter.networks` | the datacenter instance (networks arrive with everything derived from their CIDR, and their IPv6 `subnet-id`) | anything |
-| `host.name`, `host.system`, `host.address`, `host.keys` | the host instance | units on that host |
+| `host.name`, `host.address`, `host.keys` | the host instance | units on that host |
+| `nixpkgs.set`, `nixpkgs.system` | the `nixpkgs.instance` around the hosts, or a system of the flake | `platform.nixos.unit`, and the flake's per-system units |
+| `nixos.machine`, `test.vm`, `terraform.config` | each host, a unit with a VM test, `nova.terraform` | `roots/flake`, which returns them as outputs |
 | `user.name` | the user instance, inside a host | units set up for that user |
 | `home.file`, `home.xdg.config.file` | a unit wanting a file in the user's home directory, or under its `.config` | `platform.home`, which links it there when the system activates |
-| `nixos.module` | every unit | `platform.nixos.unit`, which hands colmena a machine |
+| `nixos.module` | every unit | `platform.nixos.unit`, which states a `nixos.machine` |
 | `vpn.tag` | a stack, naming the role it gives its host | `services.vpn`, which reports `vpn.node` to Terraform |
 | `metrics.scrape` | anything with metrics | `stacks.observability`, and Terraform for ACL grants |
 | `ingress.private`, `ingress.public` | a service wanting a name | `stacks.ingress.private`, Terraform |

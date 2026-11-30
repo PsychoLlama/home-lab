@@ -1,5 +1,6 @@
 {
   types,
+  nixpkgs,
   root,
   self,
   define,
@@ -20,11 +21,12 @@ in
     combine = map nixos.lib.locate;
   };
 
-  # A machine, ready to be built: its name, platform and modules.
+  # A machine, ready to be built: its name, modules, and the package set
+  # to build them with.
   machine = define.collection {
     type = {
-      name = t.str;
-      system = t.str;
+      name = host.name.type;
+      pkgs = nixpkgs.set.type;
       modules = t.list t.module;
     };
   };
@@ -51,21 +53,19 @@ in
   # Hands the host's modules to whoever builds it.
   unit = define.unit {
     uses = {
-      inherit (host) name system;
+      inherit (host) name;
+      pkgs = nixpkgs.set;
       modules = nixos.module;
     };
 
     provides =
       {
         name,
-        system,
+        pkgs,
         modules,
       }:
       [
-        (nixos.machine {
-          inherit name system;
-          inherit modules;
-        })
+        (nixos.machine { inherit name pkgs modules; })
       ];
   };
 }

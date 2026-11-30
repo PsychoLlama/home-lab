@@ -140,7 +140,6 @@ in
 
     type = {
       name = platform.host.name.type;
-      system = platform.host.system.type;
       address = platform.host.address.type;
       keys = t.default platform.host.keys.type [ ];
 
@@ -150,7 +149,6 @@ in
 
     includes = [
       (platform.host.name input.name)
-      (platform.host.system input.system)
       (platform.host.address input.address)
       (platform.host.keys input.keys)
 

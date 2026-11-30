@@ -11,7 +11,6 @@ in
     hosts.instance
       {
         name = "rpi4-003";
-        system = "aarch64-linux";
         address = "10.0.0.204";
         keys = [ "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIFsNbo3bbm0G11GAbRwnr944AitRyqoQMN4LG7rMsvpK" ];
       }
