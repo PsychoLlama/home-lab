@@ -1,8 +1,8 @@
 # Files of a program's config: what it reads from `.config`.
-{ units, define, ... }:
+{ root, define, ... }:
 
 let
-  inherit (units) home user;
+  inherit (root) home user;
 in
 
 {

@@ -2,14 +2,14 @@
 {
   lib,
   types,
-  units,
+  root,
   define,
   ...
 }:
 
 let
   t = types;
-  inherit (units)
+  inherit (root)
     datacenter
     host
     ingress

@@ -1,7 +1,7 @@
-{ units, ... }:
+{ root, ... }:
 
 let
-  inherit (units)
+  inherit (root)
     home
     nixos
     test

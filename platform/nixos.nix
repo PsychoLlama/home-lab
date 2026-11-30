@@ -1,6 +1,6 @@
 {
   types,
-  units,
+  root,
   self,
   define,
   ...
@@ -9,7 +9,7 @@
 let
   t = types;
   nixos = self;
-  inherit (units) host;
+  inherit (root) host;
 in
 
 {

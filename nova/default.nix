@@ -1,8 +1,8 @@
 # Nova, the lab's only datacenter.
-{ platform, units, ... }:
+{ platform, root, ... }:
 
 let
-  inherit (units) devices hosts;
+  inherit (root) devices hosts;
 
   inherit (platform.network.lib) v4;
 
@@ -79,7 +79,7 @@ in
         };
       }
       [
-        units.terraform.unit
+        root.terraform.unit
 
         hosts.nas-001.unit
         hosts.rpi4-001.unit

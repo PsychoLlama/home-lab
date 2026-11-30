@@ -24,7 +24,7 @@ test-unit file="":
 
 # Draw how the lab's units are connected, as `nova.svg`.
 graph:
-    nix eval --raw '.#graphs.nova' | nix shell nixpkgs#graphviz -c dot -Tsvg > nova.svg
+    nix build '.#graph' --out-link nova.svg
 
 # Update all flake inputs.
 update:

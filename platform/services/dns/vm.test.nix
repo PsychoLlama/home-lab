@@ -1,13 +1,13 @@
 {
   lib,
   rhizome,
-  units,
+  root,
   ...
 }:
 
 let
-  inherit (units) nixos test;
-  inherit (units.services) dns;
+  inherit (root) nixos test;
+  inherit (root.services) dns;
 in
 
 {

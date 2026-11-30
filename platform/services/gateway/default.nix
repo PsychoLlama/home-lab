@@ -11,7 +11,7 @@
 {
   lib,
   types,
-  units,
+  root,
   self,
   define,
   ...
@@ -20,7 +20,7 @@
 let
   t = types;
   gateway = self;
-  inherit (units) datacenter nixos test;
+  inherit (root) datacenter nixos test;
 in
 
 {

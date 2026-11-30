@@ -4,7 +4,7 @@
 {
   lib,
   types,
-  units,
+  root,
   self,
   define,
   ...
@@ -13,7 +13,7 @@
 let
   t = types;
   secrets = self;
-  inherit (units) host nixos;
+  inherit (root) host nixos;
 
   optional = type: t.default (t.either type t.null) null;
 in

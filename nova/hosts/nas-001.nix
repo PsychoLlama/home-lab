@@ -1,9 +1,9 @@
 # Storage.
-{ platform, units, ... }:
+{ platform, root, ... }:
 
 let
   inherit (platform) hardware nixos;
-  inherit (units) hosts stacks;
+  inherit (root) hosts stacks;
 in
 
 {

@@ -4,7 +4,7 @@
 {
   lib,
   types,
-  units,
+  root,
   self,
   define,
   ...
@@ -13,14 +13,14 @@
 let
   t = types;
   dns = self;
-  inherit (units)
+  inherit (root)
     datacenter
     host
     metrics
     nixos
     test
     ;
-  inherit (units.services) discovery;
+  inherit (root.services) discovery;
 
   optional = type: t.default (t.either type t.null) null;
 

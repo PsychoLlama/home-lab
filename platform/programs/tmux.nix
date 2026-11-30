@@ -1,9 +1,9 @@
-{ units, define, ... }:
+{ root, define, ... }:
 
 {
   unit = define.unit {
     provides = [
-      (units.nixos.module (
+      (root.nixos.module (
         { pkgs, ... }:
         {
           programs.tmux = {

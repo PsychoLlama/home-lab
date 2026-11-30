@@ -1,13 +1,13 @@
 {
   lib,
   rhizome,
-  units,
+  root,
   ...
 }:
 
 let
-  inherit (units) nixos test;
-  inherit (units.services) dhcp dns gateway;
+  inherit (root) nixos test;
+  inherit (root.services) dhcp dns gateway;
 
   # Answered by the gateway's DNS server.
   zone = "lab.test";

@@ -1,8 +1,8 @@
 # Machine metrics. Every machine in the lab runs it.
-{ units, define, ... }:
+{ root, define, ... }:
 
 let
-  inherit (units)
+  inherit (root)
     host
     metrics
     nixos

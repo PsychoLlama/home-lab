@@ -2,7 +2,7 @@
 # private repository per user.
 {
   types,
-  units,
+  root,
   self,
   define,
   ...
@@ -11,7 +11,7 @@
 let
   t = types;
   restic-server = self;
-  inherit (units) nixos secrets;
+  inherit (root) nixos secrets;
 
   # Directory where backups are stored.
   data-dir = t.default t.str "/var/lib/restic";

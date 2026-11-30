@@ -11,7 +11,7 @@
 {
   lib,
   types,
-  units,
+  root,
   self,
   define,
   ...
@@ -20,11 +20,11 @@
 let
   t = types;
   home = self;
-  inherit (units) nixos test user;
+  inherit (root) nixos test user;
 
   # Where each user's tree is kept, under `/etc`. `MANAGED` in `link.py`
   # names it too.
-  root = "home-files";
+  etc-dir = "home-files";
 in
 
 {
@@ -44,7 +44,7 @@ in
     uses = {
       inherit (user) name;
       files = home.file;
-      configs = units.home.xdg.config.file;
+      configs = root.home.xdg.config.file;
     };
 
     provides =
@@ -97,7 +97,7 @@ in
 
                   value = {
                     type = "symlink";
-                    source = "/etc/${root}/${name}/${file.path}";
+                    source = "/etc/${etc-dir}/${name}/${file.path}";
                   };
                 }) entries
               );
@@ -126,7 +126,7 @@ in
               }
             ];
 
-            environment.etc."${root}/${name}".source = tree;
+            environment.etc."${etc-dir}/${name}".source = tree;
 
             # Runs as the user, so nothing they put in their home directory
             # can point the linker at a file they couldn't write themselves.

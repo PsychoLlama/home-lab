@@ -1,8 +1,8 @@
-{ units, define, ... }:
+{ root, define, ... }:
 
 let
-  inherit (units) nixos;
-  inherit (units.programs) nushell;
+  inherit (root) nixos;
+  inherit (root.programs) nushell;
 in
 
 {

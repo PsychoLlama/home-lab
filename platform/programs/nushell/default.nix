@@ -1,7 +1,7 @@
 {
   lib,
   types,
-  units,
+  root,
   self,
   define,
   ...
@@ -9,7 +9,7 @@
 
 let
   nushell = self;
-  inherit (units)
+  inherit (root)
     home
     nixos
     test

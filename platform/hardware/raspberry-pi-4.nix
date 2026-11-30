@@ -1,5 +1,5 @@
 {
-  units,
+  root,
   inputs,
   define,
   ...
@@ -8,7 +8,7 @@
 {
   unit = define.unit {
     provides = [
-      (units.nixos.module (
+      (root.nixos.module (
         { pkgs, ... }:
         {
           # We don't import `nixos-hardware.nixosModules.raspberry-pi-4` anymore. It

@@ -38,10 +38,10 @@
       rhizome = inputs.rhizome.lib;
 
       # What a machine can be given, knowing nothing of this lab.
-      platform = rhizome.load ./platform { inherit inputs lib rhizome; };
+      platform = rhizome.load { name = "platform"; } ./platform { inherit inputs lib rhizome; };
 
       # This lab, built from the platform.
-      nova = rhizome.load ./nova {
+      nova = rhizome.load { name = "nova"; } ./nova {
         inherit
           inputs
           lib
@@ -83,7 +83,7 @@
       eachSystem = lib.flip lib.mapAttrs packages;
 
       # Tests live beside the file they cover: `foo.nix` is tested by
-      # `foo.test.nix`. Each receives what its neighbours do: `units` is the
+      # `foo.test.nix`. Each receives what its neighbours do: `root` is the
       # root it sits in.
       testsIn =
         root: args:
@@ -128,15 +128,12 @@
         _: entries: [ nova.hosts.values.keys.admin ] ++ lib.concatMap (entry: entry.keys) entries
       ) (lib.groupBy (entry: fromRoot entry.file) (lab.collect platform.secrets.recipients));
 
-      # Who writes what to whom, as Graphviz. See `just graph`.
-      graphs.nova = rhizome.render.dot { inherit display; } lab.routes;
-
       # The unit test suite as data, for `nix-unit --flake .#libTests`.
       libTests = lib.listToAttrs (
-        testsIn ./platform { units = platform; }
+        testsIn ./platform { root = platform; }
         ++ testsIn ./nova {
           inherit platform;
-          units = nova;
+          root = nova;
         }
       );
 
@@ -144,6 +141,13 @@
         _: pkgs: {
           # What the lab's machines say about themselves, as JSON for Terraform.
           terraform-config = (pkgs.formats.json { }).generate "terraform-config.json" self.terraform;
+
+          # Who writes what to whom, as a picture. See `just graph`.
+          graph = pkgs.callPackage rhizome.render.dot {
+            inherit (lab) routes;
+            inherit display;
+            format = "svg";
+          };
         }
       );
 

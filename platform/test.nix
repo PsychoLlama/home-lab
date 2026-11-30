@@ -4,7 +4,7 @@
 {
   lib,
   rhizome,
-  units,
+  root,
   inputs,
   self,
   define,
@@ -14,7 +14,7 @@
 let
   t = rhizome.types;
   test = self;
-  inherit (units) datacenter host nixos;
+  inherit (root) datacenter host nixos;
 in
 
 {
@@ -95,7 +95,9 @@ in
   lib.nodes =
     tree:
     lib.listToAttrs (
-      map (node: lib.nameValuePair node.name node.module) ((rhizome.eval { } tree).collect test.node)
+      map (node: lib.nameValuePair node.name node.module) (
+        (rhizome.eval { name = "test"; } tree).collect test.node
+      )
     );
 
   # A VM test of the unit that states it: the path of a `vm.test.nix`
@@ -107,7 +109,7 @@ in
 
   /**
     The NixOS test in a `vm.test.nix`, under the name given. The file is a
-    function of `lib`, `rhizome` and `units`, returning the test's machines
+    function of `lib`, `rhizome` and `root`, returning the test's machines
     as a `tree` and a `script` to drive them.
 
     # Type
@@ -122,7 +124,7 @@ in
       written = t.validate "test.vm: ${name}" (t.from {
         tree = t.any;
         script = t.str;
-      }) (import file { inherit lib rhizome units; });
+      }) (import file { inherit lib rhizome root; });
     in
     {
       # A test is named by where it is, and a store path can't hold a slash.

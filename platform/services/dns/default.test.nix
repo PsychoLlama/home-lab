@@ -1,7 +1,7 @@
-{ lib, units, ... }:
+{ lib, root, ... }:
 
 let
-  inherit (units.services.dns.lib) authoritative;
+  inherit (root.services.dns.lib) authoritative;
 in
 
 {

@@ -3,7 +3,7 @@
 {
   lib,
   types,
-  units,
+  root,
   self,
   define,
   ...
@@ -12,7 +12,7 @@
 let
   t = types;
   vpn = self;
-  inherit (units)
+  inherit (root)
     datacenter
     host
     nixos

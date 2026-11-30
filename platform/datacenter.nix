@@ -3,7 +3,7 @@
 {
   lib,
   types,
-  units,
+  root,
   self,
   define,
   ...
@@ -12,7 +12,7 @@
 let
   t = types;
   datacenter = self;
-  inherit (units.network.lib) v4;
+  inherit (root.network.lib) v4;
 
   pool = {
     start = t.str;

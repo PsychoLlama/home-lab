@@ -2,7 +2,7 @@
 # their files, and the programs set up for them.
 {
   types,
-  units,
+  root,
   self,
   define,
   ...
@@ -27,7 +27,7 @@ in
 
     includes = [
       (user.name input.name)
-      units.home.unit
+      root.home.unit
     ];
   });
 }

@@ -1,12 +1,12 @@
 {
   lib,
-  units,
+  root,
   ...
 }:
 
 let
-  inherit (units) nixos test;
-  inherit (units.services) dhcp dns;
+  inherit (root) nixos test;
+  inherit (root.services) dhcp dns;
 
   gateway = "10.0.5.3";
   reserved = "10.0.5.68";

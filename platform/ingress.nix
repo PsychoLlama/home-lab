@@ -2,14 +2,14 @@
 # machine terminates that kind of traffic picks it up.
 {
   types,
-  units,
+  root,
   define,
   ...
 }:
 
 let
   t = types;
-  inherit (units) datacenter host;
+  inherit (root) datacenter host;
 in
 
 {

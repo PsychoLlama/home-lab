@@ -1,8 +1,8 @@
-{ units, ... }:
+{ root, ... }:
 
 let
-  inherit (units) nixos test user;
-  inherit (units.programs) nushell starship;
+  inherit (root) nixos test user;
+  inherit (root.programs) nushell starship;
 in
 
 {

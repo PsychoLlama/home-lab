@@ -8,7 +8,7 @@
 {
   lib,
   types,
-  units,
+  root,
   self,
   define,
   ...
@@ -29,7 +29,7 @@ in
     type.mounts = t.attrs-of t.str;
 
     provides = [
-      (units.nixos.module (
+      (root.nixos.module (
         { config, pkgs, ... }:
 
         let

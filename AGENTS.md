@@ -37,7 +37,7 @@ There are no NixOS option modules. A service is a unit: its input is typed by rh
 
 `rhizome.load` mirrors each directory: `platform/services/ntfy.nix` is `services.ntfy`, and `nova/stacks/router.nix` is `stacks.router`. A directory's `default.nix` sits beside its files, and may not share a name with one. Files starting with `_` and `*.test.nix` are skipped.
 
-Every file receives `define`, the builders; `self`, what the file returns; `types`, for typing input, facts and collections; and `units`, the tree it is in. A file in `nova/` also receives `platform`. A file returns an attrset, and `load` checks it:
+Every file receives `define`, the builders; `self`, what the file returns; `types`, for typing input, facts and collections; and `root`, the root it is in. A file in `nova/` also receives `platform`. A file returns an attrset, and `load` checks it:
 
 - Every attribute is a definition made with `define`, and takes its name from the attribute and the file's path: `tag = define.collection { … }` in `platform/services/vpn` is `services.vpn.tag`.
 - Two attributes are not definitions: `lib` holds functions (`dhcp.lib.client-id`, `test.lib.nodes`) and `values` holds constants (`unifi.values.port`, `router.values.interfaces`).
@@ -58,10 +58,10 @@ Conventions:
 - A fact or collection belongs to the unit that reads it: `dhcp.reservation` is in `services/dhcp`. What several units read sits at the top of `platform/`.
 
 ```nix
-{ lib, types, units, define, ... }:
+{ lib, types, root, define, ... }:
 
 let
-  inherit (units) datacenter host ingress metrics nixos;
+  inherit (root) datacenter host ingress metrics nixos;
 in
 
 {
@@ -173,17 +173,17 @@ provides = [
 
 - Nothing registers a test. It runs because the lab uses the unit.
 - A unit nothing in `nova/` includes has its test left out.
-- The file is not a unit file: it is a function of `lib`, `rhizome` and `units` returning `tree` and `script`.
+- The file is not a unit file: it is a function of `lib`, `rhizome` and `root` returning `tree` and `script`.
 - One test per directory. A unit that is a single file becomes a directory to hold its test.
 
 It describes its machines as a tree, the same way the lab is described, using the stand-in instances in `platform/test.nix`:
 
 ```nix
-{ units, ... }:
+{ root, ... }:
 
 let
-  inherit (units) nixos test;
-  inherit (units.services) dhcp;
+  inherit (root) nixos test;
+  inherit (root.services) dhcp;
 in
 
 {
@@ -206,7 +206,7 @@ A test host gets only what the test gives it: no baseline, no VPN. The test data
 
 - Powered by `nix-unit`, grouped by filename.
 - Run with `just test-unit [file_path]`. Omitting the arg runs all of them.
-- Files matching `{name}.test.nix` under `platform/` or `nova/` load automatically, except `vm.test.nix`. Each receives `lib`, `rhizome` and the `units` of its tree, and `platform` under `nova/`.
+- Files matching `{name}.test.nix` under `platform/` or `nova/` load automatically, except `vm.test.nix`. Each receives `lib`, `rhizome` and the `root` it is in, and `platform` under `nova/`.
 - Co-locate unit tests with the file they test and a symmetric name.
 - Useful for standalone Nix functions with significant complexity (rare).
 
