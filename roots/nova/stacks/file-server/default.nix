@@ -73,7 +73,14 @@ in
 
             # Applies the settings below, and requires Syncthing. Wanted at
             # boot, it would start Syncthing before the pool is there.
-            systemd.services.syncthing-init.wantedBy = lib.mkForce [ zfs.values.decryption-target ];
+            systemd.services.syncthing-init = {
+              wantedBy = lib.mkForce [ zfs.values.decryption-target ];
+
+              # A target orders itself after what it wants, unless that is
+              # already ordered after it. Unsaid, this is a cycle through
+              # Syncthing, and systemd breaks it by not running this.
+              after = [ zfs.values.decryption-target ];
+            };
 
             systemd.services.restic-rest-server = {
               requires = [ zfs.values.decryption-target ];
