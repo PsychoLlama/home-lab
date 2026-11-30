@@ -14,7 +14,7 @@ fmt:
 fmt-check:
     treefmt --fail-on-change
 
-# Run the `vm.test.nix` in a directory: `just test platform/services/dhcp`.
+# Run the `vm.test.nix` in a directory: `just test roots/platform/services/dhcp`.
 test path:
     @nix run '.#checks.'"$(nix eval --impure --raw --expr builtins.currentSystem)"'."{{ trim_end_match(path, "/") }}".driver'
 

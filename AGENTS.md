@@ -8,11 +8,11 @@ NixOS configurations for my home lab infrastructure.
 
 The lab is described with [rhizome](https://github.com/PsychoLlama/rhizome.nix) in two trees. `flake.nix` loads the platform, hands it to nova, evaluates the datacenter once and reads everything from the result: the colmena hive, the Terraform config, who decrypts which secret, and a graph.
 
-- **`platform/`**: Capabilities. What a machine can be given. A capability takes every decision as input and makes none.
+- **`roots/platform/`**: Capabilities. What a machine can be given. A capability takes every decision as input and makes none.
   - `datacenter`, `host`, `user`: the scopes and their facts. `nixos`, `home`, `secrets`: what turns a tree into machines.
   - `hardware/`, `services/`, `programs/`: what a machine can be and run. A program is for whoever logs in.
   - `ingress`, `metrics`: what several units talk over.
-- **`nova/`**: This lab. Every decision is made here.
+- **`roots/nova/`**: This lab. Every decision is made here.
   - `default.nix`, `hosts/`, `devices/`: what exists. The datacenter, its machines, and things on the network that aren't ours to configure.
   - `hosts/default.nix`: what every machine gets (the baseline, the tailnet, root's shell), and the instance each is made from.
   - `terraform.nix`: what the lab's cloud resources are told about it.
@@ -22,24 +22,24 @@ The platform is loaded first and cannot see nova. Nothing in it names a host, an
 
 ### Capabilities and decisions
 
-`platform/` is what could be true of any lab. `nova/` is what is true of this one. To place something, ask whether another lab would answer differently.
+`roots/platform/` is what could be true of any lab. `roots/nova/` is what is true of this one. To place something, ask whether another lab would answer differently.
 
 - A decision is nova's: a name, a domain, an address, a tag, who may reach what, which machine runs it, how often, whether at all.
 - A capability receives a decision as typed input, or leaves it to a stack to state. It never picks one, not even as a default that names something.
 - A capability states what is true of itself once it runs: that it listens here, serves metrics there, answers DNS at this address. Given its input, that is a fact and not a choice.
 - What a stack must know to decide on a capability's behalf is a `values` constant: `unifi.values.port`, for the stack that gives it a name.
 - A stack is where decisions meet: it includes capabilities, hands them input, and states what follows from the role (`vpn.tag "router"`, an `ingress.private` route).
-- Policy about the lab as a whole (the tailnet ACL, public DNS) is derived in `nova/terraform.nix`, from what was stated.
+- Policy about the lab as a whole (the tailnet ACL, public DNS) is derived in `roots/nova/terraform.nix`, from what was stated.
 
 There are no NixOS option modules. A service is a unit: its input is typed by rhizome, including it is what enables it, and it writes straight to `nixos.module`. What others need to know about it is a value (`unifi.values.port`, `zfs.values.decryption-target`), a fact or a collection.
 
 ### Units
 
-`rhizome.load` mirrors each directory: `platform/services/ntfy.nix` is `services.ntfy`, and `nova/stacks/router.nix` is `stacks.router`. A directory's `default.nix` sits beside its files, and may not share a name with one. Files starting with `_` and `*.test.nix` are skipped.
+`rhizome.load` mirrors each directory: `roots/platform/services/ntfy.nix` is `services.ntfy`, and `roots/nova/stacks/router.nix` is `stacks.router`. A directory's `default.nix` sits beside its files, and may not share a name with one. Files starting with `_` and `*.test.nix` are skipped.
 
-Every file receives `define`, the builders; `self`, what the file returns; `types`, for typing input, facts and collections; and `root`, the root it is in. A file in `nova/` also receives `platform`. A file returns an attrset, and `load` checks it:
+Every file receives `define`, the builders; `self`, what the file returns; `types`, for typing input, facts and collections; and `root`, the root it is in. A file in `roots/nova/` also receives `platform`. A file returns an attrset, and `load` checks it:
 
-- Every attribute is a definition made with `define`, and takes its name from the attribute and the file's path: `tag = define.collection { … }` in `platform/services/vpn` is `services.vpn.tag`.
+- Every attribute is a definition made with `define`, and takes its name from the attribute and the file's path: `tag = define.collection { … }` in `roots/platform/services/vpn` is `services.vpn.tag`.
 - Two attributes are not definitions: `lib` holds functions (`dhcp.lib.client-id`, `test.lib.nodes`) and `values` holds constants (`unifi.values.port`, `router.values.interfaces`).
 
 Conventions:
@@ -54,8 +54,8 @@ Conventions:
 - An instance is made from its scope: `platform.host.scope.instance (input: { … })`. A scope may have several: `hosts.instance` for the lab's machines, `test.host` for a bare one. Using one takes its input, then its members: `hosts.instance { name = "nas"; } [ … ]`. A host file exports exactly that as its `unit`.
 - One value is a fact: `define.fact { scope; type; }`, stated exactly once, or at most once with a `default`. Any number of values is a collection: `define.collection { scope; type; }`, read as a list unless it has a `combine`.
 - Build record types from the facts they carry: `name = host.name.type`, not `t.str`.
-- What belongs to no unit is a file in `platform/` exporting only `lib` (`network`).
-- A fact or collection belongs to the unit that reads it: `dhcp.reservation` is in `services/dhcp`. What several units read sits at the top of `platform/`.
+- What belongs to no unit is a file in `roots/platform/` exporting only `lib` (`network`).
+- A fact or collection belongs to the unit that reads it: `dhcp.reservation` is in `services/dhcp`. What several units read sits at the top of `roots/platform/`.
 
 ```nix
 { lib, types, root, define, ... }:
@@ -96,7 +96,7 @@ A unit never looks at another machine's config. It states a fact or adds to a co
 | `vpn.tag` | a stack, naming the role it gives its host | `services.vpn`, which reports `vpn.node` to Terraform |
 | `metrics.scrape` | anything with metrics | `stacks.observability`, and Terraform for ACL grants |
 | `ingress.private`, `ingress.public` | a service wanting a name | `stacks.ingress.private`, Terraform |
-| `dhcp.reservation`, `gateway.port-forward`, `discovery.host-record` | devices in `nova/devices` | `services.dhcp`, `services.gateway`, `services.discovery` |
+| `dhcp.reservation`, `gateway.port-forward`, `discovery.host-record` | devices in `roots/nova/devices` | `services.dhcp`, `services.gateway`, `services.discovery` |
 | `discovery.registry` | `services.discovery` | `services.dhcp`, to record leases, and `services.dns`, to serve them |
 | `dns.record` | `stacks.ingress.private` | the router's DNS |
 | `dns.nameserver`, `dns.authority` | the router's DNS | the router's DHCP, Terraform |
@@ -109,7 +109,7 @@ Rules worth knowing:
 - Rhizome checks the whole tree before anything is built: a value nobody reads, a fact nobody provides, and cycles between them are errors.
 - Leave that check on. `allow-unread` is only for the `host` facts, which an instance states whether or not its units care.
 - A tree that states something it has no reader for says so where it is stated: `(rhizome.discard dns.authority)`. Tests do this; the lab shouldn't need to.
-- A unit that both reads something scoped to the datacenter and provides something makes everything it provides depend on everything it reads. If that forms a cycle, split it: see `offers` beside `main` in `nova/stacks/router.nix`.
+- A unit that both reads something scoped to the datacenter and provides something makes everything it provides depend on everything it reads. If that forms a cycle, split it: see `offers` beside `main` in `roots/nova/stacks/router.nix`.
 - What a unit provides to can't depend on what it read. For a number of values that does (one `dns.record` per route), use one emission: `dns.record.each [ … ]`.
 - `just graph` draws who writes what to whom, as `nova.svg`.
 
@@ -159,7 +159,7 @@ A unit that reads an `.age` file says so once, beside the config that reads it:
 VM tests are flake checks, named by the directory they are in. Run them all with `nix flake check`, or one:
 
 ```sh
-just test platform/services/dhcp  # platform/services/dhcp/vm.test.nix
+just test roots/platform/services/dhcp  # roots/platform/services/dhcp/vm.test.nix
 ```
 
 A VM test is a `vm.test.nix` beside the unit it covers. The unit states it with what else it provides, and every test stated in the lab's tree becomes a flake check:
@@ -172,11 +172,11 @@ provides = [
 ```
 
 - Nothing registers a test. It runs because the lab uses the unit.
-- A unit nothing in `nova/` includes has its test left out.
+- A unit nothing in `roots/nova/` includes has its test left out.
 - The file is not a unit file: it is a function of `lib`, `rhizome` and `root` returning `tree` and `script`.
 - One test per directory. A unit that is a single file becomes a directory to hold its test.
 
-It describes its machines as a tree, the same way the lab is described, using the stand-in instances in `platform/test.nix`:
+It describes its machines as a tree, the same way the lab is described, using the stand-in instances in `roots/platform/test.nix`:
 
 ```nix
 { root, ... }:
@@ -206,7 +206,7 @@ A test host gets only what the test gives it: no baseline, no VPN. The test data
 
 - Powered by `nix-unit`, grouped by filename.
 - Run with `just test-unit [file_path]`. Omitting the arg runs all of them.
-- Files matching `{name}.test.nix` under `platform/` or `nova/` load automatically, except `vm.test.nix`. Each receives `lib`, `rhizome` and the `root` it is in, and `platform` under `nova/`.
+- Files matching `{name}.test.nix` under `roots/platform/` or `roots/nova/` load automatically, except `vm.test.nix`. Each receives `lib`, `rhizome` and the `root` it is in, and `platform` under `roots/nova/`.
 - Co-locate unit tests with the file they test and a symmetric name.
 - Useful for standalone Nix functions with significant complexity (rare).
 
@@ -255,7 +255,7 @@ OpenTofu (`tofu`) manages external infrastructure in `terraform/`:
 - **Cloudflare**: DNS for `selfhosted.city`
 - **Tailscale**: ACL policies
 
-HCL files in `terraform/*.tf` consume JSON assembled from collections by `nova/terraform.nix`. Ingress routes become DNS records, and routes and scrape targets become ACL grants. It needs no machine to be evaluated, so it is cheap: `nix eval --json .#terraform`.
+HCL files in `terraform/*.tf` consume JSON assembled from collections by `roots/nova/terraform.nix`. Ingress routes become DNS records, and routes and scrape targets become ACL grants. It needs no machine to be evaluated, so it is cheap: `nix eval --json .#terraform`.
 
 ```sh
 just terraform build-inputs  # Generate terraform/config.json from Nix

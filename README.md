@@ -16,7 +16,7 @@ Run 'em with `just test <directory>`:
 
 ```bash
 # Example:
-just test platform/services/dns
+just test roots/platform/services/dns
 ```
 
 Each test is a `vm.test.nix` beside the unit it covers, under [`platform`](https://github.com/PsychoLlama/home-lab/tree/main/platform). Or, cripple your machine by running all the tests:

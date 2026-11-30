@@ -38,10 +38,10 @@
       rhizome = inputs.rhizome.lib;
 
       # What a machine can be given, knowing nothing of this lab.
-      platform = rhizome.load { name = "platform"; } ./platform { inherit inputs lib rhizome; };
+      platform = rhizome.load { name = "platform"; } ./roots/platform { inherit inputs lib rhizome; };
 
       # This lab, built from the platform.
-      nova = rhizome.load { name = "nova"; } ./nova {
+      nova = rhizome.load { name = "nova"; } ./roots/nova {
         inherit
           inputs
           lib
@@ -130,8 +130,8 @@
 
       # The unit test suite as data, for `nix-unit --flake .#libTests`.
       libTests = lib.listToAttrs (
-        testsIn ./platform { root = platform; }
-        ++ testsIn ./nova {
+        testsIn ./roots/platform { root = platform; }
+        ++ testsIn ./roots/nova {
           inherit platform;
           root = nova;
         }
