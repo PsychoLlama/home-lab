@@ -4,7 +4,7 @@
 let
   inherit (platform) hardware nixos services;
   inherit (root) hosts stacks;
-  inherit (stacks.router.values) interfaces wan;
+  inherit (stacks.router.vars) interfaces wan;
 in
 
 {

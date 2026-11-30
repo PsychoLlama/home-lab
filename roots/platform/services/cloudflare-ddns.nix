@@ -13,12 +13,12 @@ let
   t = types;
   cloudflare-ddns = self;
   inherit (root) ingress nixos secrets;
-  inherit (cloudflare-ddns.values) secret;
+  inherit (cloudflare-ddns.vars) secret;
 in
 
 {
   # The name the credentials are decrypted under.
-  values.secret = "cloudflare-ddns";
+  vars.secret = "cloudflare-ddns";
 
   main = define.unit {
     uses.routes = ingress.public;

@@ -39,7 +39,7 @@ in
         (gateway.port-forward {
           inherit address;
           inherit (input) mac;
-          tcp = [ proxy.values.port ];
+          tcp = [ proxy.vars.port ];
         })
       ];
   });
@@ -54,7 +54,7 @@ in
     includes = [
       (proxy.public { interfaces = [ input.interface ]; })
       (ingress.public.forward { inherit (input) mac; })
-      (cloudflare-ddns.unit { credentials = root.stacks.ingress.private.values.cloudflare-token; })
+      (cloudflare-ddns.unit { credentials = root.stacks.ingress.private.vars.cloudflare-token; })
     ];
   });
 }

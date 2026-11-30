@@ -27,7 +27,7 @@ in
 
 {
   # Public keys of whoever runs the lab.
-  values.keys = {
+  vars.keys = {
     # Mine. Logs in as root, and decrypts and edits every secret.
     admin = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIHAMADENOb8Pe0kysfLc6BxK2VUiPMt57IOaDYa7J/M5";
 
@@ -100,8 +100,8 @@ in
 
             # Root access for deploys, and for me.
             users.users.root.openssh.authorizedKeys.keys = [
-              hosts.values.keys.deploy
-              hosts.values.keys.admin
+              hosts.vars.keys.deploy
+              hosts.vars.keys.admin
             ];
 
             system = {

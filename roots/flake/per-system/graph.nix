@@ -50,7 +50,7 @@ in
 
   unit = define.unit {
     uses = {
-      pkgs = nixpkgs.set;
+      inherit (nixpkgs) pkgs;
       inherit (flake) inputs;
       inherit (self) routes;
     };

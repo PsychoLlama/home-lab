@@ -13,7 +13,7 @@ in
 
 {
   # Where the web UI listens.
-  values.port = 8443;
+  vars.port = 8443;
 
   unit = define.unit (input: {
     type = {

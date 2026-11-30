@@ -92,11 +92,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1795993858,
-        "narHash": "sha256-8AkvaKjulMpyLisZFtJ9wPKMMASwS+LrHkTu2zHRiEo=",
+        "lastModified": 1796066291,
+        "narHash": "sha256-hoZ2HPm1RoZBXGlG5m0tdVEnL2fyyRZfHI3VZGvQy7s=",
         "owner": "PsychoLlama",
         "repo": "rhizome.nix",
-        "rev": "7f9f2a832b295b0f00ea8660c40a7f75093ba621",
+        "rev": "cf65cbf4b23e6fbffe0add79b6d8ddf39a10b3b9",
         "type": "github"
       },
       "original": {

@@ -27,7 +27,7 @@ let
     test
     ;
 
-  inherit (proxy.values)
+  inherit (proxy.vars)
     port
     public-port
     metrics-port
@@ -46,7 +46,7 @@ let
 in
 
 {
-  values = {
+  vars = {
     port = 443;
     public-port = 8443;
     metrics-port = 2019;

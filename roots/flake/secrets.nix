@@ -20,8 +20,7 @@
         (flake.output {
           secrets = lib.mapAttrs (
             # A file may be read by several units of one machine.
-            _: entries:
-            lib.unique ([ nova.hosts.values.keys.admin ] ++ lib.concatMap (entry: entry.keys) entries)
+            _: entries: lib.unique ([ nova.hosts.vars.keys.admin ] ++ lib.concatMap (entry: entry.keys) entries)
           ) (lib.groupBy (entry: root.lib.from-repo entry.file) recipients);
         })
       ];

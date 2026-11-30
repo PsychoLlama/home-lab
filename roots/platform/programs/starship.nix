@@ -13,7 +13,7 @@ in
 
 {
   unit = define.unit {
-    uses.pkgs = nixpkgs.set;
+    uses = { inherit (nixpkgs) pkgs; };
 
     provides = { pkgs }: [
       (nixos.module (

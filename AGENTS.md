@@ -34,11 +34,11 @@ The platform is loaded first and cannot see nova. Nothing in it names a host, an
 - A decision is nova's: a name, a domain, an address, a tag, who may reach what, which machine runs it, how often, whether at all.
 - A capability receives a decision as typed input, or leaves it to a stack to state. It never picks one, not even as a default that names something.
 - A capability states what is true of itself once it runs: that it listens here, serves metrics there, answers DNS at this address. Given its input, that is a fact and not a choice.
-- What a stack must know to decide on a capability's behalf is a `values` constant: `unifi.values.port`, for the stack that gives it a name.
+- What a stack must know to decide on a capability's behalf is a `vars` constant: `unifi.vars.port`, for the stack that gives it a name.
 - A stack is where decisions meet: it includes capabilities, hands them input, and states what follows from the role (`vpn.tag "router"`, an `ingress.private` route).
 - Policy about the lab as a whole (the tailnet ACL) is derived in `roots/nova/terraform.nix`, from what was stated.
 
-There are no NixOS option modules. A service is a unit: its input is typed by rhizome, including it is what enables it, and it writes straight to `nixos.module`. What others need to know about it is a value (`unifi.values.port`, `restic-server.values.port`), a fact or a collection.
+There are no NixOS option modules. A service is a unit: its input is typed by rhizome, including it is what enables it, and it writes straight to `nixos.module`. What others need to know about it is a value (`unifi.vars.port`, `restic-server.vars.port`), a fact or a collection.
 
 ### Units
 
@@ -47,12 +47,12 @@ There are no NixOS option modules. A service is a unit: its input is typed by rh
 Every file receives `define`, the builders; `self`, what the file returns; `types`, for typing input, facts and collections; and `root`, the root it is in. A file in `roots/nova/` also receives `platform`, and one in `roots/flake/` both `platform` and `nova`. A file returns an attrset, and `load` checks it:
 
 - Every attribute is a definition made with `define`, and takes its name from the attribute and the file's path: `tag = define.collection { … }` in `roots/platform/services/vpn` is `services.vpn.tag`.
-- Two attributes are not definitions: `lib` holds functions (`dhcp.lib.client-id`, `test.lib.nodes`) and `values` holds constants (`unifi.values.port`, `router.values.interfaces`).
+- Two attributes are not definitions: `lib` holds functions (`dhcp.lib.client-id`, `test.lib.nodes`) and `vars` holds constants (`unifi.vars.port`, `router.vars.interfaces`).
 
 Conventions:
 
 - **`unit` is what you include**: `services.ntfy.unit`, `stacks.router.unit`, `hosts.nas-001.unit`. It is one unit, or a group of things that belong together; the consumer doesn't care which.
-- Anything else is what the unit offers alongside: facts and collections (`services.vpn.tag`), parts, `lib`, `values`.
+- Anything else is what the unit offers alongside: facts and collections (`services.vpn.tag`), parts, `lib`, `vars`.
 - A file refers to its own definitions through `self`, aliased to the file's name in its `let`: `vpn = self;`, then `vpn.tag`. When the last name alone says little, alias the path: `ingress.private = self;` in `stacks/ingress/private`. Never `rec` or a `let` binding of a definition: it has no name until the file has returned it.
 - A unit is a record. What it states goes in `provides`.
 - A definition that takes input is a function of it, typed by `type`: `define.unit (input: { type.exit-node = …; })`.
@@ -97,7 +97,7 @@ A unit never looks at another machine's config. It states a fact or adds to a co
 | --- | --- | --- |
 | `datacenter.zone`, `datacenter.networks` | the datacenter instance (networks arrive with everything derived from their CIDR, and their IPv6 `subnet-id`) | anything |
 | `host.name`, `host.address`, `host.keys` | the host instance | units on that host |
-| `nixpkgs.set`, `nixpkgs.system` | the `nixpkgs.instance` around the hosts, or a system of the flake | a unit that needs a package outside a module, `platform.nixos.unit`, the flake's per-system units |
+| `nixpkgs.pkgs`, `nixpkgs.system` | the `nixpkgs.instance` around the hosts, or a system of the flake | a unit that needs a package outside a module, `platform.nixos.unit`, the flake's per-system units |
 | `nixos.machine`, `test.vm`, `terraform.config` | each host, a unit with a VM test, `nova.terraform` | `roots/flake`, which returns them as outputs |
 | `user.name` | the user instance, inside a host | units set up for that user |
 | `home.file`, `home.xdg.config.file` | a unit wanting a file in the user's home directory, or under its `.config` | `platform.home`, which links it there when the system activates |
@@ -135,7 +135,7 @@ user.instance { name = "root"; } [
 ```
 
 - `home.xdg.config.file` takes a path from `.config`, and `home.file` one from the home directory. Prefer the first.
-- `source` is a path. A unit that builds one reads `nixpkgs.set`.
+- `source` is a path. A unit that builds one reads `nixpkgs.pkgs`.
 - It works as `/etc` does. A user's files are one tree at `/etc/home-files/<user>`, swapped whole with each generation, and each file at home is a link to its place in it. A change of content never touches the home directory.
 - `platform.home` writes a manifest of those links per user, and `link.py` applies it as that user on activation: it plans every change first, then makes them.
 - A file no longer declared is removed. A file Nix didn't put there is never replaced: it fails the activation, and nothing is changed.
@@ -161,7 +161,7 @@ A unit that reads an `.age` file says so once, beside the config that reads it:
 ```
 
 - The machine decrypts it on activation. Read it at `config.age.secrets.<name>.path`.
-- `secrets.nix` encrypts each file to the admin key (`hosts.values.keys.admin`) and to the machines that asked.
+- `secrets.nix` encrypts each file to the admin key (`hosts.vars.keys.admin`) and to the machines that asked.
 - A capability takes the file as input and gives it to `secrets.use` itself. Never write `age.secrets` directly.
 
 ## Testing
@@ -184,7 +184,7 @@ provides = [
 - Nothing registers a test. It runs because the lab uses the unit.
 - A unit nothing in `roots/nova/` includes has its test left out.
 - The file is not a unit file: it is a function of `lib`, `pkgs`, `rhizome` and `root` returning `tree` and `script`.
-- `pkgs` is the set the test is built with. Units in the test read the same one as `nixpkgs.set`.
+- `pkgs` is the set the test is built with. Units in the test read the same one as `nixpkgs.pkgs`.
 - One test per directory. A unit that is a single file becomes a directory to hold its test.
 
 It describes its machines as a tree, the same way the lab is described, using the stand-in instances in `roots/platform/test.nix`:

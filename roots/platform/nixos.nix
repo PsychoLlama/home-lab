@@ -26,7 +26,7 @@ in
   machine = define.collection {
     type = {
       name = host.name.type;
-      pkgs = nixpkgs.set.type;
+      pkgs = nixpkgs.pkgs.type;
       modules = t.list t.module;
     };
   };
@@ -54,7 +54,7 @@ in
   unit = define.unit {
     uses = {
       inherit (host) name;
-      pkgs = nixpkgs.set;
+      inherit (nixpkgs) pkgs;
       modules = nixos.module;
     };
 

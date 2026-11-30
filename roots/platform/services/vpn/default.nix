@@ -31,7 +31,7 @@ in
 {
   # The address ranges every tailnet is numbered from. They are Tailscale's
   # own and the same for everyone.
-  values.networks = [
+  vars.networks = [
     "100.64.0.0/10"
     "fd7a:115c:a1e0::/48"
   ];

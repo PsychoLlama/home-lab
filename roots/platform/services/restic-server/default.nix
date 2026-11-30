@@ -20,7 +20,7 @@ let
 in
 
 {
-  values.port = 8000;
+  vars.port = 8000;
 
   server = define.unit (input: {
     type = { inherit data-dir; };
@@ -34,7 +34,7 @@ in
             dataDir = input.data-dir;
             appendOnly = true;
             privateRepos = true;
-            listenAddress = toString restic-server.values.port;
+            listenAddress = toString restic-server.vars.port;
             extraFlags = [
               "--htpasswd-file"
               config.age.secrets.${secret}.path

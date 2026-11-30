@@ -27,7 +27,7 @@ in
 
   unit = define.unit {
     uses = {
-      pkgs = nixpkgs.set;
+      inherit (nixpkgs) pkgs;
       snippets = nushell.config;
     };
 

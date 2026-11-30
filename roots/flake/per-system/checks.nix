@@ -15,7 +15,7 @@
   unit = define.unit {
     uses = {
       inherit (nixpkgs) system;
-      pkgs = nixpkgs.set;
+      inherit (nixpkgs) pkgs;
       tests = platform.test.vm;
     };
 

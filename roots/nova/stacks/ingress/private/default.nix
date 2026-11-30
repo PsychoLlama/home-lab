@@ -13,14 +13,14 @@ let
   ingress.private = self;
   inherit (platform) datacenter host;
   inherit (platform.services) dns proxy vpn;
-  inherit (ingress.private.values) cloudflare-token;
+  inherit (ingress.private.vars) cloudflare-token;
 in
 
 {
   # Cloudflare API token, for the zone's DNS.
   # Create at: https://dash.cloudflare.com/profile/api-tokens
   # Permissions: Zone DNS Edit + Zone Read for selfhosted.city
-  values.cloudflare-token = ./cloudflare-api-token.age;
+  vars.cloudflare-token = ./cloudflare-api-token.age;
 
   main = define.unit {
     uses = {

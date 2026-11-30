@@ -44,7 +44,7 @@ let
 in
 
 {
-  values = { inherit interfaces wan; };
+  vars = { inherit interfaces wan; };
 
   # What the router offers the rest of the lab. Kept apart from the
   # component below, which reads what the lab offers it: one component
@@ -64,7 +64,7 @@ in
           name = "unifi.${zone.domain}";
           backend = {
             host = name;
-            inherit (unifi.values) port;
+            inherit (unifi.vars) port;
           };
           tls-verify = false;
 
@@ -156,7 +156,7 @@ in
 
   # Ads and trackers, answered with nothing.
   blocklist = define.unit {
-    uses.pkgs = nixpkgs.set;
+    uses = { inherit (nixpkgs) pkgs; };
     provides = { pkgs }: [ (dns.hosts "${pkgs.stevenblack-blocklist}/hosts") ];
   };
 
@@ -186,7 +186,7 @@ in
 
       (dns.unit {
         interfaces = lib.attrValues interfaces ++ [ "tailscale0" ];
-        clients = vpn.values.networks;
+        clients = vpn.vars.networks;
         metrics = true;
         forward = [
           # MagicDNS for Tailscale hostnames (used by split-horizon CNAMEs)

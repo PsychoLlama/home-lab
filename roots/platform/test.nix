@@ -86,7 +86,7 @@ in
 
   /**
     The `nodes` of a NixOS test, from a tree of test hosts. `pkgs` is the
-    set the test is built with, read by units as `nixpkgs.set`.
+    set the test is built with, read by units as `nixpkgs.pkgs`.
 
     # Type
 
@@ -104,10 +104,10 @@ in
             scopes = [ nixpkgs.scope ];
           }
           [
-            (nixpkgs.set pkgs)
+            (nixpkgs.pkgs pkgs)
 
             # Few units read it.
-            (rhizome.discard nixpkgs.set)
+            (rhizome.discard nixpkgs.pkgs)
 
             tree
           ];

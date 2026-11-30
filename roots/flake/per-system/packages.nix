@@ -10,7 +10,7 @@
   unit = define.unit {
     uses = {
       inherit (nova.terraform) config;
-      pkgs = nixpkgs.set;
+      inherit (nixpkgs) pkgs;
     };
 
     provides =

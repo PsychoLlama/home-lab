@@ -43,7 +43,7 @@ in
           name = "restic.${zone.domain}";
           backend = {
             host = name;
-            inherit (restic-server.values) port;
+            inherit (restic-server.vars) port;
           };
         })
 

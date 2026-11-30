@@ -106,8 +106,8 @@ in
       start_all()
       proxy.wait_for_unit("caddy.service")
       proxy.wait_for_unit("nginx.service")
-      proxy.wait_for_open_port(${toString proxy.values.port})
-      proxy.wait_for_open_port(${toString proxy.values.public-port})
+      proxy.wait_for_open_port(${toString proxy.vars.port})
+      proxy.wait_for_open_port(${toString proxy.vars.public-port})
 
       def address(interface):
         return proxy.succeed(f"ip -4 -o addr show {interface} | awk '{{print $4}}' | cut -d/ -f1").strip()
@@ -115,7 +115,7 @@ in
       internet = address("eth1")
       trusted = address("eth2")
 
-      def get(via, name, path="/", port=${toString proxy.values.port}):
+      def get(via, name, path="/", port=${toString proxy.vars.port}):
         """The status and body of a request for a name, sent to an address."""
         return client.succeed(
           f"curl --silent --insecure --path-as-is --max-time 10 --resolve {name}:{port}:{via}"
@@ -148,7 +148,7 @@ in
         )
 
       with subtest("metrics are served without the admin API"):
-        metrics = ${toString proxy.values.metrics-port}
+        metrics = ${toString proxy.vars.metrics-port}
         assert "caddy_" in client.succeed(f"curl --silent --fail --max-time 10 http://{trusted}:{metrics}/metrics")
 
         status = client.succeed(
@@ -157,12 +157,12 @@ in
         assert status == "404", status
 
         # The admin API is there, and answers nobody else.
-        admin = ${toString proxy.values.admin-port}
+        admin = ${toString proxy.vars.admin-port}
         proxy.succeed(f"curl --silent --fail --max-time 10 http://localhost:{admin}/config/")
         client.fail(f"curl --silent --max-time 10 http://{trusted}:{admin}/config/")
 
       with subtest("the public server's own port is no way around it"):
-        port = ${toString proxy.values.public-port}
+        port = ${toString proxy.vars.public-port}
         assert get(internet, "private.example.com", port=port) == "404"
         assert get(internet, "both.example.com", "/hook/abc", port=port) == "public 200"
     '';

@@ -10,7 +10,7 @@
     uses = {
       inherit (nixpkgs) system;
       inherit (flake) inputs;
-      pkgs = nixpkgs.set;
+      inherit (nixpkgs) pkgs;
     };
 
     provides =
