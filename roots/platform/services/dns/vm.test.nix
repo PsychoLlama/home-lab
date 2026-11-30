@@ -1,5 +1,6 @@
 {
   lib,
+  pkgs,
   rhizome,
   root,
   ...
@@ -13,14 +14,14 @@ in
 {
   tree = test.datacenter { } [
     (test.host { name = "machine"; } [
+      (dns.hosts (
+        pkgs.writeText "hosts" ''
+          127.1.2.3  custom-host.arpa
+        ''
+      ))
+
       (dns.unit {
         interfaces = [ "eth1" ];
-
-        hosts =
-          pkgs:
-          pkgs.writeText "hosts" ''
-            127.1.2.3  custom-host.arpa
-          '';
 
         # These are not used, but it is important to test the generation
         # code paths to validate that at least the server does not crash.

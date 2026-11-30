@@ -91,6 +91,14 @@ in
     };
   };
 
+  # An `/etc/hosts` structured file to answer from. Can be used with
+  # `pkgs.stevenblack-blocklist` for DNS-level adblock.
+  hosts = define.fact {
+    scope = host.scope;
+    type = t.either t.path t.null;
+    default = null;
+  };
+
   lib = {
     /**
       The names a DNS server answers for, as suffixes: every discovery
@@ -133,10 +141,6 @@ in
       # Serve Prometheus metrics, and say so with a `metrics.scrape`.
       metrics = t.default t.bool false;
 
-      # An `/etc/hosts` structured file, given the package set. Can be used
-      # with `pkgs.stevenblack-blocklist` for DNS-level adblock.
-      hosts = optional t.function;
-
       # Where queries for other zones go. ORDER MATTERS. The first matching
       # zone is used even if a more specific zone is later in the list.
       forward = t.default (t.list {
@@ -158,6 +162,7 @@ in
       inherit (host) name address;
       inherit (datacenter) networks;
       inherit (discovery) registry;
+      inherit (dns) hosts;
       records = dns.record;
     };
 
@@ -167,6 +172,7 @@ in
         address,
         networks,
         registry,
+        hosts,
         records,
       }:
       let
@@ -314,7 +320,7 @@ in
                     prometheus 0.0.0.0:${toString metrics-port}
                   ''}
 
-                  hosts ${if input.hosts == null then pkgs.emptyFile else input.hosts pkgs} {
+                  hosts ${if hosts == null then pkgs.emptyFile else hosts} {
                     fallthrough
                     reload 0
                     ttl ${ttl}

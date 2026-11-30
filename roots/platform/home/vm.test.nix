@@ -1,4 +1,4 @@
-{ root, ... }:
+{ pkgs, root, ... }:
 
 let
   inherit (root)
@@ -15,7 +15,7 @@ in
       (user.instance { name = "root"; } [
         (home.file {
           path = ".config/app/config";
-          source = pkgs: pkgs.writeText "config" "root";
+          source = pkgs.writeText "config" "root";
         })
       ])
 
@@ -27,7 +27,7 @@ in
 
         (home.file {
           path = "dropped";
-          source = pkgs: pkgs.writeText "dropped" "dropped";
+          source = pkgs.writeText "dropped" "dropped";
         })
       ])
 

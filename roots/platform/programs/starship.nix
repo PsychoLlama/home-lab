@@ -1,4 +1,10 @@
-{ root, define, ... }:
+{
+  lib,
+  nixpkgs,
+  root,
+  define,
+  ...
+}:
 
 let
   inherit (root) nixos;
@@ -7,7 +13,9 @@ in
 
 {
   unit = define.unit {
-    provides = [
+    uses.pkgs = nixpkgs.set;
+
+    provides = { pkgs }: [
       (nixos.module (
         { pkgs, ... }:
         {
@@ -18,11 +26,7 @@ in
       # Nushell is the only shell here, so the prompt is set up in its config
       # rather than through `programs.starship`, which knows bash, zsh and fish.
       (nushell.config (
-        pkgs:
-
         let
-          inherit (pkgs) lib;
-
           init = pkgs.runCommand "starship-init.nu" { } ''
             ${lib.getExe pkgs.starship} init nu > "$out"
           '';

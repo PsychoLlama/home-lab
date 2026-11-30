@@ -5,6 +5,7 @@
 # them with udev on the host before adopting this.
 {
   lib,
+  nixpkgs,
   platform,
   self,
   define,
@@ -153,8 +154,16 @@ in
       ];
   };
 
+  # Ads and trackers, answered with nothing.
+  blocklist = define.unit {
+    uses.pkgs = nixpkgs.set;
+    provides = { pkgs }: [ (dns.hosts "${pkgs.stevenblack-blocklist}/hosts") ];
+  };
+
   unit = define.group {
     includes = [
+      router.blocklist
+
       (gateway.unit {
         inherit interfaces wan;
         advertise-dns = true;
@@ -179,8 +188,6 @@ in
         interfaces = lib.attrValues interfaces ++ [ "tailscale0" ];
         clients = vpn.values.networks;
         metrics = true;
-        hosts = pkgs: "${pkgs.stevenblack-blocklist}/hosts";
-
         forward = [
           # MagicDNS for Tailscale hostnames (used by split-horizon CNAMEs)
           {

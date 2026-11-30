@@ -97,7 +97,7 @@ A unit never looks at another machine's config. It states a fact or adds to a co
 | --- | --- | --- |
 | `datacenter.zone`, `datacenter.networks` | the datacenter instance (networks arrive with everything derived from their CIDR, and their IPv6 `subnet-id`) | anything |
 | `host.name`, `host.address`, `host.keys` | the host instance | units on that host |
-| `nixpkgs.set`, `nixpkgs.system` | the `nixpkgs.instance` around the hosts, or a system of the flake | `platform.nixos.unit`, and the flake's per-system units |
+| `nixpkgs.set`, `nixpkgs.system` | the `nixpkgs.instance` around the hosts, or a system of the flake | a unit that needs a package outside a module, `platform.nixos.unit`, the flake's per-system units |
 | `nixos.machine`, `test.vm`, `terraform.config` | each host, a unit with a VM test, `nova.terraform` | `roots/flake`, which returns them as outputs |
 | `user.name` | the user instance, inside a host | units set up for that user |
 | `home.file`, `home.xdg.config.file` | a unit wanting a file in the user's home directory, or under its `.config` | `platform.home`, which links it there when the system activates |
@@ -108,6 +108,7 @@ A unit never looks at another machine's config. It states a fact or adds to a co
 | `dhcp.reservation`, `gateway.port-forward`, `discovery.host-record` | devices in `roots/nova/devices` | `services.dhcp`, `services.gateway`, `services.discovery` |
 | `discovery.registry` | `services.discovery` | `services.dhcp`, to record leases, and `services.dns`, to serve them |
 | `dns.record` | `stacks.ingress.private` | the router's DNS |
+| `dns.hosts` | a stack with a hosts file to answer from (`router.blocklist`) | `services.dns` on that host |
 | `dns.nameserver`, `dns.authority` | the router's DNS | the router's DHCP, Terraform |
 | `secrets.recipients` | `secrets.use { name; file; }` | `secrets.nix` |
 
@@ -134,7 +135,7 @@ user.instance { name = "root"; } [
 ```
 
 - `home.xdg.config.file` takes a path from `.config`, and `home.file` one from the home directory. Prefer the first.
-- `source` is a path, or a function from `pkgs` to one.
+- `source` is a path. A unit that builds one reads `nixpkgs.set`.
 - It works as `/etc` does. A user's files are one tree at `/etc/home-files/<user>`, swapped whole with each generation, and each file at home is a link to its place in it. A change of content never touches the home directory.
 - `platform.home` writes a manifest of those links per user, and `link.py` applies it as that user on activation: it plans every change first, then makes them.
 - A file no longer declared is removed. A file Nix didn't put there is never replaced: it fails the activation, and nothing is changed.
@@ -182,7 +183,8 @@ provides = [
 
 - Nothing registers a test. It runs because the lab uses the unit.
 - A unit nothing in `roots/nova/` includes has its test left out.
-- The file is not a unit file: it is a function of `lib`, `rhizome` and `root` returning `tree` and `script`.
+- The file is not a unit file: it is a function of `lib`, `pkgs`, `rhizome` and `root` returning `tree` and `script`.
+- `pkgs` is the set the test is built with. Units in the test read the same one as `nixpkgs.set`.
 - One test per directory. A unit that is a single file becomes a directory to hold its test.
 
 It describes its machines as a tree, the same way the lab is described, using the stand-in instances in `roots/platform/test.nix`:

@@ -1,6 +1,7 @@
 {
   lib,
   types,
+  nixpkgs,
   root,
   self,
   define,
@@ -18,41 +19,37 @@ let
 in
 
 {
-  # More of `config.nu`, from a program that hooks into the shell. Given
-  # `pkgs`, returns the lines to add.
+  # More of `config.nu`, from a program that hooks into the shell.
   config = define.collection {
     scope = user.scope;
-    type = types.function;
+    type = types.str;
   };
 
   unit = define.unit {
-    uses.snippets = nushell.config;
+    uses = {
+      pkgs = nixpkgs.set;
+      snippets = nushell.config;
+    };
 
     provides =
-      { snippets }:
+      { pkgs, snippets }:
       [
         (test.vm ./vm.test.nix)
 
         (home.xdg.config.file {
           path = "nushell/env.nu";
 
-          source =
-            pkgs:
-            pkgs.writeText "env.nu" ''
-              ${lib.readFile ./env.nu}
-              ### Add custom libraries to the search path ###
-              $env.NU_LIB_DIRS ++= ["${./libraries}"]
-            '';
+          source = pkgs.writeText "env.nu" ''
+            ${lib.readFile ./env.nu}
+            ### Add custom libraries to the search path ###
+            $env.NU_LIB_DIRS ++= ["${./libraries}"]
+          '';
         })
 
         (home.xdg.config.file {
           path = "nushell/config.nu";
 
-          source =
-            pkgs:
-            pkgs.writeText "config.nu" (
-              lib.concatLines ([ (lib.readFile ./config.nu) ] ++ map (snippet: snippet pkgs) snippets)
-            );
+          source = pkgs.writeText "config.nu" (lib.concatLines ([ (lib.readFile ./config.nu) ] ++ snippets));
         })
 
         # The login shell, for this user and everyone else.

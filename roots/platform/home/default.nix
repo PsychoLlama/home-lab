@@ -35,8 +35,8 @@ in
       # Where it goes, relative to the home directory.
       path = t.str;
 
-      # What is found there: a path, or a function from `pkgs` to one.
-      source = t.either t.path t.function;
+      # What is found there.
+      source = t.path;
     };
   };
 
@@ -71,7 +71,7 @@ in
             tree = pkgs.linkFarm "home-files-${name}" (
               map (file: {
                 name = file.path;
-                path = "${if lib.isFunction file.source then file.source pkgs else file.source}";
+                path = "${file.source}";
               }) entries
             );
 

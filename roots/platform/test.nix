@@ -4,6 +4,7 @@
 {
   lib,
   rhizome,
+  nixpkgs,
   root,
   inputs,
   self,
@@ -84,21 +85,34 @@ in
   };
 
   /**
-    The `nodes` of a NixOS test, from a tree of test hosts.
+    The `nodes` of a NixOS test, from a tree of test hosts. `pkgs` is the
+    set the test is built with, read by units as `nixpkgs.set`.
 
     # Type
 
     ```
-    nodes :: Node | [Node] -> { [String] :: Module }
+    nodes :: Pkgs -> Node | [Node] -> { [String] :: Module }
     ```
   */
   lib.nodes =
-    tree:
-    lib.listToAttrs (
-      map (node: lib.nameValuePair node.name node.module) (
-        (rhizome.eval { name = "test"; } tree).collect test.node
-      )
-    );
+    pkgs: tree:
+    let
+      result =
+        rhizome.eval
+          {
+            name = "test";
+            scopes = [ nixpkgs.scope ];
+          }
+          [
+            (nixpkgs.set pkgs)
+
+            # Few units read it.
+            (rhizome.discard nixpkgs.set)
+
+            tree
+          ];
+    in
+    lib.listToAttrs (map (node: lib.nameValuePair node.name node.module) (result.collect test.node));
 
   # A VM test of the unit that states it: the path of a `vm.test.nix`
   # beside it. Reaches the root, so the tests collected are those of the
@@ -109,27 +123,40 @@ in
 
   /**
     The NixOS test in a `vm.test.nix`, under the name given. The file is a
-    function of `lib`, `rhizome` and `root`, returning the test's machines
-    as a `tree` and a `script` to drive them.
+    function of `lib`, `pkgs`, `rhizome` and `root`, returning the test's
+    machines as a `tree` and a `script` to drive them. `pkgs` is the set
+    the test is built with.
 
     # Type
 
     ```
-    check :: String -> Path -> Module
+    check :: Pkgs -> String -> Path -> Module
     ```
   */
   lib.check =
-    name: file:
+    pkgs: name: file:
     let
-      written = t.validate "test.vm: ${name}" (t.from {
-        tree = t.any;
-        script = t.str;
-      }) (import file { inherit lib rhizome root; });
+      written =
+        t.validate "test.vm: ${name}"
+          (t.from {
+            tree = t.any;
+            script = t.str;
+          })
+          (
+            import file {
+              inherit
+                lib
+                pkgs
+                rhizome
+                root
+                ;
+            }
+          );
     in
     {
       # A test is named by where it is, and a store path can't hold a slash.
       name = lib.replaceStrings [ "/" ] [ "-" ] name;
-      nodes = test.lib.nodes written.tree;
+      nodes = test.lib.nodes pkgs written.tree;
       testScript = written.script;
 
       # What every machine in the lab has, that modules may rely on.
