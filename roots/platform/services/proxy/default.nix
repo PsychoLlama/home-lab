@@ -258,38 +258,26 @@ in
 
     provides = [
       (nixos.module (
-        { config, lib, ... }:
-        let
-          chain = "proxy-public";
-        in
+        { lib, ... }:
         {
-          assertions = [
-            {
-              assertion = !config.networking.nftables.enable;
-              message = "proxy: the redirect to the public server is written for iptables.";
-            }
-          ];
+          networking.nftables.enable = true;
 
-          networking.firewall = {
-            interfaces = lib.genAttrs input.interfaces (_: {
-              allowedTCPPorts = [ public-port ];
-            });
+          networking.firewall.interfaces = lib.genAttrs input.interfaces (_: {
+            allowedTCPPorts = [ public-port ];
+          });
 
-            # A chain of its own, emptied each time: the firewall only
-            # clears what it made itself.
-            extraCommands = ''
-              ip46tables -t nat -N ${chain} 2>/dev/null || true
-              ip46tables -t nat -F ${chain}
-              ${lib.concatMapStrings (interface: ''
-                ip46tables -t nat -A ${chain} -i ${interface} -p tcp --dport ${toString port} -j REDIRECT --to-ports ${toString public-port}
-              '') input.interfaces}
-              ip46tables -t nat -C PREROUTING -j ${chain} 2>/dev/null || ip46tables -t nat -A PREROUTING -j ${chain}
-            '';
+          # Rewritten before the firewall sees it, which is why the port
+          # above is the public server's own.
+          networking.nftables.tables.proxy-public = {
+            family = "inet";
 
-            extraStopCommands = ''
-              ip46tables -t nat -D PREROUTING -j ${chain} 2>/dev/null || true
-              ip46tables -t nat -F ${chain} 2>/dev/null || true
-              ip46tables -t nat -X ${chain} 2>/dev/null || true
+            content = ''
+              chain prerouting {
+                type nat hook prerouting priority dstnat; policy accept;
+                iifname { ${
+                  lib.concatMapStringsSep ", " (interface: ''"${interface}"'') input.interfaces
+                } } tcp dport ${toString port} redirect to :${toString public-port} comment "to the public server"
+              }
             '';
           };
         }

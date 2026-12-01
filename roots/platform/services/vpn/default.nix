@@ -114,6 +114,11 @@ in
             # its own verdict, and ours would drop.
             networking.firewall.trustedInterfaces = [ "tailscale0" ];
 
+            # tailscaled keeps its rules in tables of its own. Reloading the
+            # firewall must leave them be, and a machine with an old
+            # `stateVersion` defaults to flushing everything.
+            networking.nftables.flushRuleset = false;
+
             # tailscaled reads the host's base resolver once at startup and never
             # re-reads it. It also registers itself with resolvconf exclusively, so
             # the merged `/etc/resolv.conf` lists only tailscaled, which it discards

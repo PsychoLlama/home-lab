@@ -64,6 +64,10 @@ in
             networking = {
               hostName = lib.mkDefault name;
               domain = host-domain;
+
+              # One firewall for every machine, whatever else it does:
+              # rules written for one are valid on all.
+              nftables.enable = true;
             };
 
             nix = {

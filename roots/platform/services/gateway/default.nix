@@ -122,11 +122,6 @@ in
             # Nothing is forwarded unless a rule below says so. The NAT
             # module allows the networks out and port forwards in.
             nftables.enable = true;
-
-            # Reload only the tables written here. Machines with an old
-            # `stateVersion` default to flushing everything, which takes
-            # the rules of Tailscale and of containers with it.
-            nftables.flushRuleset = false;
             firewall.filterForward = true;
 
             # Networks reach each other only as `reach` allows.

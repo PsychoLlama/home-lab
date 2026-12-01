@@ -86,6 +86,13 @@ in
               ];
             };
 
+            networking.nftables.enable = true;
+
+            # Podman keeps its rules in a table of its own. Reloading the
+            # firewall must leave it be, and a machine with an old
+            # `stateVersion` defaults to flushing everything.
+            networking.nftables.flushRuleset = false;
+
             # A gateway that filters what it forwards would otherwise drop
             # what the container sends out.
             networking.firewall.extraForwardRules = ''
