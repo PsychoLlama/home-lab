@@ -57,5 +57,6 @@ in
       state = "$env.CMD_DURATION_MS = 0; $env.LAST_EXIT_CODE = 0"
       prompt = machine.succeed(f"{shell} '{state}; do $env.PROMPT_COMMAND'")
       assert "machine" in prompt, prompt
+      assert "test." in prompt, prompt
   '';
 }

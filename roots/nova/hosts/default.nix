@@ -60,9 +60,6 @@ in
             # Build on each host rather than trying to build locally.
             deployment.buildOnTarget = true;
 
-            # Used in the SSH prompt.
-            environment.sessionVariables.DATACENTER = zone.datacenter;
-
             networking = {
               hostName = lib.mkDefault name;
               domain = "host.${zone.datacenter}.${zone.domain}";

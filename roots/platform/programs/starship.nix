@@ -7,15 +7,18 @@
 }:
 
 let
-  inherit (root) nixos;
+  inherit (root) datacenter nixos;
   inherit (root.programs) nushell;
 in
 
 {
   unit = define.unit {
-    uses = { inherit (nixpkgs) pkgs; };
+    uses = {
+      inherit (nixpkgs) pkgs;
+      inherit (datacenter) zone;
+    };
 
-    provides = { pkgs }: [
+    provides = { pkgs, zone }: [
       (nixos.module (
         { pkgs, ... }:
         {
@@ -36,19 +39,13 @@ in
 
             ### LEFT SIDE ###
             format = lib.concatStrings [
-              "$env_var"
+              "[${zone.datacenter}.](dimmed white)"
               "$hostname"
               " "
               "$directory"
               " "
               "$character"
             ];
-
-            env_var.DATACENTER = {
-              description = "Current datacenter";
-              format = "[$env_value.]($style)";
-              style = "dimmed white";
-            };
 
             hostname = {
               ssh_only = false;
