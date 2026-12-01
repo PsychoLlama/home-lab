@@ -26,7 +26,8 @@ in
 
   name = fact t.str;
 
-  # IPv4 address of the primary network interface.
+  # IPv4 address of the primary network interface, for a machine that
+  # keeps one.
   address = fact t.str;
 
   # SSH host keys, for encrypting secrets to this machine.

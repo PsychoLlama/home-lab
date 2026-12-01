@@ -1,6 +1,7 @@
 # The lab's machines: what every one of them gets, and the instance each
 # is made from. The machines themselves are the files beside this one.
 {
+  lib,
   platform,
   inputs,
   types,
@@ -140,7 +141,10 @@ in
 
     type = {
       name = host.name.type;
-      address = host.address.type;
+
+      # Only for a machine that keeps one. The rest take whatever DHCP
+      # leases them, and are found by name.
+      address = t.optional host.address.type;
       keys = t.default host.keys.type [ ];
 
       # Offer this machine as a way out to the internet.
@@ -149,7 +153,7 @@ in
 
     includes = [
       (host.name input.name)
-      (host.address input.address)
+      (lib.optional (input.address != null) (host.address input.address))
       (host.keys input.keys)
 
       hosts.baseline
