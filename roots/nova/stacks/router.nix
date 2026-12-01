@@ -30,7 +30,7 @@ let
     wifi
     ;
 
-  inherit (router.vars) interfaces wan;
+  inherit (router.vars) interfaces wan discoverable;
 in
 
 {
@@ -46,6 +46,13 @@ in
     };
 
     wan = "wan"; # Dongle to WAN
+
+    # The interfaces mDNS is carried between.
+    discoverable = [
+      interfaces.home
+      interfaces.datacenter
+      interfaces.iot
+    ];
   };
 
   # What the router offers the rest of the lab. Kept apart from the
@@ -121,18 +128,14 @@ in
               };
             };
 
-            # Bridge mDNS between my IoT, Guest, Home, and Datacenter LANs.
+            # Bridge mDNS between the networks that reach each other, so
+            # what is on one can be found from another.
             services.avahi = {
               enable = true;
               reflector = true;
               openFirewall = false;
               nssmdns4 = true;
-              allowInterfaces = [
-                interfaces.iot
-                interfaces.home
-                interfaces.guest
-                interfaces.datacenter
-              ];
+              allowInterfaces = discoverable;
             };
 
             # Don't use DNS servers advertised by the ISP.
@@ -141,15 +144,9 @@ in
             # Although not technically part of the home lab, this is still my home
             # router and some networking requirements are bound to bleed over.
             networking = {
-              firewall.interfaces =
-                let
-                  mdns = [ 5353 ];
-                in
-                {
-                  # Allow IoT devices to be discoverable from the Home LAN.
-                  ${interfaces.iot}.allowedUDPPorts = mdns;
-                  ${interfaces.home}.allowedUDPPorts = mdns;
-                };
+              firewall.interfaces = lib.genAttrs discoverable (_: {
+                allowedUDPPorts = [ 5353 ];
+              });
             };
           }
         ))
