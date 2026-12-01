@@ -69,6 +69,12 @@ in
               # One firewall for every machine, whatever else it does:
               # rules written for one are valid on all.
               nftables.enable = true;
+
+              # A server is found at its address. The rotating ones the
+              # kernel prefers by default hide a laptop from the websites
+              # it visits, and here would only move what DNS and firewall
+              # rules point at.
+              tempAddresses = "disabled";
             };
 
             nix = {
