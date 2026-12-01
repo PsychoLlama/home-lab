@@ -10,6 +10,7 @@ let
 
   gateway = "10.0.5.3";
   reserved = "10.0.5.68";
+  reserved-mac = "02:00:00:00:00:68";
 in
 
 {
@@ -34,7 +35,7 @@ in
 
           (dhcp.reservation {
             address = reserved;
-            client-id = dhcp.lib.client-id reserved;
+            mac = reserved-mac;
           })
 
           (nixos.module (
@@ -86,11 +87,11 @@ in
 
             networking = {
               useDHCP = false;
-              interfaces.eth1.useDHCP = true;
 
-              dhcpcd.extraConfig = ''
-                clientid ${dhcp.lib.client-id reserved}
-              '';
+              interfaces.eth1 = {
+                useDHCP = true;
+                macAddress = reserved-mac;
+              };
             };
           })
         ])

@@ -29,14 +29,13 @@ in
   # Where metrics are served, when asked for.
   vars.metrics-port = 9547;
 
-  # A fixed address for one client, known by its MAC or by a client ID.
+  # A fixed address for one client, known by its MAC address.
   reservation = define.collection {
     scope = datacenter.scope;
 
     type = {
       address = t.str;
-      mac = t.optional t.str;
-      client-id = t.optional t.str;
+      mac = t.str;
     };
   };
 
@@ -63,40 +62,6 @@ in
 
         # Subnet IDs must never be zero.
         (builtins.add 1)
-      ];
-
-    /**
-      A DHCP client identifier for an IPv4 address. Useful to "hard-code"
-      the address but keep the router, DNS, and other fields dynamic.
-
-      A hex string, for compatibility with Kea.
-
-      # Type
-
-      ```
-      client-id :: String -> String
-      ```
-    */
-    client-id =
-      address:
-      lib.pipe address [
-        # ["127", "0", "0", "1"]
-        (lib.splitString ".")
-
-        # [127, 0, 0, 1]
-        (map lib.strings.toInt)
-
-        # ["7F", "0", "0", "1"]
-        (map lib.trivial.toHexString)
-
-        # ["7F", "00", "00", "01"]
-        (map (lib.strings.fixedWidthString 2 "0"))
-
-        # "7F:00:00:01"
-        (lib.concatStringsSep ":")
-
-        # "FE:01:7F:00:00:01"
-        (id: "FE:01:${id}")
       ];
   };
 
@@ -251,26 +216,15 @@ in
                       ];
                   }) (lib.attrValues served);
 
-                  host-reservation-identifiers = [
-                    "hw-address"
-                    "client-id"
-                  ];
+                  host-reservation-identifiers = [ "hw-address" ];
 
                   reservations-global = true;
                   reservations-in-subnet = true;
                   reservations-out-of-pool = false;
-                  reservations = map (
-                    reservation:
-                    {
-                      ip-address = reservation.address;
-                    }
-                    // (
-                      if reservation.mac != null then
-                        { hw-address = reservation.mac; }
-                      else
-                        { client-id = reservation.client-id; }
-                    )
-                  ) reservations;
+                  reservations = map (reservation: {
+                    ip-address = reservation.address;
+                    hw-address = reservation.mac;
+                  }) reservations;
                 };
               };
             };
