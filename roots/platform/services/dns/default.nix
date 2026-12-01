@@ -257,7 +257,6 @@ in
               # Expose DNS+UDP (no TCP support).
               firewall.interfaces = lib.genAttrs input.interfaces (_: {
                 allowedUDPPorts = [ 53 ];
-                allowedTCPPorts = lib.mkIf input.metrics [ metrics-port ];
               });
             };
 
