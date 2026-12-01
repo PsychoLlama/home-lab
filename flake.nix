@@ -13,7 +13,7 @@
       inputs = {
         nixpkgs.follows = "nixpkgs";
         stable.follows = "nixpkgs";
-        flake-utils.inputs.systems.follows = "systems";
+        systems.follows = "systems";
       };
     };
 
