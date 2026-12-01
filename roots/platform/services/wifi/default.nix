@@ -92,6 +92,22 @@ in
               iifname "podman0" accept comment "from containers"
             '';
 
+            # Podman publishes a port by rewriting where it goes, and the
+            # firewall lets through whatever was rewritten, from anywhere.
+            # So what is published at the network's address is dropped
+            # unless it arrived from that network. The firewall's own
+            # rules come too late: this runs ahead of them.
+            networking.nftables.tables.wifi = {
+              family = "inet";
+
+              content = ''
+                chain forward {
+                  type filter hook forward priority filter - 1; policy accept;
+                  ct direction original ct original ip daddr ${address} iifname != "${input.interface}" drop comment "access points only"
+                }
+              '';
+            };
+
             # Only open ports needed for AP communication (not web UI - use Tailscale ingress)
             networking.firewall.interfaces.${input.interface} = {
               allowedTCPPorts = [ 8080 ]; # Device inform
