@@ -27,6 +27,7 @@
               inputs.colmena.packages.${system}.colmena
               pkgs.just
               pkgs.mcp-grafana
+              pkgs.nix-prefetch-docker
               pkgs.nix-unit
               pkgs.nixVersions.latest
               pkgs.nixfmt

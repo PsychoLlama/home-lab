@@ -1,0 +1,7 @@
+{
+  "imageName": "jacobalberty/unifi",
+  "imageDigest": "sha256:896c0ab82d33300694dae82982fd7094497afcbea0be92cadc1e94bfead731d3",
+  "hash": "sha256-fQhi6WHShK+DCT/WfvPxHamtkZEHkV2zIwj9WD8l5zw=",
+  "finalImageName": "jacobalberty/unifi",
+  "finalImageTag": "pinned"
+}

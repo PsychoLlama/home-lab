@@ -26,9 +26,19 @@ test-unit file="":
 graph:
     nix build '.#graph' --out-link nova.svg
 
-# Update all flake inputs.
-update:
+# Update all flake inputs and pinned container images.
+update: update-images
     nix flake update
+
+# Pin the latest container images by digest. Downloads each one.
+update-images:
+    #!/usr/bin/env bash
+    set -euo pipefail
+
+    pin="$(nix-prefetch-docker --quiet --json --os linux --arch arm64 \
+      --image-name jacobalberty/unifi --image-tag latest --final-image-tag pinned)"
+
+    echo "$pin" > roots/platform/services/wifi/image.json
 
 # Run all checks.
 check:
