@@ -4,7 +4,7 @@
 # Use `zfs-attach` and `zfs-detach` to decrypt/encrypt pools after boot.
 # What runs from a dataset is bound to its mount with `zfs.lib.bind`.
 #
-# Pools are created by hand. See the file-server README.
+# Pools are created by hand.
 {
   lib,
   types,

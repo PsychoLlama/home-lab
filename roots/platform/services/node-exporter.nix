@@ -1,4 +1,4 @@
-# Machine metrics. Every machine in the lab runs it.
+# Machine metrics.
 {
   root,
   self,
