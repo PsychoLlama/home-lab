@@ -116,8 +116,12 @@ in
           [
             (nixpkgs.pkgs pkgs)
 
-            # Few units read it.
+            # What `nixpkgs.options` reads, for sets built to match `pkgs`.
+            (nixpkgs.system pkgs.stdenv.hostPlatform.system)
+
+            # Few units read them.
             (rhizome.discard nixpkgs.pkgs)
+            (rhizome.discard nixpkgs.system)
 
             tree
           ];
