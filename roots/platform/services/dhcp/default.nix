@@ -17,6 +17,7 @@ let
     host
     metrics
     nixos
+    python
     test
     ;
   inherit (root.services) discovery dns;
@@ -111,6 +112,7 @@ in
     uses = {
       inherit (host) name;
       inherit (datacenter) networks;
+      inherit (python) script;
       nameservers = dns.nameserver;
       reservations = dhcp.reservation;
       inherit (discovery) registry;
@@ -120,6 +122,7 @@ in
       {
         name,
         networks,
+        script,
         nameservers,
         reservations,
         registry,
@@ -197,19 +200,8 @@ in
                       library = "${kea}/lib/kea/hooks/libdhcp_run_script.so";
                       parameters = {
                         sync = false; # Non-blocking script
-                        # Linted when built. Kea runs it for every event, so
-                        # its interpreter is one that seldom changes.
-                        #
-                        # Layout is the formatter's business (`just fmt`), so
-                        # the rules it disagrees with are off.
-                        name = pkgs.writers.writePython3 "record-leases" {
-                          flakeIgnore = [
-                            "E203"
-                            "E501"
-                            "E701"
-                            "W503"
-                          ];
-
+                        # Kea runs it for every event.
+                        name = script "record-leases" {
                           makeWrapperArgs = [
                             "--set"
                             "ETCDCTL"

@@ -20,7 +20,12 @@
 let
   t = types;
   home = self;
-  inherit (root) nixos test user;
+  inherit (root)
+    nixos
+    python
+    test
+    user
+    ;
   inherit (root.home) xdg;
   inherit (home.vars) etc-dir;
 in
@@ -45,6 +50,7 @@ in
   unit = define.unit {
     uses = {
       inherit (user) name;
+      inherit (python) script;
       files = home.file;
       configs = xdg.config.file;
     };
@@ -52,6 +58,7 @@ in
     provides =
       {
         name,
+        script,
         files,
         configs,
       }:
@@ -105,19 +112,8 @@ in
               );
             };
 
-            # Linted when built. It runs on every activation of every
-            # machine, so its interpreter is one that seldom changes.
-            #
-            # Layout is the formatter's business (`just fmt`), so the
-            # rules it disagrees with are off.
-            link = pkgs.writers.writePython3 "link-home-files" {
-              flakeIgnore = [
-                "E203"
-                "E501"
-                "E701"
-                "W503"
-              ];
-            } ./link.py;
+            # Runs on every activation of every machine.
+            link = script "link-home-files" { } ./link.py;
           in
 
           {
