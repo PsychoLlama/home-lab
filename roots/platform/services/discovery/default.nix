@@ -61,9 +61,6 @@ in
 
   unit = define.unit (input: {
     type = {
-      # Non-firewalled network interfaces allowed to reach etcd.
-      interfaces = t.default (t.list t.str) [ ];
-
       # Say that etcd's metrics can be scraped, with a `metrics.scrape`.
       # It serves them either way.
       metrics = t.default t.bool false;
@@ -121,7 +118,9 @@ in
               enable = true;
               package = pkgs.etcd;
               extraConf = {
-                # Bind to all interfaces. Highly discouraged, but it's my LAN.
+                # Every address, for whoever scrapes its metrics. etcd asks
+                # nobody who they are, so the firewall stays shut: only what
+                # the machine already trusts gets in.
                 LISTEN_CLIENT_URLS = "http://0.0.0.0:${toString port}";
               };
             };
@@ -140,11 +139,6 @@ in
                 ${config.services.etcd.package}/bin/etcdctl put -- ${prefix}/${record.name} < ${file}
               ''
             ) static;
-
-            # Open the firewall for etcd.
-            networking.firewall.interfaces = lib.genAttrs input.interfaces (_: {
-              allowedTCPPorts = [ port ];
-            });
           }
         ))
       ];

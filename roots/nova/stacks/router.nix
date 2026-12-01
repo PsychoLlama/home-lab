@@ -197,14 +197,7 @@ in
       })
 
       # Powers host and service discovery.
-      (discovery.unit {
-        metrics = true;
-
-        interfaces = [
-          interfaces.home
-          interfaces.datacenter
-        ];
-      })
+      (discovery.unit { metrics = true; })
 
       (dhcp.unit {
         inherit interfaces;
