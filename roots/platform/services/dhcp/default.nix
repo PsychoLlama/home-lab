@@ -149,7 +149,6 @@ in
 
           let
             kea = pkgs.kea; # Not configurable outside nixpkgs.
-            json = pkgs.formats.json { };
           in
 
           {

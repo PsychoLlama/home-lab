@@ -2,7 +2,7 @@
 { platform, root, ... }:
 
 let
-  inherit (platform) hardware nixos services;
+  inherit (platform) hardware nixos;
   inherit (root) hosts stacks;
   inherit (stacks.router.vars) interfaces wan;
 in
