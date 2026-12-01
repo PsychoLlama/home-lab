@@ -15,6 +15,7 @@ let
   dns = self;
   inherit (root)
     datacenter
+    firewall
     host
     metrics
     nixos
@@ -223,6 +224,12 @@ in
           };
         })
 
+        # DNS over UDP. Nothing is served over TCP.
+        (firewall.udp {
+          port = 53;
+          inherit (input) interfaces;
+        })
+
         (nixos.module (
           { config, pkgs, ... }:
 
@@ -252,11 +259,6 @@ in
               # before any other. In HA setups, other nameservers may be
               # unresponsive.
               nameservers = lib.mkBefore [ "127.0.0.1" ];
-
-              # Expose DNS+UDP (no TCP support).
-              firewall.interfaces = lib.genAttrs input.interfaces (_: {
-                allowedUDPPorts = [ 53 ];
-              });
             };
 
             services.coredns = {

@@ -16,6 +16,7 @@ let
   router = self;
   inherit (platform)
     datacenter
+    firewall
     host
     ingress
     nixos
@@ -91,13 +92,16 @@ in
     provides =
       { nameservers }:
       [
+        # mDNS. Although not technically part of the home lab, this is
+        # still my home router and some networking requirements are bound
+        # to bleed over.
+        (firewall.udp {
+          port = 5353;
+          interfaces = discoverable;
+        })
+
         (nixos.module (
-          {
-            config,
-            lib,
-            pkgs,
-            ...
-          }:
+          { config, pkgs, ... }:
 
           {
             deployment.tags = [ "router" ];
@@ -140,14 +144,6 @@ in
 
             # Don't use DNS servers advertised by the ISP.
             networking = { inherit nameservers; };
-
-            # Although not technically part of the home lab, this is still my home
-            # router and some networking requirements are bound to bleed over.
-            networking = {
-              firewall.interfaces = lib.genAttrs discoverable (_: {
-                allowedUDPPorts = [ 5353 ];
-              });
-            };
           }
         ))
       ];

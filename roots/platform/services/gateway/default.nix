@@ -23,7 +23,12 @@
 let
   t = types;
   gateway = self;
-  inherit (root) datacenter nixos test;
+  inherit (root)
+    datacenter
+    firewall
+    nixos
+    test
+    ;
   inherit (gateway.vars) prefix-length;
 in
 
@@ -114,6 +119,11 @@ in
       [
         (test.vm ./vm.test.nix)
 
+        (firewall.tcp {
+          port = 22;
+          interfaces = map interface input.ssh;
+        })
+
         (nixos.module {
           networking = {
             useDHCP = false;
@@ -182,10 +192,6 @@ in
                 )
               ) forwards;
             };
-
-            firewall.interfaces = lib.genAttrs (map interface input.ssh) (_: {
-              allowedTCPPorts = [ 22 ];
-            });
           };
 
           # networkd brings systemd-resolved along by default. Nothing here

@@ -14,6 +14,7 @@ let
   dhcp = self;
   inherit (root)
     datacenter
+    firewall
     host
     metrics
     nixos
@@ -112,6 +113,11 @@ in
           }
         ))
 
+        (firewall.udp {
+          port = 67;
+          interfaces = lib.attrValues input.interfaces;
+        })
+
         (nixos.module (
           { config, pkgs, ... }:
 
@@ -120,12 +126,6 @@ in
           in
 
           {
-            # Open DHCP ports on participating LAN interfaces.
-            networking.firewall.interfaces = lib.mapAttrs' (_: network: {
-              name = network.interface;
-              value.allowedUDPPorts = [ 67 ];
-            }) served;
-
             # Prometheus exporter for Kea DHCP metrics
             services.prometheus.exporters.kea = lib.mkIf input.metrics {
               enable = true;

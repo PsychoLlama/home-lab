@@ -11,7 +11,7 @@
 let
   t = types;
   wifi = self;
-  inherit (root) datacenter nixos;
+  inherit (root) datacenter firewall nixos;
   inherit (wifi.vars) image port;
 in
 
@@ -50,6 +50,24 @@ in
         address = networks.${input.network}.gateway;
       in
       [
+        # Only what the access points need. The web UI is reached through
+        # Tailscale ingress.
+        (firewall.tcp {
+          port = 8080; # Device inform
+          interfaces = [ input.interface ];
+        })
+
+        (firewall.udp.each [
+          {
+            port = 3478; # STUN
+            interfaces = [ input.interface ];
+          }
+          {
+            port = 10001; # Discovery
+            interfaces = [ input.interface ];
+          }
+        ])
+
         (nixos.module (
           { pkgs, ... }:
           {
@@ -113,15 +131,6 @@ in
                   ct direction original ct original ip daddr ${address} iifname != "${input.interface}" drop comment "access points only"
                 }
               '';
-            };
-
-            # Only open ports needed for AP communication (not web UI - use Tailscale ingress)
-            networking.firewall.interfaces.${input.interface} = {
-              allowedTCPPorts = [ 8080 ]; # Device inform
-              allowedUDPPorts = [
-                3478
-                10001
-              ]; # STUN + discovery
             };
           }
         ))

@@ -16,6 +16,7 @@ let
 
   inherit (platform)
     datacenter
+    firewall
     host
     nixos
     programs
@@ -161,6 +162,7 @@ in
       (host.keys input.keys)
 
       hosts.baseline
+      firewall.unit
       nixos.unit
 
       # Every machine is on the tailnet: it is how they are deployed to.

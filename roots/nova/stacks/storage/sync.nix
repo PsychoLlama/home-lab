@@ -11,6 +11,7 @@ let
   sync = self;
   inherit (platform)
     datacenter
+    firewall
     host
     ingress
     metrics
@@ -48,6 +49,13 @@ in
           host = name;
           inherit port;
         })
+
+        (firewall.tcp { port = 22000; }) # Sync
+
+        (firewall.udp.each [
+          { port = 22000; } # QUIC
+          { port = 21027; } # LAN discovery
+        ])
 
         # `syncthing-init` applies the settings and requires Syncthing.
         (nixos.module (
@@ -91,14 +99,6 @@ in
                 };
               };
             };
-          };
-
-          networking.firewall = {
-            allowedTCPPorts = [ 22000 ]; # TCP Sync
-            allowedUDPPorts = [
-              22000
-              21027
-            ]; # QUIC + LAN Discovery
           };
         })
       ];

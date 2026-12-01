@@ -15,7 +15,12 @@
 let
   t = rhizome.types;
   test = self;
-  inherit (root) datacenter host nixos;
+  inherit (root)
+    datacenter
+    firewall
+    host
+    nixos
+    ;
 in
 
 {
@@ -53,7 +58,8 @@ in
     ];
   });
 
-  # A machine holding only what the test gives it: no baseline.
+  # A machine holding only what the test gives it, and letting in only
+  # what that asks for: no baseline.
   host = host.scope.instance (input: {
     type = {
       name = host.name.type;
@@ -67,6 +73,7 @@ in
     includes = [
       (host.name input.name)
       (host.address input.address)
+      firewall.unit
       test.collect
     ];
   });

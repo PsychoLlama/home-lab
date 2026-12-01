@@ -19,6 +19,7 @@ let
   proxy = self;
   inherit (root)
     datacenter
+    firewall
     host
     ingress
     metrics
@@ -257,17 +258,18 @@ in
     type.interfaces = t.list t.str;
 
     provides = [
+      (firewall.tcp {
+        port = public-port;
+        inherit (input) interfaces;
+      })
+
       (nixos.module (
         { lib, ... }:
         {
           networking.nftables.enable = true;
 
-          networking.firewall.interfaces = lib.genAttrs input.interfaces (_: {
-            allowedTCPPorts = [ public-port ];
-          });
-
           # Rewritten before the firewall sees it, which is why the port
-          # above is the public server's own.
+          # opened is the public server's own.
           networking.nftables.tables.proxy-public = {
             family = "inet";
 
