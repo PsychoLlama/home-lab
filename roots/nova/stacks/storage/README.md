@@ -1,11 +1,13 @@
-# File Server Setup
+# Storage Setup
 
-This stack configures a NAS with encrypted ZFS storage and Syncthing.
+This stack configures a NAS: an encrypted ZFS pool (`pool.nix`) holding
+Syncthing folders (`sync.nix`) and restic backups (`backups.nix`, see
+[BACKUPS.md](./BACKUPS.md)).
 
 ## Initial Setup
 
 ZFS pools and datasets must be created manually. The configuration in
-`default.nix` documents the expected state but doesn't apply it automatically.
+`pool.nix` documents the expected state but doesn't apply it automatically.
 
 ### 1. Create the Pool
 
@@ -29,6 +31,9 @@ zpool create \
 ```sh
 zfs create pool0/syncthing
 zfs set com.sun:auto-snapshot=true pool0/syncthing
+
+zfs create pool0/restic
+zfs set com.sun:auto-snapshot=true pool0/restic
 ```
 
 ## Daily Operations

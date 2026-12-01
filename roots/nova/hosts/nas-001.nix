@@ -16,7 +16,7 @@ in
       }
       [
         hardware.cm3588.unit
-        stacks.file-server.unit
+        stacks.storage.unit
 
         (nixos.module {
           system.stateVersion = "25.05";

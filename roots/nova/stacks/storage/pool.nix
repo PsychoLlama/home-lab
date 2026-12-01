@@ -1,0 +1,58 @@
+# The pool everything is kept on, and how it is looked after.
+#
+# It is created by hand: see the README. For the record, `pool0` is a
+# raidz1 of nvme0n1, nvme1n1 and nvme2n1, created with xattr=on,
+# acltype=posix, atime=off, keylocation=prompt, compression=on and
+# mountpoint=none. Its datasets set `com.sun:auto-snapshot=true`.
+{
+  lib,
+  platform,
+  self,
+  define,
+  ...
+}:
+
+let
+  pool = self;
+  inherit (platform) nixos;
+  inherit (platform.services) zfs;
+  inherit (pool.vars) name path datasets;
+in
+
+{
+  vars = {
+    name = "pool0";
+
+    # Where the pool is mounted.
+    path = "/mnt/${name}";
+
+    # Where each dataset is mounted, by name. Whatever keeps its data on
+    # one binds itself to that mount: nothing runs until `zfs-attach`.
+    datasets = lib.genAttrs [ "restic" "syncthing" ] (dataset: "${path}/${dataset}");
+  };
+
+  unit = define.group {
+    includes = [
+      (zfs.unit {
+        mounts = {
+          ${path} = name;
+        }
+        // lib.mapAttrs' (dataset: mount: lib.nameValuePair mount "${name}/${dataset}") datasets;
+      })
+
+      (nixos.module {
+        services.zfs = {
+          autoSnapshot = {
+            enable = true;
+            flags = "-kp --utc";
+          };
+
+          autoScrub = {
+            enable = true;
+            pools = [ name ];
+          };
+        };
+      })
+    ];
+  };
+}
