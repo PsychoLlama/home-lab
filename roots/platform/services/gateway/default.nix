@@ -39,6 +39,11 @@ in
   vars.prefix-length = 56;
 
   # Ports opened to the internet and sent to one device.
+  #
+  # Over IPv6 they are open to every network here as well, whatever
+  # `reach` says: what anyone in the world may ask for, a guest may. It is
+  # also how a device at home reaches one by its public name. IPv4 has no
+  # such way in from inside, since the name leads to the WAN address.
   port-forward = define.collection {
     scope = datacenter.scope;
 
@@ -331,7 +336,7 @@ in
           '';
 
           networking.firewall.extraForwardRules = lib.concatMapStrings (forward: ''
-            iifname "${input.wan}" ip6 daddr @${forward.set} meta l4proto . th dport { ${ports forward} } accept comment "port forward"
+            ip6 daddr @${forward.set} meta l4proto . th dport { ${ports forward} } accept comment "port forward"
           '') pinholes;
         })
       ];

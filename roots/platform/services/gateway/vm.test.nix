@@ -15,6 +15,7 @@ let
   wan-vlan-id = 1;
   lan-vlan-id = 2;
   far-vlan-id = 3;
+  apart-vlan-id = 4;
 
   # The world plays the ISP. It has one address to lease and one prefix to
   # delegate, so the test knows what the gateway will be given. The prefix
@@ -24,6 +25,7 @@ let
     g8w_wan = "2001:db8::10";
     delegated = "2001:db8:100::";
     lan = "2001:db8:100:3:";
+    apart = "2001:db8:100:4:";
 
     # In the delegated prefix, and in no network.
     unassigned = "2001:db8:100:9::1";
@@ -41,7 +43,9 @@ let
     g8w_wan = "192.168.65.10";
     g8w_lan = "10.60.5.0";
     g8w_far = "10.60.6.0";
+    g8w_apart = "10.60.7.0";
     stranger = "10.60.6.10";
+    stranger_apart = "10.60.7.10";
   };
 in
 
@@ -66,6 +70,12 @@ in
           far = {
             cidr = "${ip.g8w_far}/24";
             ipv6.subnet-id = 16;
+          };
+
+          # Kept apart like `far`, and inside the prefix.
+          apart = {
+            cidr = "${ip.g8w_apart}/24";
+            ipv6.subnet-id = 4;
           };
 
           # The world's own. Nothing delegates to it.
@@ -187,6 +197,7 @@ in
               wan = "eth1";
               interfaces.lan = "eth2";
               interfaces.far = "eth3";
+              interfaces.apart = "eth4";
               advertise-dns = true;
 
               # One way only: `far` is reached, and reaches nothing.
@@ -215,13 +226,14 @@ in
             })
 
             (nixos.module {
-              networking.interfaces = lib.genAttrs [ "eth1" "eth2" "eth3" ] (_: without-ipv6);
+              networking.interfaces = lib.genAttrs [ "eth1" "eth2" "eth3" "eth4" ] (_: without-ipv6);
 
               services.openssh.enable = true;
               virtualisation.vlans = [
                 wan-vlan-id
                 lan-vlan-id
                 far-vlan-id
+                apart-vlan-id
               ];
             })
           ]
@@ -254,10 +266,14 @@ in
           })
         ])
 
-        # `stranger` is on a network the gateway keeps apart.
+        # `stranger` is on the networks the gateway keeps apart: one
+        # without IPv6, and one with.
         (test.host { name = "stranger"; } [
           (nixos.module {
-            virtualisation.vlans = [ far-vlan-id ];
+            virtualisation.vlans = [
+              far-vlan-id
+              apart-vlan-id
+            ];
 
             # Open here, so only the gateway decides who gets in.
             services.openssh.enable = true;
@@ -274,6 +290,27 @@ in
                   }
                 ];
               };
+
+              # Its IPv6 address comes from what the gateway advertises.
+              interfaces.eth2 = without-ipv6 // {
+                ipv4.addresses = lib.mkForce [
+                  {
+                    address = ip.stranger_apart;
+                    prefixLength = 24;
+                  }
+                ];
+              };
+            };
+
+            boot.kernel.sysctl = {
+              # The test driver's own network advertises a route too.
+              "net.ipv6.conf.eth0.accept_ra" = 0;
+
+              # So does the gateway on `far`, which has no prefix to go
+              # with it. Taken, half of what leaves would go that way
+              # under an address from the other network, and be dropped
+              # as spoofed.
+              "net.ipv6.conf.eth1.accept_ra" = 0;
             };
           })
         ])
@@ -395,6 +432,14 @@ in
       with subtest("forwarded ports reach the client over IPv6"):
         page = world.succeed(f"curl --fail --connect-timeout 2 'http://[{client_ip6}]'")
         assert page == "client", f"Unexpected response: {page}"
+
+      with subtest("forwarded ports reach the client from a network kept apart"):
+        stranger.wait_until_succeeds("ip -6 addr show eth2 scope global -tentative | grep -q '${ip6.apart}'")
+        page = stranger.succeed(f"curl --fail --connect-timeout 2 'http://[{client_ip6}]'")
+        assert page == "client", f"Unexpected response: {page}"
+
+      with subtest("and nothing else of the client does"):
+        stranger.fail(f"nc -w 1 -z {client_ip6} 22")
 
       with subtest("SSH is not open to the world over IPv6"):
         world.fail("nc -w 1 -z ${ip6.g8w_wan} 22")
