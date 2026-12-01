@@ -1,4 +1,4 @@
-# Ingress, private and public.
+# Ingress, private and public, and the iroh relay.
 { platform, root, ... }:
 
 let
@@ -20,6 +20,7 @@ in
         stacks.ingress.private.unit
 
         (stacks.ingress.public.unit { interface = "end0"; })
+        stacks.relay.unit
 
         (nixos.module {
           system.stateVersion = "21.05";
