@@ -10,6 +10,7 @@
 
 - Preserve iteration speed. Eval/deploys stay fast.
 - Avoid duplicate `nixpkgs` evals. Share between compatible machines, `follows` for inputs.
+- No `flake.lock` duplicates without a strong reason.
 - Code is optimized for understanding and clarity, including file structure.
 - Secure: hardened against the internet and reasonably secure against other devices on the LAN.
 - Consistent: if a change would benefit the whole, then it is applied to the whole.
