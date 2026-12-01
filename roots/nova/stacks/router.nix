@@ -169,6 +169,31 @@ in
       (gateway.unit {
         inherit interfaces wan;
         advertise-dns = true;
+
+        reach = {
+          # Mine: my own devices, and where I run the lab from.
+          home = [
+            "datacenter"
+            "iot"
+            "work"
+            "guest"
+          ];
+
+          # Home Assistant drives what is on it, and Prometheus scrapes
+          # the sensors.
+          datacenter = [ "iot" ];
+
+          # `iot`, `work` and `guest` reach the internet and nothing here.
+          # Work laptops scan whatever they can see, and guests are
+          # whoever asked for the password.
+        };
+
+        # The datacenter too: plugging into the switch is the way back in
+        # when Wi-Fi and the tailnet are both down.
+        ssh = [
+          "home"
+          "datacenter"
+        ];
       })
 
       # Powers host and service discovery.

@@ -8,6 +8,9 @@
 # what the gateway advertises. Those addresses are public, so the firewall
 # is all that stands between a device and the internet: nothing comes in
 # that was not asked for.
+#
+# The networks are kept apart. Each reaches the internet, and another
+# network only when `reach` says so.
 {
   lib,
   types,
@@ -56,6 +59,14 @@ in
       # The interface each network is routed on, by network name.
       interfaces = t.attrs-of t.str;
 
+      # The networks each network may open connections to, by name. The
+      # answers come back, and nothing else does: a network left out
+      # reaches the internet and no other network.
+      reach = t.default (t.attrs-of (t.list t.str)) { };
+
+      # The networks this machine accepts SSH from.
+      ssh = t.default (t.list t.str) [ ];
+
       # Advertise this machine as the DNS server of its networks over
       # IPv6. DHCP does the same for IPv4, from `dns.nameserver`.
       advertise-dns = t.default t.bool false;
@@ -78,6 +89,11 @@ in
         ) input.interfaces;
 
         lans = lib.mapAttrsToList (_: network: network.interface) routed;
+
+        # The interface of a network named by `reach` or `ssh`.
+        interface =
+          name:
+          (routed.${name} or (throw "gateway: `${name}` is not a network this gateway routes")).interface;
 
         # Each forward with the name of the nftables set holding the IPv6
         # addresses its device was last seen using.
@@ -113,10 +129,15 @@ in
             nftables.flushRuleset = false;
             firewall.filterForward = true;
 
-            # Networks reach each other freely.
-            firewall.extraForwardRules = ''
-              iifname { ${quoted lans} } oifname { ${quoted lans} } accept comment "between networks"
-            '';
+            # Networks reach each other only as `reach` allows.
+            firewall.extraForwardRules = lib.concatStrings (
+              lib.mapAttrsToList (
+                from: to:
+                lib.optionalString (to != [ ]) ''
+                  iifname "${interface from}" oifname { ${quoted (map interface to)} } accept comment "from ${from}"
+                ''
+              ) input.reach
+            );
 
             interfaces = lib.mkMerge [
               {
@@ -167,8 +188,7 @@ in
               ) forwards;
             };
 
-            # Expose SSH to all LAN interfaces.
-            firewall.interfaces = lib.genAttrs lans (_: {
+            firewall.interfaces = lib.genAttrs (map interface input.ssh) (_: {
               allowedTCPPorts = [ 22 ];
             });
           };

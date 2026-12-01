@@ -40,6 +40,8 @@ let
     world = "192.168.65.0";
     g8w_wan = "192.168.65.10";
     g8w_lan = "10.60.5.0";
+    g8w_far = "10.60.6.0";
+    stranger = "10.60.6.10";
   };
 in
 
@@ -62,7 +64,7 @@ in
 
           # A /60 holds subnets 0 to 15. This one does without.
           far = {
-            cidr = "10.60.6.0/24";
+            cidr = "${ip.g8w_far}/24";
             ipv6.subnet-id = 16;
           };
 
@@ -186,6 +188,10 @@ in
               interfaces.lan = "eth2";
               interfaces.far = "eth3";
               advertise-dns = true;
+
+              # One way only: `far` is reached, and reaches nothing.
+              reach.lan = [ "far" ];
+              ssh = [ "lan" ];
             })
 
             (dhcp.unit { interfaces.lan = "eth2"; })
@@ -247,6 +253,30 @@ in
             boot.kernel.sysctl."net.ipv6.conf.eth0.accept_ra" = 0;
           })
         ])
+
+        # `stranger` is on a network the gateway keeps apart.
+        (test.host { name = "stranger"; } [
+          (nixos.module {
+            virtualisation.vlans = [ far-vlan-id ];
+
+            # Open here, so only the gateway decides who gets in.
+            services.openssh.enable = true;
+
+            networking = {
+              useDHCP = false;
+              defaultGateway = ip.g8w_far;
+
+              interfaces.eth1 = without-ipv6 // {
+                ipv4.addresses = lib.mkForce [
+                  {
+                    address = ip.stranger;
+                    prefixLength = 24;
+                  }
+                ];
+              };
+            };
+          })
+        ])
       ];
 
   script =
@@ -266,6 +296,9 @@ in
       gateway.start()
       gateway.wait_for_unit("sshd.service")
       gateway.wait_until_succeeds("ip addr show eth1 | grep -q '${ip.g8w_wan}/'")
+
+      stranger.start()
+      stranger.wait_for_unit("sshd.service")
 
       client.start()
       client.wait_for_unit("httpd.service")
@@ -301,6 +334,18 @@ in
 
       with subtest("SSH is open on the LAN"):
         client.succeed("nc -w 1 -z ${ip.g8w_lan} 22")
+
+      with subtest("SSH is open only on the networks named"):
+        stranger.fail("nc -w 1 -z ${ip.g8w_far} 22")
+        stranger.fail("nc -w 1 -z ${ip.g8w_lan} 22")
+
+      with subtest("a network reaches the ones it was given"):
+        client.succeed("nc -w 1 -z ${ip.stranger} 22")
+
+      with subtest("a network given nothing reaches only the world"):
+        stranger.succeed("ping -c 1 ${ip.g8w_far}")
+        stranger.fail("nc -w 1 -z ${ip.client} 22")
+        stranger.succeed("curl --fail http://${ip.world}")
 
       with subtest("outside world cannot reach the client"):
         # Requests from the outside should fail.
