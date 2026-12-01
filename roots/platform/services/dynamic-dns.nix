@@ -1,5 +1,11 @@
-# Dynamic DNS, kept at Cloudflare: points every public name at wherever
-# the internet finds this datacenter today.
+# Dynamic DNS, kept at Cloudflare: points a machine's public names at
+# wherever the internet finds it today.
+#
+# The two families find it differently. IPv4 is translated, so every
+# machine is found at the one address the ISP leases the datacenter, and
+# the gateway decides who gets what arrives there. IPv6 is routed, so a
+# machine is found at its own address. A name is therefore kept by the
+# machine it leads to: no other can tell what its address is.
 {
   lib,
   types,
@@ -12,7 +18,7 @@
 let
   t = types;
   dynamic-dns = self;
-  inherit (root) ingress nixos secrets;
+  inherit (root) host nixos secrets;
   inherit (dynamic-dns.vars) secret;
 in
 
@@ -20,11 +26,17 @@ in
   # The name the credentials are decrypted under.
   vars.secret = "cloudflare-ddns";
 
+  # A public name that leads to this machine.
+  name = define.collection {
+    scope = host.scope;
+    type = t.str;
+  };
+
   main = define.component {
-    uses.routes = ingress.public;
+    uses.names = dynamic-dns.name;
 
     provides =
-      { routes }:
+      { names }:
       [
         (nixos.module (
           { config, ... }:
@@ -32,13 +44,10 @@ in
             services.cloudflare-ddns = {
               enable = true;
               credentialsFile = config.age.secrets.${secret}.path;
-              domains = lib.unique (map (route: route.name) routes);
 
-              # The address is asked of Cloudflare, which sees the one the
-              # ISP leased whoever is behind it. Over IPv6 it would see
-              # this machine's own, and nothing has decided that is where
-              # public names should lead.
-              provider.ipv6 = "none";
+              # Each family's address is asked of Cloudflare over that
+              # family, which sees where the question came from.
+              domains = lib.unique names;
             };
           }
         ))

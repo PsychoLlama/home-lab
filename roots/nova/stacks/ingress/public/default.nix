@@ -2,6 +2,7 @@
 # to the proxy's public listener, and DNS that follows the address around.
 # Belongs on the machine `ingress.private` is on.
 {
+  lib,
   platform,
   root,
   types,
@@ -45,6 +46,13 @@ in
       ];
   });
 
+  # Every public route is served here, so its name leads here.
+  names = define.component {
+    uses.routes = platform.ingress.public;
+
+    provides = { routes }: [ (dynamic-dns.name.each (lib.unique (map (route: route.name) routes))) ];
+  };
+
   unit = define.group (input: {
     type = {
       # The interface the internet arrives on, and its MAC address.
@@ -55,6 +63,7 @@ in
     includes = [
       (proxy.public { interfaces = [ input.interface ]; })
       (ingress.public.forward { inherit (input) mac; })
+      ingress.public.names
       (dynamic-dns.unit { credentials = ingress.private.vars.cloudflare-token; })
     ];
   });
