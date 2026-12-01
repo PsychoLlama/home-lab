@@ -20,7 +20,7 @@ in
   # The name the credentials are decrypted under.
   vars.secret = "cloudflare-ddns";
 
-  main = define.unit {
+  main = define.component {
     uses.routes = ingress.public;
 
     provides =

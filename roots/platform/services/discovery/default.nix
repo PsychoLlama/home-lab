@@ -59,7 +59,7 @@ in
     };
   };
 
-  unit = define.unit (input: {
+  unit = define.component (input: {
     type = {
       # Say that etcd's metrics can be scraped, with a `metrics.scrape`.
       # It serves them either way.

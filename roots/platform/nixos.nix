@@ -51,7 +51,7 @@ in
   };
 
   # Hands the host's modules to whoever builds it.
-  unit = define.unit {
+  unit = define.component {
     uses = {
       inherit (host) name;
       inherit (nixpkgs) pkgs;

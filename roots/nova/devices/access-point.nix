@@ -15,7 +15,7 @@ in
 {
   vars.address = "10.0.1.2";
 
-  unit = define.unit {
+  unit = define.component {
     provides = [
       (dhcp.reservation {
         inherit address;

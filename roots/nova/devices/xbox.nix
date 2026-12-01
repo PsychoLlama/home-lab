@@ -34,7 +34,7 @@ in
     # The one in use. Ports can only be forwarded to one.
     active = adapters.wired;
   };
-  unit = define.unit {
+  unit = define.component {
     provides = [
       (dhcp.reservation adapters.wired)
       (dhcp.reservation adapters.wireless)

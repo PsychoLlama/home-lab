@@ -47,7 +47,7 @@ in
     };
   };
 
-  unit = define.unit {
+  unit = define.component {
     uses = {
       inherit (user) name;
       inherit (python) script;

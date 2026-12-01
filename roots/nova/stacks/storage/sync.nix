@@ -27,7 +27,7 @@ in
   # Where the web UI listens. It serves its metrics there too.
   vars.port = 8384;
 
-  unit = define.unit {
+  unit = define.component {
     uses = {
       inherit (datacenter) zone;
       inherit (host) name;

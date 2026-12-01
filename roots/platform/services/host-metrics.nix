@@ -19,7 +19,7 @@ in
 {
   vars.port = 9100;
 
-  unit = define.unit {
+  unit = define.component {
     uses = { inherit (host) name; };
 
     provides =

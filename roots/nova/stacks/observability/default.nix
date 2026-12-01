@@ -36,7 +36,7 @@ in
 
   # Offered apart from the component below, which reads what the lab
   # offers Prometheus.
-  offers = define.unit {
+  offers = define.component {
     uses = {
       inherit (datacenter) zone;
       inherit (host) name;
@@ -57,7 +57,7 @@ in
       ];
   };
 
-  main = define.unit (input: {
+  main = define.component (input: {
     type = { inherit data-dir; };
 
     uses = {

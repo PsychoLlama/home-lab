@@ -22,7 +22,7 @@ in
 {
   vars.port = 8123;
 
-  unit = define.unit {
+  unit = define.component {
     uses = {
       inherit (datacenter) zone timezone;
       inherit (host) name;

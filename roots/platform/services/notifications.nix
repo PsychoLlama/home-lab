@@ -27,7 +27,7 @@ in
     metrics-port = 9095;
   };
 
-  unit = define.unit (input: {
+  unit = define.component (input: {
     type = {
       # The subdomain of the lab's domain it is served under.
       subdomain = t.str;

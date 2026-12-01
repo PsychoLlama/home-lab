@@ -29,7 +29,7 @@ in
     image = lib.importJSON ./image.json;
   };
 
-  unit = define.unit (input: {
+  unit = define.component (input: {
     type = {
       # The network the access points are on, and the interface it is
       # reached by. Nothing is exposed anywhere else.

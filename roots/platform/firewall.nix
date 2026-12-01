@@ -35,7 +35,7 @@ in
   };
 
   # Opens what the machine's units asked for.
-  unit = define.unit {
+  unit = define.component {
     uses = { inherit (firewall) tcp udp; };
 
     provides =

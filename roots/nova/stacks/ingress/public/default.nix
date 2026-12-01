@@ -25,7 +25,7 @@ in
 
 {
   # The gateway sends the port to an address, so the machine keeps one.
-  forward = define.unit (input: {
+  forward = define.component (input: {
     type.mac = t.str;
     uses = { inherit (host) address; };
 

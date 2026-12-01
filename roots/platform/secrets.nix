@@ -28,7 +28,7 @@ in
 
   # This machine decrypts the file. Whoever reads it finds it at
   # `config.age.secrets.<name>.path`.
-  use = define.unit (input: {
+  use = define.component (input: {
     type = {
       name = t.str;
 

@@ -143,7 +143,7 @@ in
     };
   };
 
-  main = define.unit (input: {
+  main = define.component (input: {
     type = input-type // {
       # Whether there is an environment file to read.
       environment = t.bool;
@@ -254,7 +254,7 @@ in
 
   # Lets the internet in. What arrives on these interfaces for 443 is
   # handed to the public server, and can reach no other.
-  public = define.unit (input: {
+  public = define.component (input: {
     type.interfaces = t.list t.str;
 
     provides = [

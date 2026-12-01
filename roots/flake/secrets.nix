@@ -15,7 +15,7 @@ let
 in
 
 {
-  unit = define.unit {
+  unit = define.component {
     uses = { inherit (platform.secrets) recipients; };
 
     provides =

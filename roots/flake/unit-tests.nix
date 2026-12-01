@@ -11,7 +11,7 @@
 }:
 
 {
-  unit = define.unit {
+  unit = define.component {
     uses = { inherit (flake) inputs; };
 
     provides =

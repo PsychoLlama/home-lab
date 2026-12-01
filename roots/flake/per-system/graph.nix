@@ -48,7 +48,7 @@ in
   # states its own result.
   routes = define.fact { type = types.list types.attrs; };
 
-  unit = define.unit {
+  unit = define.component {
     uses = {
       inherit (nixpkgs) pkgs;
       inherit (flake) inputs;

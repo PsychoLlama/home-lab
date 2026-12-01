@@ -26,7 +26,7 @@ in
     type = t.attrs;
   };
 
-  unit = define.unit {
+  unit = define.component {
     uses = {
       inherit (datacenter) zone;
       inherit (dns) authority;

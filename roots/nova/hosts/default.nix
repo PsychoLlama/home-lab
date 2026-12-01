@@ -41,7 +41,7 @@ in
   };
 
   # Reached over SSH, deployed with colmena, and tidy about its Nix store.
-  baseline = define.unit {
+  baseline = define.component {
     uses = {
       inherit (datacenter) host-domain;
       inherit (host) name;

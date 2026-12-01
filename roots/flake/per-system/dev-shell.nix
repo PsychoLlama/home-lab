@@ -6,7 +6,7 @@
 }:
 
 {
-  unit = define.unit {
+  unit = define.component {
     uses = {
       inherit (nixpkgs) system;
       inherit (flake) inputs;

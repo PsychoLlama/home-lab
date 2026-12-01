@@ -140,7 +140,7 @@ in
       );
   };
 
-  unit = define.unit (input: {
+  unit = define.component (input: {
     type = {
       # Network interfaces queries are accepted from. The server listens
       # on every address, and the firewall keeps the rest out.

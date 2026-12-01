@@ -18,7 +18,7 @@ in
     "esp-002" # Living room
   ];
 
-  unit = define.unit {
+  unit = define.component {
     uses = { inherit (datacenter) host-domain; };
 
     provides =

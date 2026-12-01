@@ -59,7 +59,7 @@ in
   # What the router offers the rest of the lab. Kept apart from the
   # component below, which reads what the lab offers it: one component
   # doing both would make every channel here depend on every channel there.
-  offers = define.unit {
+  offers = define.component {
     uses = {
       inherit (datacenter) zone;
       inherit (host) name;
@@ -84,7 +84,7 @@ in
       ];
   };
 
-  main = define.unit {
+  main = define.component {
     uses = {
       nameservers = dns.nameserver;
     };
@@ -150,7 +150,7 @@ in
   };
 
   # Ads and trackers, answered with nothing.
-  blocklist = define.unit {
+  blocklist = define.component {
     uses = { inherit (nixpkgs) pkgs; };
     provides = { pkgs }: [ (dns.hosts "${pkgs.stevenblack-blocklist}/hosts") ];
   };

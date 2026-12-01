@@ -8,7 +8,7 @@
 }:
 
 {
-  unit = define.unit {
+  unit = define.component {
     uses = { inherit (nova.terraform) config; };
     provides = { config }: [ (flake.output { terraform = config; }) ];
   };

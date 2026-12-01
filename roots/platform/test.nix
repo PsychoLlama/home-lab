@@ -78,7 +78,7 @@ in
     ];
   });
 
-  collect = define.unit {
+  collect = define.component {
     uses = {
       inherit (host) name;
       modules = nixos.module;

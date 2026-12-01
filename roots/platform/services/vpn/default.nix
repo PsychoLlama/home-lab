@@ -58,7 +58,7 @@ in
 
   # Joins the machine to the tailnet, carrying whatever tags the units on
   # it ask for.
-  client = define.unit (input: {
+  client = define.component (input: {
     # Offer this machine as a way out to the internet.
     type.exit-node = t.default t.bool false;
 

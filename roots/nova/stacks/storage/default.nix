@@ -17,7 +17,7 @@ let
 in
 
 {
-  main = define.unit {
+  main = define.component {
     provides = [
       (vpn.tag "nas")
 

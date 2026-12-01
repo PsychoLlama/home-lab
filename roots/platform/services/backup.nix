@@ -33,7 +33,7 @@ in
     };
   };
 
-  server = define.unit (input: {
+  server = define.component (input: {
     type = { inherit data-dir; };
 
     provides = [

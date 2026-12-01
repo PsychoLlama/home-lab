@@ -7,7 +7,7 @@
 }:
 
 {
-  unit = define.unit {
+  unit = define.component {
     uses = {
       inherit (nova.terraform) config;
       inherit (nixpkgs) pkgs;

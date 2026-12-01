@@ -66,7 +66,7 @@ in
       ];
   };
 
-  unit = define.unit (input: {
+  unit = define.component (input: {
     type = {
       # The interface each network is served on, by network name.
       interfaces = t.attrs-of t.str;

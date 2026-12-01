@@ -21,7 +21,7 @@ let
 in
 
 {
-  main = define.unit {
+  main = define.component {
     uses = {
       inherit (datacenter) zone;
       inherit (host) name;

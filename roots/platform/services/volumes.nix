@@ -54,7 +54,7 @@ in
       systemd.sockets = lib.genAttrs sockets (_: bound);
     };
 
-  unit = define.unit (input: {
+  unit = define.component (input: {
     # Mount points and the dataset at each: `{ "/mnt/tank" = "tank"; }`.
     type.mounts = t.attrs-of t.str;
 

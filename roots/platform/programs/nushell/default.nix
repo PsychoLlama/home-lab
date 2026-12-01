@@ -25,7 +25,7 @@ in
     type = types.str;
   };
 
-  unit = define.unit {
+  unit = define.component {
     uses = {
       inherit (nixpkgs) pkgs;
       snippets = nushell.config;

@@ -22,7 +22,7 @@ in
   # Permissions: Zone DNS Edit + Zone Read for selfhosted.city
   vars.cloudflare-token = ./cloudflare-api-token.age;
 
-  main = define.unit {
+  main = define.component {
     uses = {
       inherit (datacenter) zone;
       inherit (host) name;

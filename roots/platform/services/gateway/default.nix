@@ -56,7 +56,7 @@ in
     };
   };
 
-  unit = define.unit (input: {
+  unit = define.component (input: {
     type = {
       # The interface facing the internet.
       wan = t.str;
