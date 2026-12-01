@@ -11,9 +11,9 @@
 
 let
   t = types;
-  cloudflare-ddns = self;
+  dynamic-dns = self;
   inherit (root) ingress nixos secrets;
-  inherit (cloudflare-ddns.vars) secret;
+  inherit (dynamic-dns.vars) secret;
 in
 
 {
@@ -51,7 +51,7 @@ in
     type.credentials = t.path;
 
     includes = [
-      cloudflare-ddns.main
+      dynamic-dns.main
 
       (secrets.use {
         name = secret;

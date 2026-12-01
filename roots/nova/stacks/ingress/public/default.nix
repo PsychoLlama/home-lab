@@ -16,8 +16,8 @@ let
   ingress.private = root.stacks.ingress.private;
   inherit (platform) host;
   inherit (platform.services)
-    cloudflare-ddns
     dhcp
+    dynamic-dns
     gateway
     proxy
     ;
@@ -55,7 +55,7 @@ in
     includes = [
       (proxy.public { interfaces = [ input.interface ]; })
       (ingress.public.forward { inherit (input) mac; })
-      (cloudflare-ddns.unit { credentials = ingress.private.vars.cloudflare-token; })
+      (dynamic-dns.unit { credentials = ingress.private.vars.cloudflare-token; })
     ];
   });
 }

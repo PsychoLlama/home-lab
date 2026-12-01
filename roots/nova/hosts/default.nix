@@ -162,7 +162,7 @@ in
         auth-key = ./tailscale-oauth.age;
       })
 
-      services.node-exporter.unit
+      services.host-metrics.unit
       programs.tmux.unit
 
       (user.instance { name = "root"; } [

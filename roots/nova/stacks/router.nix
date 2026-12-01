@@ -27,7 +27,7 @@ let
     discovery
     dns
     gateway
-    unifi
+    wifi
     ;
 
   inherit (router.vars) interfaces wan;
@@ -66,7 +66,7 @@ in
           name = "unifi.${zone.domain}";
           backend = {
             host = name;
-            inherit (unifi.vars) port;
+            inherit (wifi.vars) port;
           };
           tls-verify = false;
 
@@ -206,7 +206,7 @@ in
       })
 
       # For managing the U6-Lite access point.
-      (unifi.unit {
+      (wifi.unit {
         network = "home";
         interface = interfaces.home;
         tailscale-address = "100.65.115.63";

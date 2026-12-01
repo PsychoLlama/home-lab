@@ -1,4 +1,4 @@
-# UniFi Network Controller, for managing UniFi access points.
+# Wi-Fi: the UniFi Network Controller, which manages UniFi access points.
 {
   types,
   root,
@@ -9,9 +9,9 @@
 
 let
   t = types;
-  unifi = self;
+  wifi = self;
   inherit (root) datacenter nixos;
-  inherit (unifi.vars) port;
+  inherit (wifi.vars) port;
 in
 
 {

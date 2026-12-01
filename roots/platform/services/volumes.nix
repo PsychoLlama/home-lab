@@ -1,8 +1,8 @@
-# Encrypted ZFS pools, mounted after boot. Changes the kernel and the boot
+# Encrypted volumes, mounted after boot: ZFS pools. Changes the kernel and the boot
 # process: reboot the machine after adding this.
 #
 # Use `zfs-attach` and `zfs-detach` to decrypt/encrypt pools after boot.
-# What runs from a dataset is bound to its mount with `zfs.lib.bind`.
+# What runs from a dataset is bound to its mount with `volumes.lib.bind`.
 #
 # Pools are created by hand.
 {

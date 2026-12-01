@@ -15,7 +15,7 @@
 let
   pool = self;
   inherit (platform) nixos;
-  inherit (platform.services) zfs;
+  inherit (platform.services) volumes;
   inherit (pool.vars) name path datasets;
 in
 
@@ -33,7 +33,7 @@ in
 
   unit = define.group {
     includes = [
-      (zfs.unit {
+      (volumes.unit {
         mounts = {
           ${path} = name;
         }

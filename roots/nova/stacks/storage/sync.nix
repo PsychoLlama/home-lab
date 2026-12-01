@@ -16,7 +16,7 @@ let
     metrics
     nixos
     ;
-  inherit (platform.services) zfs;
+  inherit (platform.services) volumes;
   inherit (root.stacks.storage) pool;
   inherit (sync.vars) port;
   inherit (pool.vars) datasets;
@@ -51,7 +51,7 @@ in
 
         # `syncthing-init` applies the settings and requires Syncthing.
         (nixos.module (
-          zfs.lib.bind datasets.syncthing {
+          volumes.lib.bind datasets.syncthing {
             services = [
               "syncthing"
               "syncthing-init"

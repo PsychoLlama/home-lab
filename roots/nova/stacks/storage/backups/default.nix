@@ -15,7 +15,7 @@ let
     ingress
     nixos
     ;
-  inherit (platform.services) backup zfs;
+  inherit (platform.services) backup volumes;
   inherit (root.stacks.storage) pool;
   inherit (pool.vars) datasets;
 in
@@ -39,7 +39,7 @@ in
         })
 
         # The socket too, or it would listen from boot.
-        (nixos.module (zfs.lib.bind datasets.restic backup.vars.systemd))
+        (nixos.module (volumes.lib.bind datasets.restic backup.vars.systemd))
       ];
   };
 

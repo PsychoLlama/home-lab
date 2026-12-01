@@ -12,7 +12,7 @@
 
 let
   # The name without what is the same everywhere. `hosts.instance[nas-001]`
-  # is `hosts[nas-001]`, and `services.ntfy.unit` is `services.ntfy`. What
+  # is `hosts[nas-001]`, and `services.dns.unit` is `services.dns`. What
   # isn't the platform's or nova's leads with its root: `rhizome/nixpkgs:set`.
   display =
     { address, label }:

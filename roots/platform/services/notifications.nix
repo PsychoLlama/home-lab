@@ -1,4 +1,4 @@
-# Push notifications.
+# Push notifications: ntfy.
 {
   lib,
   types,
@@ -10,7 +10,7 @@
 
 let
   t = types;
-  ntfy = self;
+  notifications = self;
   inherit (root)
     datacenter
     host
@@ -18,7 +18,7 @@ let
     metrics
     nixos
     ;
-  inherit (ntfy.vars) port metrics-port;
+  inherit (notifications.vars) port metrics-port;
 in
 
 {

@@ -2,13 +2,13 @@
 { platform, define, ... }:
 
 let
-  inherit (platform.services) ntfy;
+  inherit (platform.services) notifications;
 in
 
 {
   unit = define.group {
     includes = [
-      (ntfy.unit {
+      (notifications.unit {
         subdomain = "ntfy";
         metrics = true;
       })
