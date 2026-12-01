@@ -1,7 +1,6 @@
 {
   lib,
   types,
-  nixpkgs,
   root,
   self,
   define,
@@ -16,6 +15,7 @@ let
     test
     user
     ;
+  inherit (root.pkgs) stable;
 in
 
 {
@@ -27,19 +27,19 @@ in
 
   unit = define.component {
     uses = {
-      inherit (nixpkgs) pkgs;
+      inherit stable;
       snippets = nushell.config;
     };
 
     provides =
-      { pkgs, snippets }:
+      { stable, snippets }:
       [
         (test.vm ./vm.test.nix)
 
         (home.xdg.config.file {
           path = "nushell/env.nu";
 
-          source = pkgs.writeText "env.nu" ''
+          source = stable.writeText "env.nu" ''
             ${lib.readFile ./env.nu}
             ### Add custom libraries to the search path ###
             $env.NU_LIB_DIRS ++= ["${./libraries}"]
@@ -49,7 +49,9 @@ in
         (home.xdg.config.file {
           path = "nushell/config.nu";
 
-          source = pkgs.writeText "config.nu" (lib.concatLines ([ (lib.readFile ./config.nu) ] ++ snippets));
+          source = stable.writeText "config.nu" (
+            lib.concatLines ([ (lib.readFile ./config.nu) ] ++ snippets)
+          );
         })
 
         # The login shell, for this user and everyone else.

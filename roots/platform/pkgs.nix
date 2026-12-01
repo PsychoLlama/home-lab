@@ -1,4 +1,4 @@
-# Package sets beside the stable one, which stays `nixpkgs.pkgs`.
+# The package sets, by release channel.
 {
   inputs,
   nixpkgs,
@@ -7,6 +7,13 @@
 }:
 
 {
+  # What everything is built from unless it says otherwise.
+  stable = define.derived {
+    scope = nixpkgs.scope;
+    uses = { inherit (nixpkgs) pkgs; };
+    value = { pkgs }: pkgs;
+  };
+
   /**
     The unstable package set, shaped like the stable one: same system,
     overlays and `config`. For the few packages stable ships too old to

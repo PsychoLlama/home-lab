@@ -1,6 +1,5 @@
 {
   lib,
-  nixpkgs,
   root,
   define,
   ...
@@ -8,17 +7,18 @@
 
 let
   inherit (root) datacenter nixos;
+  inherit (root.pkgs) stable;
   inherit (root.programs) nushell;
 in
 
 {
   unit = define.component {
     uses = {
-      inherit (nixpkgs) pkgs;
+      inherit stable;
       inherit (datacenter) zone;
     };
 
-    provides = { pkgs, zone }: [
+    provides = { stable, zone }: [
       (nixos.module (
         { pkgs, ... }:
         {
@@ -30,11 +30,11 @@ in
       # rather than through `programs.starship`, which knows bash, zsh and fish.
       (nushell.config (
         let
-          init = pkgs.runCommand "starship-init.nu" { } ''
-            ${lib.getExe pkgs.starship} init nu > "$out"
+          init = stable.runCommand "starship-init.nu" { } ''
+            ${lib.getExe stable.starship} init nu > "$out"
           '';
 
-          settings = (pkgs.formats.toml { }).generate "starship.toml" {
+          settings = (stable.formats.toml { }).generate "starship.toml" {
             add_newline = false;
 
             ### LEFT SIDE ###

@@ -96,7 +96,7 @@ in
 
   /**
     The `nodes` of a NixOS test, from a tree of test hosts. `pkgs` is the
-    set the test is built with, read by units as `nixpkgs.pkgs`.
+    set the test is built with, read by units as `pkgs.stable`.
 
     # Type
 

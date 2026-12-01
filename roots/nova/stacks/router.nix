@@ -5,7 +5,6 @@
 # them with udev on the host before adopting this.
 {
   lib,
-  nixpkgs,
   platform,
   self,
   define,
@@ -21,6 +20,7 @@ let
     ingress
     nixos
     ;
+  inherit (platform.pkgs) stable;
   inherit (platform.services) vpn;
 
   inherit (platform.services)
@@ -151,8 +151,8 @@ in
 
   # Ads and trackers, answered with nothing.
   blocklist = define.component {
-    uses = { inherit (nixpkgs) pkgs; };
-    provides = { pkgs }: [ (dns.hosts "${pkgs.stevenblack-blocklist}/hosts") ];
+    uses = { inherit stable; };
+    provides = { stable }: [ (dns.hosts "${stable.stevenblack-blocklist}/hosts") ];
   };
 
   unit = define.group {

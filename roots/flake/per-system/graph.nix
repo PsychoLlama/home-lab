@@ -3,7 +3,7 @@
 {
   lib,
   types,
-  nixpkgs,
+  platform,
   flake,
   self,
   define,
@@ -50,20 +50,20 @@ in
 
   unit = define.component {
     uses = {
-      inherit (nixpkgs) pkgs;
+      inherit (platform.pkgs) stable;
       inherit (flake) inputs;
       inherit (self) routes;
     };
 
     provides =
       {
-        pkgs,
+        stable,
         inputs,
         routes,
       }:
       [
         (flake.per-system.package {
-          graph = pkgs.callPackage inputs.rhizome.lib.render.dot {
+          graph = stable.callPackage inputs.rhizome.lib.render.dot {
             inherit routes display;
             format = "svg";
           };

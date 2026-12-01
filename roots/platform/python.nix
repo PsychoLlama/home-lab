@@ -1,9 +1,14 @@
 # Python scripts the platform's units run on machines.
 {
   nixpkgs,
+  root,
   define,
   ...
 }:
+
+let
+  inherit (root.pkgs) stable;
+in
 
 {
   /**
@@ -22,12 +27,12 @@
   */
   script = define.derived {
     scope = nixpkgs.scope;
-    uses = { inherit (nixpkgs) pkgs; };
+    uses = { inherit stable; };
 
     value =
-      { pkgs }:
+      { stable }:
       name: args:
-      pkgs.writers.writePython3 name (
+      stable.writers.writePython3 name (
         {
           flakeIgnore = [
             "E203"

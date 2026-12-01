@@ -11,6 +11,7 @@ let
   t = types;
   nixos = self;
   inherit (root) host;
+  inherit (root.pkgs) stable;
 in
 
 {
@@ -54,18 +55,21 @@ in
   unit = define.component {
     uses = {
       inherit (host) name;
-      inherit (nixpkgs) pkgs;
+      inherit stable;
       modules = nixos.module;
     };
 
     provides =
       {
         name,
-        pkgs,
+        stable,
         modules,
       }:
       [
-        (nixos.machine { inherit name pkgs modules; })
+        (nixos.machine {
+          inherit name modules;
+          pkgs = stable;
+        })
       ];
   };
 }

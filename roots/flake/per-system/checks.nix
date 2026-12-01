@@ -13,20 +13,21 @@
 
 let
   inherit (platform) test;
+  inherit (platform.pkgs) stable;
 in
 
 {
   unit = define.component {
     uses = {
       inherit (nixpkgs) system;
-      inherit (nixpkgs) pkgs;
+      inherit stable;
       tests = test.vm;
     };
 
     provides =
       {
         system,
-        pkgs,
+        stable,
         tests,
       }:
       [
@@ -39,7 +40,7 @@ in
               let
                 name = root.lib.from-repo (dirOf file);
               in
-              lib.nameValuePair name (pkgs.testers.runNixOSTest (test.lib.check pkgs name file))
+              lib.nameValuePair name (stable.testers.runNixOSTest (test.lib.check stable name file))
             ) (lib.unique tests)
           );
         })
