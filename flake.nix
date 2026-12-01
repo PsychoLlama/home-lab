@@ -5,6 +5,9 @@
     systems.url = "github:nix-systems/default";
     nixpkgs.url = "github:NixOS/nixpkgs/nixos-26.05";
 
+    # Read a package at a time, as `platform.pkgs.unstable`.
+    nixpkgs-unstable.url = "github:NixOS/nixpkgs/nixpkgs-unstable";
+
     colmena = {
       url = "github:zhaofengli/colmena";
       inputs = {
