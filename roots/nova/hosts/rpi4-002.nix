@@ -2,7 +2,7 @@
 { platform, root, ... }:
 
 let
-  inherit (platform) hardware nixos services;
+  inherit (platform) hardware nixos;
   inherit (root) hosts stacks;
 in
 
@@ -18,13 +18,9 @@ in
       [
         hardware.raspberry-pi-4.unit
 
-        (services.ntfy.unit {
-          subdomain = "ntfy";
-          metrics = true;
-        })
-
-        stacks.observability.unit
         stacks.home-automation.unit
+        stacks.notifications.unit
+        stacks.observability.unit
 
         (nixos.module {
           system.stateVersion = "21.11";
