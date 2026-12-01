@@ -19,12 +19,17 @@ let
     nixos
     test
     ;
-  inherit (discovery.vars) port;
+  inherit (discovery.vars) port path;
 in
 
 {
-  # Where etcd listens for clients. It serves its metrics there too.
-  vars.port = 2379;
+  vars = {
+    # Where etcd listens for clients. It serves its metrics there too.
+    port = 2379;
+
+    # The etcd key all DNS records live under.
+    path = "dns";
+  };
 
   # A DNS name for something that can't announce its own.
   host-record = define.collection {
@@ -61,9 +66,6 @@ in
       # Non-firewalled network interfaces allowed to reach etcd.
       interfaces = t.default (t.list t.str) [ ];
 
-      # The etcd key all DNS records live under.
-      path = t.default t.str "dns";
-
       # Say that etcd's metrics can be scraped, with a `metrics.scrape`.
       # It serves them either way.
       metrics = t.default t.bool false;
@@ -86,8 +88,7 @@ in
         hosts = "host.${zone.datacenter}.${zone.domain}";
 
         # "host.nova.example.com" under "dns" is "/dns/com/example/nova/host".
-        prefix =
-          "/" + lib.concatStringsSep "/" (lib.reverseList (lib.splitString "." "${hosts}.${input.path}"));
+        prefix = "/" + lib.concatStringsSep "/" (lib.reverseList (lib.splitString "." "${hosts}.${path}"));
 
         # This machine first, then whatever asked for a name.
         static = [ { inherit name address; } ] ++ records;
@@ -97,7 +98,7 @@ in
 
         (discovery.registry {
           zone = hosts;
-          path = "/${input.path}";
+          path = "/${path}";
           inherit prefix;
         })
 

@@ -21,9 +21,15 @@ let
   t = types;
   gateway = self;
   inherit (root) datacenter nixos test;
+  inherit (gateway.vars) prefix-length;
 in
 
 {
+  # How large an IPv6 prefix to ask the ISP for. It is only a request.
+  # The ISP delegates what it likes, and networks get their /64 in
+  # order of `subnet-id` until it runs out. The rest stay on IPv4.
+  vars.prefix-length = 56;
+
   # Ports opened to the internet and sent to one device.
   port-forward = define.collection {
     scope = datacenter.scope;
@@ -49,11 +55,6 @@ in
 
       # The interface each network is routed on, by network name.
       interfaces = t.attrs-of t.str;
-
-      # How large an IPv6 prefix to ask the ISP for. It is only a request.
-      # The ISP delegates what it likes, and networks get their /64 in
-      # order of `subnet-id` until it runs out. The rest stay on IPv4.
-      prefix-length = t.default t.int 56;
 
       # Advertise this machine as the DNS server of its networks over
       # IPv6. DHCP does the same for IPv4, from `dns.nameserver`.
@@ -241,7 +242,7 @@ in
           boot.kernel.sysctl."net.ipv6.conf.all.forwarding" = 1;
 
           systemd.network.networks = lib.mkMerge [
-            { "40-${input.wan}".dhcpV6Config.PrefixDelegationHint = "::/${toString input.prefix-length}"; }
+            { "40-${input.wan}".dhcpV6Config.PrefixDelegationHint = "::/${toString prefix-length}"; }
 
             (lib.mapAttrs' (
               _: network:
