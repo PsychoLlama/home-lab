@@ -21,6 +21,7 @@ in
 
         (stacks.ingress.public.unit { interface = "end0"; })
         stacks.relay.unit
+        stacks.dynamic-dns.unit
 
         (nixos.module {
           system.stateVersion = "21.05";

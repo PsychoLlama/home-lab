@@ -1,10 +1,9 @@
 # The way in from the internet: a port of the house's address, forwarded
-# to the proxy's public listener, and DNS that follows the address around.
-# Belongs on the machine `ingress.private` is on.
+# to the proxy's public listener. Belongs on the machine `ingress.private`
+# is on, with something there to keep its names in DNS.
 {
   lib,
   platform,
-  root,
   types,
   self,
   define,
@@ -14,7 +13,6 @@
 let
   t = types;
   ingress.public = self;
-  ingress.private = root.stacks.ingress.private;
   inherit (platform) host;
   inherit (platform.services)
     dynamic-dns
@@ -54,7 +52,6 @@ in
       (proxy.public { interfaces = [ input.interface ]; })
       ingress.public.forward
       ingress.public.names
-      (dynamic-dns.unit { credentials = ingress.private.vars.cloudflare-token; })
     ];
   });
 }

@@ -2,10 +2,10 @@
 # experiments: the public relays limit how much passes through them.
 #
 # The machine it is on needs an address and a MAC address to its name, so
-# the gateway can send the relay's ports to it.
+# the gateway can send the relay's ports to it, and something to keep the
+# relay's name in DNS.
 {
   platform,
-  root,
   self,
   define,
   ...
@@ -13,10 +13,8 @@
 
 let
   relay = self;
-  ingress.private = root.stacks.ingress.private;
   inherit (platform) host services;
-  inherit (platform.services) dynamic-dns gateway;
-  inherit (ingress.private.vars) cloudflare-token;
+  inherit (platform.services) gateway;
 in
 
 {
@@ -39,11 +37,16 @@ in
       (services.relay.unit {
         subdomain = "relay";
         token = ./token.age;
-        credentials = cloudflare-token;
+
+        # Cloudflare API token, for the zone's DNS, as
+        # `CLOUDFLARE_DNS_API_TOKEN=…`. The relay's own: it proves the
+        # name when the certificate is issued.
+        # Create at: https://dash.cloudflare.com/profile/api-tokens
+        # Permissions: Zone DNS Edit for selfhosted.city
+        credentials = ./cloudflare-token.age;
       })
 
       relay.forward
-      (dynamic-dns.unit { credentials = cloudflare-token; })
     ];
   };
 }
