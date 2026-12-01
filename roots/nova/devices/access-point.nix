@@ -1,13 +1,20 @@
 # UniFi U6-Lite access point.
-{ platform, define, ... }:
+{
+  platform,
+  self,
+  define,
+  ...
+}:
 
 let
+  access-point = self;
   inherit (platform.services) dhcp discovery;
-
-  address = "10.0.1.2";
+  inherit (access-point.vars) address;
 in
 
 {
+  vars.address = "10.0.1.2";
+
   unit = define.unit {
     provides = [
       (dhcp.reservation {

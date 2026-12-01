@@ -15,12 +15,16 @@ let
 
   # Directory where backups are stored.
   data-dir = t.default t.str "/var/lib/restic";
-
-  secret = "restic-htpasswd";
+  inherit (restic-server.vars) port secret;
 in
 
 {
-  vars.port = 8000;
+  vars = {
+    port = 8000;
+
+    # The name the htpasswd file is decrypted under.
+    secret = "restic-htpasswd";
+  };
 
   server = define.unit (input: {
     type = { inherit data-dir; };
@@ -34,7 +38,7 @@ in
             dataDir = input.data-dir;
             appendOnly = true;
             privateRepos = true;
-            listenAddress = toString restic-server.vars.port;
+            listenAddress = toString port;
             extraFlags = [
               "--htpasswd-file"
               config.age.secrets.${secret}.path

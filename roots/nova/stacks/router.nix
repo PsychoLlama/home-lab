@@ -30,21 +30,23 @@ let
     unifi
     ;
 
-  # The interface each network is on, by network name. They MUST exist
-  # under these names: name them with udev on the host.
-  interfaces = {
-    datacenter = "lan"; # Dongle to ethernet switch
-    home = "wap"; # Dongle to WAP (no VLAN)
-    iot = "vlan-iot";
-    work = "vlan-work";
-    guest = "vlan-guest";
-  };
-
-  wan = "wan"; # Dongle to WAN
+  inherit (router.vars) interfaces wan;
 in
 
 {
-  vars = { inherit interfaces wan; };
+  vars = {
+    # The interface each network is on, by network name. They MUST exist
+    # under these names: name them with udev on the host.
+    interfaces = {
+      datacenter = "lan"; # Dongle to ethernet switch
+      home = "wap"; # Dongle to WAP (no VLAN)
+      iot = "vlan-iot";
+      work = "vlan-work";
+      guest = "vlan-guest";
+    };
+
+    wan = "wan"; # Dongle to WAN
+  };
 
   # What the router offers the rest of the lab. Kept apart from the
   # component below, which reads what the lab offers it: one component

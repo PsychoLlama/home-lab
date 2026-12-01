@@ -1,17 +1,23 @@
 # ESPHome BME280 sensors: temperature, humidity, pressure. Their names
 # are their DHCP hostnames, which service discovery records.
-{ platform, define, ... }:
+{
+  platform,
+  self,
+  define,
+  ...
+}:
 
 let
+  sensors = self;
   inherit (platform) datacenter metrics;
-
-  sensors = [
-    "esp-001" # Bedroom
-    "esp-002" # Living room
-  ];
 in
 
 {
+  vars.names = [
+    "esp-001" # Bedroom
+    "esp-002" # Living room
+  ];
+
   unit = define.unit {
     uses = { inherit (datacenter) zone; };
 
@@ -25,6 +31,6 @@ in
           address = "${name}.host.${zone.datacenter}.${zone.domain}";
           port = 80;
         }
-      ) sensors;
+      ) sensors.vars.names;
   };
 }

@@ -25,7 +25,7 @@ let
   # Scope: auth_keys (write), with tags containing every tag a node carries.
   auth-key = t.path;
 
-  secret = "tailscale-oauth";
+  inherit (vpn.vars) secret;
 in
 
 {
@@ -35,6 +35,9 @@ in
     "100.64.0.0/10"
     "fd7a:115c:a1e0::/48"
   ];
+
+  # The name the auth key is decrypted under.
+  vars.secret = "tailscale-oauth";
 
   # A tag this machine carries: a role the tailnet's policy knows by name,
   # written by whatever gives the machine that role.

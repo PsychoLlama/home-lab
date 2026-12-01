@@ -12,14 +12,25 @@ let
   inherit (root) devices hosts terraform;
 
   inherit (platform.network.lib) v4;
+  inherit (root.lib) network;
+in
 
-  # A network named by its gateway's address, handing out the hosts from
-  # `first` to `last`.
-  #
-  # `subnet-id` is the network's /64 of the IPv6 prefix the ISP delegates.
-  # A stingy ISP delegates few, and the lowest numbers are served first:
-  # they are in order of how much it hurts to go without.
-  network =
+{
+  /**
+    A network named by its gateway's address, handing out the hosts from
+    `first` to `last`.
+
+    `subnet-id` is the network's /64 of the IPv6 prefix the ISP delegates.
+    A stingy ISP delegates few, and the lowest numbers are served first:
+    they are in order of how much it hurts to go without.
+
+    # Type
+
+    ```
+    network :: { cidr :: String, first :: Int, last :: Int, subnet-id :: Int } -> { cidr :: String, pools :: [Pool], ipv6 :: { subnet-id :: Int } }
+    ```
+  */
+  lib.network =
     {
       cidr,
       first,
@@ -38,9 +49,7 @@ let
 
       ipv6 = { inherit subnet-id; };
     };
-in
 
-{
   unit =
     datacenter.instance
       {

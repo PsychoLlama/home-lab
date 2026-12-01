@@ -2,13 +2,16 @@
 {
   types,
   root,
+  self,
   define,
   ...
 }:
 
 let
   t = types;
+  unifi = self;
   inherit (root) datacenter nixos;
+  inherit (unifi.vars) port;
 in
 
 {
@@ -60,7 +63,7 @@ in
 
               # Web UI: HTTPS management interface, exposed only on Tailscale IP
               # so ingress can proxy it.
-              "${input.tailscale-address}:8443:8443"
+              "${input.tailscale-address}:${toString port}:8443"
             ];
             volumes = [
               "unifi-data:/unifi"

@@ -22,13 +22,14 @@ let
   home = self;
   inherit (root) nixos test user;
   inherit (root.home) xdg;
-
-  # Where each user's tree is kept, under `/etc`. `MANAGED` in `link.py`
-  # names it too.
-  etc-dir = "home-files";
+  inherit (home.vars) etc-dir;
 in
 
 {
+  # Where each user's tree is kept, under `/etc`. `MANAGED` in `link.py`
+  # names it too.
+  vars.etc-dir = "home-files";
+
   file = define.collection {
     scope = user.scope;
 

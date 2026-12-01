@@ -22,11 +22,13 @@ let
     user
     ;
 
-  # System generations kept on each machine.
-  generations = 10;
+  inherit (hosts.vars) generations;
 in
 
 {
+  # System generations kept on each machine.
+  vars.generations = 10;
+
   # Public keys of whoever runs the lab.
   vars.keys = {
     # Mine. Logs in as root, and decrypts and edits every secret.

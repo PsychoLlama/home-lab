@@ -19,12 +19,13 @@ let
     nixos
     test
     ;
-
-  # Where etcd listens for clients. It serves its metrics there too.
-  port = 2379;
+  inherit (discovery.vars) port;
 in
 
 {
+  # Where etcd listens for clients. It serves its metrics there too.
+  vars.port = 2379;
+
   # A DNS name for something that can't announce its own.
   host-record = define.collection {
     scope = datacenter.scope;

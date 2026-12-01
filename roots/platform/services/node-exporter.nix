@@ -1,17 +1,24 @@
 # Machine metrics. Every machine in the lab runs it.
-{ root, define, ... }:
+{
+  root,
+  self,
+  define,
+  ...
+}:
 
 let
+  node-exporter = self;
   inherit (root)
     host
     metrics
     nixos
     ;
-
-  port = 9100;
+  inherit (node-exporter.vars) port;
 in
 
 {
+  vars.port = 9100;
+
   unit = define.unit {
     uses = { inherit (host) name; };
 

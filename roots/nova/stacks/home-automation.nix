@@ -1,7 +1,13 @@
 # Home Assistant.
-{ platform, define, ... }:
+{
+  platform,
+  self,
+  define,
+  ...
+}:
 
 let
+  home-automation = self;
   inherit (platform)
     datacenter
     host
@@ -10,11 +16,12 @@ let
     nixos
     ;
   inherit (platform.services) vpn;
-
-  port = 8123;
+  inherit (home-automation.vars) port;
 in
 
 {
+  vars.port = 8123;
+
   unit = define.unit {
     uses = {
       inherit (datacenter) zone;
@@ -102,7 +109,7 @@ in
                 unit_system = "us_customary";
                 time_zone = "America/New_York";
                 external_url = "https://${address}";
-                internal_url = "http://localhost:8123";
+                internal_url = "http://localhost:${toString port}";
               };
 
               # Trust reverse proxy (Tailscale CGNAT range)

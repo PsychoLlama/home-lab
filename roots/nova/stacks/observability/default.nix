@@ -19,10 +19,15 @@ let
     secrets
     ;
   inherit (platform.services) vpn;
-
+  inherit (observability.vars) ports;
 in
 
 {
+  vars.ports = {
+    grafana = 3000;
+    prometheus = 9090;
+  };
+
   # Offered apart from the component below, which reads what the lab
   # offers Prometheus.
   offers = define.unit {
@@ -40,7 +45,7 @@ in
           name = "grafana.${zone.domain}";
           backend = {
             host = name;
-            port = 3000;
+            port = ports.grafana;
           };
         })
       ];
@@ -105,7 +110,7 @@ in
                 enable = true;
                 checkConfig = "syntax-only"; # Skip credential file checks (runtime paths)
                 retentionTime = "1y";
-                port = 9090;
+                port = ports.prometheus;
 
                 globalConfig = {
                   scrape_interval = "15s";
@@ -118,7 +123,7 @@ in
                     job_name = "prometheus";
                     static_configs = [
                       {
-                        targets = [ "localhost:9090" ];
+                        targets = [ "localhost:${toString ports.prometheus}" ];
                         labels.instance = "prometheus";
                       }
                     ];
@@ -136,7 +141,7 @@ in
                 settings = {
                   server = {
                     http_addr = "0.0.0.0";
-                    http_port = 3000;
+                    http_port = ports.grafana;
                   };
 
                   # 26.05 removed the default; read it from the agenix secret.
@@ -150,7 +155,7 @@ in
                       name = "Prometheus";
                       type = "prometheus";
                       access = "proxy";
-                      url = "http://localhost:9090";
+                      url = "http://localhost:${toString ports.prometheus}";
                     }
                   ];
                 };

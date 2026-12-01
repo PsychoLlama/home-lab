@@ -3,12 +3,14 @@
   lib,
   types,
   root,
+  self,
   define,
   ...
 }:
 
 let
   t = types;
+  ntfy = self;
   inherit (root)
     datacenter
     host
@@ -16,11 +18,15 @@ let
     metrics
     nixos
     ;
-  port = 2586;
-  metrics-port = 9095;
+  inherit (ntfy.vars) port metrics-port;
 in
 
 {
+  vars = {
+    port = 2586;
+    metrics-port = 9095;
+  };
+
   unit = define.unit (input: {
     type = {
       # The subdomain of the lab's domain it is served under.

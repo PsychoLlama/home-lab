@@ -23,37 +23,18 @@ let
   inherit (root.services) discovery;
 
   optional = type: t.default (t.either type t.null) null;
-
-  # How long answers are cached, in seconds.
-  ttl = "60";
-
-  # Where metrics are served, when asked for.
-  metrics-port = 9153;
-
-  forward =
-    upstream:
-    {
-      tls = ''
-        forward ${upstream.zone} tls://${upstream.ip} {
-          tls_servername ${upstream.servername}
-          health_check 1h
-        }
-      '';
-
-      udp = ''
-        forward ${upstream.zone} ${upstream.ip} {
-          health_check 1h
-        }
-      '';
-
-      "resolv.conf" = ''
-        forward ${upstream.zone} /etc/resolv.conf
-      '';
-    }
-    .${upstream.method};
+  inherit (dns.vars) ttl metrics-port;
 in
 
 {
+  vars = {
+    # How long answers are cached, in seconds.
+    ttl = "60";
+
+    # Where metrics are served, when asked for.
+    metrics-port = 9153;
+  };
+
   # A record for whichever machine serves the zone.
   record = define.collection {
     scope = datacenter.scope;
@@ -100,6 +81,37 @@ in
   };
 
   lib = {
+    /**
+      The CoreDNS `forward` block for one upstream.
+
+      # Type
+
+      ```
+      forward :: { zone :: String, method :: String, ip :: String?, servername :: String? } -> String
+      ```
+    */
+    forward =
+      upstream:
+      {
+        tls = ''
+          forward ${upstream.zone} tls://${upstream.ip} {
+            tls_servername ${upstream.servername}
+            health_check 1h
+          }
+        '';
+
+        udp = ''
+          forward ${upstream.zone} ${upstream.ip} {
+            health_check 1h
+          }
+        '';
+
+        "resolv.conf" = ''
+          forward ${upstream.zone} /etc/resolv.conf
+        '';
+      }
+      .${upstream.method};
+
     /**
       The names a DNS server answers for, as suffixes: every discovery
       zone, plus one entry per record.
@@ -177,7 +189,7 @@ in
       }:
       let
         zones = lib.groupBy (record: record.zone) records;
-        forwards = lib.concatMapStringsSep "\n" forward input.forward;
+        forwards = lib.concatMapStringsSep "\n" dns.lib.forward input.forward;
 
         # Everyone the server answers. Over IPv6 a network's devices ask
         # from link-local addresses, which never leave the link, so the

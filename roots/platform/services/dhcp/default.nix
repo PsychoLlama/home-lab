@@ -22,12 +22,13 @@ let
   inherit (root.services) discovery dns;
 
   optional = type: t.default (t.either type t.null) null;
-
-  # Where metrics are served, when asked for.
-  metrics-port = 9547;
+  inherit (dhcp.vars) metrics-port;
 in
 
 {
+  # Where metrics are served, when asked for.
+  vars.metrics-port = 9547;
+
   # A fixed address for one client, known by its MAC or by a client ID.
   reservation = define.collection {
     scope = datacenter.scope;
