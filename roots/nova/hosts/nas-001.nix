@@ -1,9 +1,10 @@
-# Storage.
+# Storage, and monitoring: Prometheus keeps its history on the pool.
 { platform, root, ... }:
 
 let
   inherit (platform) hardware nixos;
   inherit (root) hosts stacks;
+  inherit (stacks.storage.pool.vars) datasets;
 in
 
 {
@@ -16,6 +17,7 @@ in
       [
         hardware.cm3588.unit
         stacks.storage.unit
+        (stacks.observability.unit { data-dir = datasets.prometheus; })
 
         (nixos.module {
           system.stateVersion = "25.05";

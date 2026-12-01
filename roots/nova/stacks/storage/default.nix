@@ -1,5 +1,6 @@
 # Storage: an encrypted ZFS pool, and what is kept on it. Syncthing folders
-# and restic backups each have a dataset of their own.
+# and restic backups each have a dataset of their own, and so does whatever
+# else the host keeps there.
 {
   platform,
   root,

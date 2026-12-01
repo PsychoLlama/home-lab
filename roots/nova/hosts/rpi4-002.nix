@@ -1,4 +1,4 @@
-# Monitoring, home automation, and notifications.
+# Home automation and notifications.
 { platform, root, ... }:
 
 let
@@ -19,7 +19,6 @@ in
 
         stacks.home-automation.unit
         stacks.notifications.unit
-        stacks.observability.unit
 
         (nixos.module {
           system.stateVersion = "21.11";

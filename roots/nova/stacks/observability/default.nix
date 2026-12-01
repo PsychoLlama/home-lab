@@ -1,14 +1,16 @@
 # Prometheus and Grafana. Prometheus scrapes whatever the lab's machines
-# say can be scraped.
+# say can be scraped, and keeps it on a volume the host provides.
 {
   lib,
   platform,
+  types,
   self,
   define,
   ...
 }:
 
 let
+  t = types;
   observability = self;
   inherit (platform)
     datacenter
@@ -18,8 +20,12 @@ let
     nixos
     secrets
     ;
-  inherit (platform.services) vpn;
+  inherit (platform.services) volumes vpn;
   inherit (observability.vars) ports;
+
+  # Where Prometheus keeps its history: the mount of an encrypted volume.
+  # Prometheus runs only while it is mounted.
+  data-dir = t.str;
 in
 
 {
@@ -51,7 +57,9 @@ in
       ];
   };
 
-  main = define.unit {
+  main = define.unit (input: {
+    type = { inherit data-dir; };
+
     uses = {
       inherit (datacenter) zone;
       inherit (host) name;
@@ -101,10 +109,18 @@ in
             (lib.attrValues (lib.recursiveUpdate jobs overrides));
       in
       [
+        (nixos.module (volumes.lib.bind input.data-dir { services = [ "prometheus" ]; }))
+
         (nixos.module (
           { config, ... }:
 
           {
+            # The module only keeps data under `/var/lib`, so the volume
+            # is put there for it.
+            systemd.services.prometheus.serviceConfig.BindPaths = [
+              "${input.data-dir}:/var/lib/${config.services.prometheus.stateDir}"
+            ];
+
             services = {
               prometheus = {
                 enable = true;
@@ -164,9 +180,11 @@ in
           }
         ))
       ];
-  };
+  });
 
-  unit = define.group {
+  unit = define.group (input: {
+    type = { inherit data-dir; };
+
     includes = [
       # Home Assistant long-lived access token for Prometheus scraping.
       # Create at: HA Profile → Long-Lived Access Tokens
@@ -189,7 +207,7 @@ in
       })
 
       observability.offers
-      observability.main
+      (observability.main { inherit (input) data-dir; })
     ];
-  };
+  });
 }

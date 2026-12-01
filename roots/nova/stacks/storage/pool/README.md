@@ -1,7 +1,7 @@
 # Pool Setup
 
 The storage stack keeps everything on one encrypted ZFS pool, with a
-dataset each for Syncthing folders and restic backups.
+dataset each for Syncthing folders, restic backups and Prometheus history.
 
 ## Initial Setup
 
@@ -33,6 +33,15 @@ zfs set com.sun:auto-snapshot=true pool0/syncthing
 
 zfs create pool0/restic
 zfs set com.sun:auto-snapshot=true pool0/restic
+
+zfs create pool0/prometheus
+zfs set com.sun:auto-snapshot=true pool0/prometheus
+```
+
+Prometheus writes to the root of its dataset. Once it is mounted:
+
+```sh
+chown prometheus:prometheus /mnt/pool0/prometheus
 ```
 
 ## Daily Operations

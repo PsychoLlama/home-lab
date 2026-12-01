@@ -27,7 +27,7 @@ nix flake check
 
 ### File Server
 
-A [little CM3588 with SSDs](https://blog.psychollama.io/nixos-on-a-cm3588/) cosplaying as a file server. Manages a ZFS pool with Syncthing, Restic backups, and the hopes and dreams of the american people.
+A [little CM3588 with SSDs](https://blog.psychollama.io/nixos-on-a-cm3588/) cosplaying as a file server. Manages a ZFS pool with Syncthing, Restic backups, Prometheus history, and the hopes and dreams of the american people.
 
 ### Observability Stack
 
