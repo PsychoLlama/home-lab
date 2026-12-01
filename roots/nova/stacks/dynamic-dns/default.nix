@@ -11,7 +11,7 @@ in
     includes = [
       # Cloudflare API token, for the zone's DNS, as `CLOUDFLARE_API_TOKEN=…`.
       # Create at: https://dash.cloudflare.com/profile/api-tokens
-      # Permissions: Zone DNS Edit for selfhosted.city
+      # Permissions: Zone DNS Edit + Zone Read for selfhosted.city
       (dynamic-dns.unit { credentials = ./cloudflare-token.age; })
     ];
   };

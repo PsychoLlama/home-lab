@@ -42,7 +42,7 @@ in
         # `CLOUDFLARE_DNS_API_TOKEN=…`. The relay's own: it proves the
         # name when the certificate is issued.
         # Create at: https://dash.cloudflare.com/profile/api-tokens
-        # Permissions: Zone DNS Edit for selfhosted.city
+        # Permissions: Zone DNS Edit + Zone Read for selfhosted.city
         credentials = ./cloudflare-token.age;
       })
 
