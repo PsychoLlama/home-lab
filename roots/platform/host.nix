@@ -30,6 +30,10 @@ in
   # keeps one.
   address = fact t.str;
 
+  # MAC address of the primary network interface. It is how the machine
+  # is known where its addresses are not: to DHCP, and over IPv6.
+  mac = fact t.str;
+
   # SSH host keys, for encrypting secrets to this machine.
   keys = fact (t.list t.str);
 }

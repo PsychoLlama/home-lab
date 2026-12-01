@@ -12,16 +12,14 @@ in
       {
         name = "rpi4-003";
         address = "10.0.0.204";
+        mac = "dc:a6:32:77:bb:82";
         keys = [ "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIFsNbo3bbm0G11GAbRwnr944AitRyqoQMN4LG7rMsvpK" ];
       }
       [
         hardware.raspberry-pi-4.unit
         stacks.ingress.private.unit
 
-        (stacks.ingress.public.unit {
-          interface = "end0";
-          mac = "dc:a6:32:77:bb:82";
-        })
+        (stacks.ingress.public.unit { interface = "end0"; })
 
         (nixos.module {
           system.stateVersion = "21.05";

@@ -17,7 +17,6 @@ let
   ingress.private = root.stacks.ingress.private;
   inherit (platform) host;
   inherit (platform.services)
-    dhcp
     dynamic-dns
     gateway
     proxy
@@ -25,26 +24,20 @@ let
 in
 
 {
-  # The gateway sends the port to an address, so the machine keeps one.
-  forward = define.component (input: {
-    type.mac = t.str;
-    uses = { inherit (host) address; };
+  # The gateway sends the port to an address, so the machine must keep
+  # one, and be known by its MAC address.
+  forward = define.component {
+    uses = { inherit (host) address mac; };
 
     provides =
-      { address }:
+      { address, mac }:
       [
-        (dhcp.reservation {
-          inherit address;
-          inherit (input) mac;
-        })
-
         (gateway.port-forward {
-          inherit address;
-          inherit (input) mac;
+          inherit address mac;
           tcp = [ proxy.vars.port ];
         })
       ];
-  });
+  };
 
   # Every public route is served here, so its name leads here.
   names = define.component {
@@ -54,15 +47,12 @@ in
   };
 
   unit = define.group (input: {
-    type = {
-      # The interface the internet arrives on, and its MAC address.
-      interface = t.str;
-      mac = t.str;
-    };
+    # The interface the internet arrives on.
+    type.interface = t.str;
 
     includes = [
       (proxy.public { interfaces = [ input.interface ]; })
-      (ingress.public.forward { inherit (input) mac; })
+      ingress.public.forward
       ingress.public.names
       (dynamic-dns.unit { credentials = ingress.private.vars.cloudflare-token; })
     ];
