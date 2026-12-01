@@ -1,39 +1,46 @@
+# The tools this repo is worked on with. They come from unstable: what
+# runs on a workstation gains from being current, and risks no machine.
 {
   nixpkgs,
+  platform,
   flake,
   define,
   ...
 }:
+
+let
+  inherit (platform.pkgs) unstable;
+in
 
 {
   unit = define.component {
     uses = {
       inherit (nixpkgs) system;
       inherit (flake) inputs;
-      inherit (nixpkgs) pkgs;
+      inherit unstable;
     };
 
     provides =
       {
         system,
         inputs,
-        pkgs,
+        unstable,
       }:
       [
         (flake.per-system.dev-shell {
-          default = pkgs.mkShell {
+          default = unstable.mkShell {
             packages = [
               inputs.agenix.packages.${system}.default
               inputs.colmena.packages.${system}.colmena
-              pkgs.just
-              pkgs.mcp-grafana
-              pkgs.nix-prefetch-docker
-              pkgs.nix-unit
-              pkgs.nixVersions.latest
-              pkgs.nixfmt
-              pkgs.opentofu
-              pkgs.ruff
-              pkgs.treefmt
+              unstable.just
+              unstable.mcp-grafana
+              unstable.nix-prefetch-docker
+              unstable.nix-unit
+              unstable.nixVersions.latest
+              unstable.nixfmt
+              unstable.opentofu
+              unstable.ruff
+              unstable.treefmt
             ];
 
             RHIZOME_SKILL = inputs.rhizome.skills.default;
