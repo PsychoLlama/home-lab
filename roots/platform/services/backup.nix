@@ -1,5 +1,5 @@
-# A restic REST server, for backups over the network. Append-only, with a
-# private repository per user.
+# Somewhere to send backups over the network: a restic REST server.
+# Append-only, with a private repository per user.
 {
   types,
   root,
@@ -10,12 +10,12 @@
 
 let
   t = types;
-  restic-server = self;
+  backup = self;
   inherit (root) nixos secrets;
 
   # Directory where backups are stored.
   data-dir = t.default t.str "/var/lib/restic";
-  inherit (restic-server.vars) port secret;
+  inherit (backup.vars) port secret;
 in
 
 {
@@ -24,6 +24,13 @@ in
 
     # The name the htpasswd file is decrypted under.
     secret = "restic-htpasswd";
+
+    # The systemd units that serve it, for whoever must hold them back
+    # until the data directory is there.
+    systemd = {
+      services = [ "restic-rest-server" ];
+      sockets = [ "restic-rest-server" ];
+    };
   };
 
   server = define.unit (input: {
@@ -66,7 +73,7 @@ in
         group = "restic";
       })
 
-      (restic-server.server { inherit (input) data-dir; })
+      (backup.server { inherit (input) data-dir; })
     ];
   });
 }

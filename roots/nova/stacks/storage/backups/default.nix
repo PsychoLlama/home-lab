@@ -1,4 +1,4 @@
-# Where other machines send their restic backups. See `BACKUPS.md`.
+# Where other machines send their backups. See the README.
 {
   platform,
   root,
@@ -15,7 +15,7 @@ let
     ingress
     nixos
     ;
-  inherit (platform.services) restic-server zfs;
+  inherit (platform.services) backup zfs;
   inherit (root.stacks.storage) pool;
   inherit (pool.vars) datasets;
 in
@@ -34,23 +34,18 @@ in
           name = "restic.${zone.domain}";
           backend = {
             host = name;
-            inherit (restic-server.vars) port;
+            inherit (backup.vars) port;
           };
         })
 
         # The socket too, or it would listen from boot.
-        (nixos.module (
-          zfs.lib.bind datasets.restic {
-            services = [ "restic-rest-server" ];
-            sockets = [ "restic-rest-server" ];
-          }
-        ))
+        (nixos.module (zfs.lib.bind datasets.restic backup.vars.systemd))
       ];
   };
 
   unit = define.group {
     includes = [
-      (restic-server.unit {
+      (backup.unit {
         data-dir = datasets.restic;
         htpasswd = ./restic-htpasswd.age;
       })
