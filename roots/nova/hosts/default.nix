@@ -41,12 +41,12 @@ in
   # Reached over SSH, deployed with colmena, and tidy about its Nix store.
   baseline = define.unit {
     uses = {
-      inherit (datacenter) zone;
+      inherit (datacenter) host-domain;
       inherit (host) name;
     };
 
     provides =
-      { zone, name }:
+      { host-domain, name }:
       [
         (nixos.module (
           { config, lib, ... }:
@@ -62,7 +62,7 @@ in
 
             networking = {
               hostName = lib.mkDefault name;
-              domain = "host.${zone.datacenter}.${zone.domain}";
+              domain = host-domain;
             };
 
             nix = {

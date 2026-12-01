@@ -47,6 +47,14 @@ in
     };
   };
 
+  # The DNS domain the datacenter's machines and devices are named
+  # under: `host.nova.example.com`.
+  host-domain = define.derived {
+    scope = datacenter.scope;
+    uses = { inherit (datacenter) zone; };
+    value = { zone }: "host.${zone.datacenter}.${zone.domain}";
+  };
+
   # The IANA time zone the datacenter is in: `America/New_York`. For
   # whatever shows or schedules by local time.
   timezone = define.fact {

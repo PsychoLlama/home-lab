@@ -70,23 +70,22 @@ in
     };
 
     uses = {
-      inherit (datacenter) zone;
+      inherit (datacenter) host-domain;
       inherit (host) name address;
       records = discovery.host-record;
     };
 
     provides =
       {
-        zone,
+        host-domain,
         name,
         address,
         records,
       }:
       let
-        hosts = "host.${zone.datacenter}.${zone.domain}";
-
         # "host.nova.example.com" under "dns" is "/dns/com/example/nova/host".
-        prefix = "/" + lib.concatStringsSep "/" (lib.reverseList (lib.splitString "." "${hosts}.${path}"));
+        prefix =
+          "/" + lib.concatStringsSep "/" (lib.reverseList (lib.splitString "." "${host-domain}.${path}"));
 
         # This machine first, then whatever asked for a name.
         static = [ { inherit name address; } ] ++ records;
@@ -95,7 +94,7 @@ in
         (test.vm ./vm.test.nix)
 
         (discovery.registry {
-          zone = hosts;
+          zone = host-domain;
           path = "/${path}";
           inherit prefix;
         })

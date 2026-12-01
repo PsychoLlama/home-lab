@@ -19,16 +19,16 @@ in
   ];
 
   unit = define.unit {
-    uses = { inherit (datacenter) zone; };
+    uses = { inherit (datacenter) host-domain; };
 
     provides =
-      { zone }:
+      { host-domain }:
       map (
         name:
         metrics.scrape {
           job = "bme280";
           host = name;
-          address = "${name}.host.${zone.datacenter}.${zone.domain}";
+          address = "${name}.${host-domain}";
           port = 80;
         }
       ) sensors.vars.names;
