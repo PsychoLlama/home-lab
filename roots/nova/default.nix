@@ -56,6 +56,7 @@ in
         name = "nova";
         domain = "selfhosted.city";
         tailnet = "taila3423a.ts.net";
+        timezone = "America/New_York";
 
         networks = {
           home = network {

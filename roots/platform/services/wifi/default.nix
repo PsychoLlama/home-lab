@@ -42,10 +42,10 @@ in
       tailscale-address = t.str;
     };
 
-    uses = { inherit (datacenter) networks; };
+    uses = { inherit (datacenter) networks timezone; };
 
     provides =
-      { networks }:
+      { networks, timezone }:
       let
         address = networks.${input.network}.gateway;
       in
@@ -62,7 +62,7 @@ in
               imageFile = pkgs.dockerTools.pullImage image;
               pull = "never";
               environment = {
-                TZ = "America/New_York";
+                TZ = timezone;
                 # Container has no IPv6 route; force IPv4 so SSO calls reach sso.ui.com.
                 JVM_EXTRA_OPTS = "-Djava.net.preferIPv4Stack=true";
               };

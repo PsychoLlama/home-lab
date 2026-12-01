@@ -24,12 +24,16 @@ in
 
   unit = define.unit {
     uses = {
-      inherit (datacenter) zone;
+      inherit (datacenter) zone timezone;
       inherit (host) name;
     };
 
     provides =
-      { zone, name }:
+      {
+        zone,
+        timezone,
+        name,
+      }:
       let
         # The name it is served under.
         address = "home.${zone.domain}";
@@ -109,7 +113,7 @@ in
                 homeassistant = {
                   name = "Home";
                   unit_system = "us_customary";
-                  time_zone = "America/New_York";
+                  time_zone = timezone;
                   external_url = "https://${address}";
                   internal_url = "http://localhost:${toString port}";
                 };

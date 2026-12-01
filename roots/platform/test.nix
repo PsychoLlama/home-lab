@@ -27,7 +27,7 @@ in
     };
   };
 
-  # A datacenter holding only its name and networks.
+  # A datacenter holding only its name and networks, on UTC.
   datacenter = datacenter.scope.instance (input: {
     type = {
       name = t.default t.str "test";
@@ -44,9 +44,12 @@ in
         tailnet = "example.ts.net";
       })
 
+      (datacenter.timezone "Etc/UTC")
+
       # A test reads only what it is about.
       (rhizome.discard datacenter.networks)
       (rhizome.discard datacenter.zone)
+      (rhizome.discard datacenter.timezone)
     ];
   });
 

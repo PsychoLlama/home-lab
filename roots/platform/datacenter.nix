@@ -47,6 +47,13 @@ in
     };
   };
 
+  # The IANA time zone the datacenter is in: `America/New_York`. For
+  # whatever shows or schedules by local time.
+  timezone = define.fact {
+    scope = datacenter.scope;
+    type = t.str;
+  };
+
   # Every network, by name, with what `network.v4.parse` derives from its CIDR.
   networks = define.fact {
     scope = datacenter.scope;
@@ -128,6 +135,7 @@ in
       name = t.str;
       domain = t.str;
       tailnet = t.str;
+      timezone = datacenter.timezone.type;
 
       # Each network's `cidr` holds the gateway's address.
       networks = t.attrs-of {
@@ -143,6 +151,7 @@ in
         datacenter = input.name;
       })
 
+      (datacenter.timezone input.timezone)
       (datacenter.networks (datacenter.lib.networks input.networks))
     ];
   });
