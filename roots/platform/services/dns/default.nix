@@ -22,7 +22,6 @@ let
     ;
   inherit (root.services) discovery;
 
-  optional = type: t.default (t.either type t.null) null;
   inherit (dns.vars) ttl metrics-port;
 in
 
@@ -76,7 +75,7 @@ in
   # `pkgs.stevenblack-blocklist` for DNS-level adblock.
   hosts = define.fact {
     scope = host.scope;
-    type = t.either t.path t.null;
+    type = t.optional t.path;
     default = null;
   };
 
@@ -163,10 +162,10 @@ in
         method = t.default t.str "tls";
 
         # Address of the upstream server.
-        ip = optional t.str;
+        ip = t.optional t.str;
 
         # Hostname used for session validation, for `tls`.
-        servername = optional t.str;
+        servername = t.optional t.str;
       }) [ ];
     };
 

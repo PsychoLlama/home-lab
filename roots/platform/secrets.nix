@@ -14,8 +14,6 @@ let
   t = types;
   secrets = self;
   inherit (root) host nixos;
-
-  optional = type: t.default (t.either type t.null) null;
 in
 
 {
@@ -38,8 +36,8 @@ in
       file = t.path;
 
       # Who may read it once decrypted. Root, unless given.
-      owner = optional t.str;
-      group = optional t.str;
+      owner = t.optional t.str;
+      group = t.optional t.str;
     };
 
     uses = { inherit (host) keys; };

@@ -72,7 +72,7 @@ in
     input-type = {
       # Caddy plugins to build with, and the hash of the result.
       plugins = t.default (t.list t.str) [ ];
-      hash = t.default (t.either t.str t.null) null;
+      hash = t.optional t.str;
 
       # Who issues the certificates: Caddy issuer modules, tried in order.
       issuers = t.list t.attrs;
@@ -301,7 +301,7 @@ in
     type = input-type // {
       # What the issuers read from the environment, as `{env.NAME}`: the
       # encrypted file.
-      environment = t.default (t.either t.path t.null) null;
+      environment = t.optional t.path;
     };
 
     includes = [

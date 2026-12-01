@@ -47,18 +47,16 @@ in
     scope = datacenter.scope;
     default = null;
 
-    type = t.either t.null (
-      t.from {
-        # The DNS zone hosts appear under: `host.nova.example.com`.
-        zone = t.str;
+    type = t.optional {
+      # The DNS zone hosts appear under: `host.nova.example.com`.
+      zone = t.str;
 
-        # The etcd path all DNS records live under: `/dns`.
-        path = t.str;
+      # The etcd path all DNS records live under: `/dns`.
+      path = t.str;
 
-        # The etcd key prefix for this zone: `/dns/com/example/nova/host`.
-        prefix = t.str;
-      }
-    );
+      # The etcd key prefix for this zone: `/dns/com/example/nova/host`.
+      prefix = t.str;
+    };
   };
 
   unit = define.unit (input: {

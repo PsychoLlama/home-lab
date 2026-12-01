@@ -29,7 +29,7 @@ in
 
       # Whether the backend speaks TLS: null for no, true to verify its
       # certificate, false to accept any.
-      tls-verify = t.default (t.either t.bool t.null) null;
+      tls-verify = t.optional t.bool;
 
       # Strip Origin and Referer, for backends that reject proxied
       # requests as cross-origin.
@@ -57,7 +57,7 @@ in
 
       # Only paths this regex matches in full, when given. The rest of the
       # name is not served.
-      path = t.default (t.either t.str t.null) null;
+      path = t.optional t.str;
     };
 
   };

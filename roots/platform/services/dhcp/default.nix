@@ -21,7 +21,6 @@ let
     ;
   inherit (root.services) discovery dns;
 
-  optional = type: t.default (t.either type t.null) null;
   inherit (dhcp.vars) metrics-port;
 in
 
@@ -35,8 +34,8 @@ in
 
     type = {
       address = t.str;
-      mac = optional t.str;
-      client-id = optional t.str;
+      mac = t.optional t.str;
+      client-id = t.optional t.str;
     };
   };
 

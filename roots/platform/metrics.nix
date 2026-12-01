@@ -26,7 +26,7 @@ in
       path = t.default t.str "/metrics";
 
       # Where to reach it, when that isn't its name.
-      address = t.default (t.either t.str t.null) null;
+      address = t.optional t.str;
     };
 
   };
