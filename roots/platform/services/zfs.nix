@@ -15,6 +15,7 @@
 
 let
   t = types;
+  inherit (root) nixos;
 in
 
 {
@@ -58,7 +59,7 @@ in
     type.mounts = t.attrs-of t.str;
 
     provides = [
-      (root.nixos.module (
+      (nixos.module (
         {
           config,
           pkgs,

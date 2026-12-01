@@ -13,6 +13,7 @@
 let
   t = types;
   ingress.public = self;
+  ingress.private = root.stacks.ingress.private;
   inherit (platform) host;
   inherit (platform.services)
     cloudflare-ddns
@@ -54,7 +55,7 @@ in
     includes = [
       (proxy.public { interfaces = [ input.interface ]; })
       (ingress.public.forward { inherit (input) mac; })
-      (cloudflare-ddns.unit { credentials = root.stacks.ingress.private.vars.cloudflare-token; })
+      (cloudflare-ddns.unit { credentials = ingress.private.vars.cloudflare-token; })
     ];
   });
 }

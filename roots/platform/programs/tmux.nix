@@ -1,9 +1,13 @@
 { root, define, ... }:
 
+let
+  inherit (root) nixos;
+in
+
 {
   unit = define.unit {
     provides = [
-      (root.nixos.module (
+      (nixos.module (
         { pkgs, ... }:
         {
           programs.tmux = {

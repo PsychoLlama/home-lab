@@ -8,7 +8,8 @@
 }:
 
 let
-  inherit (root) devices hosts;
+  inherit (platform) datacenter;
+  inherit (root) devices hosts terraform;
 
   inherit (platform.network.lib) v4;
 
@@ -41,7 +42,7 @@ in
 
 {
   unit =
-    platform.datacenter.instance
+    datacenter.instance
       {
         name = "nova";
         domain = "selfhosted.city";
@@ -85,7 +86,7 @@ in
         };
       }
       [
-        root.terraform.unit
+        terraform.unit
 
         # Machines on one system share its package set.
         (nixpkgs.instance

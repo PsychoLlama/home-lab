@@ -1,13 +1,22 @@
 # What this flake offers for each system.
 { root, define, ... }:
 
+let
+  inherit (root.per-system)
+    checks
+    dev-shell
+    graph
+    packages
+    ;
+in
+
 {
   unit = define.group {
     includes = [
-      root.per-system.checks.unit
-      root.per-system.dev-shell.unit
-      root.per-system.graph.unit
-      root.per-system.packages.unit
+      checks.unit
+      dev-shell.unit
+      graph.unit
+      packages.unit
     ];
   };
 }

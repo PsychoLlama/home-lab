@@ -15,6 +15,7 @@ let
 
   inherit (platform)
     datacenter
+    host
     nixos
     programs
     services
@@ -39,7 +40,7 @@ in
   baseline = define.unit {
     uses = {
       inherit (datacenter) zone;
-      inherit (platform.host) name;
+      inherit (host) name;
     };
 
     provides =
@@ -135,22 +136,22 @@ in
       ];
   };
 
-  instance = platform.host.scope.instance (input: {
+  instance = host.scope.instance (input: {
     label = input.name;
 
     type = {
-      name = platform.host.name.type;
-      address = platform.host.address.type;
-      keys = t.default platform.host.keys.type [ ];
+      name = host.name.type;
+      address = host.address.type;
+      keys = t.default host.keys.type [ ];
 
       # Offer this machine as a way out to the internet.
       exit-node = t.default t.bool false;
     };
 
     includes = [
-      (platform.host.name input.name)
-      (platform.host.address input.address)
-      (platform.host.keys input.keys)
+      (host.name input.name)
+      (host.address input.address)
+      (host.keys input.keys)
 
       hosts.baseline
       nixos.unit

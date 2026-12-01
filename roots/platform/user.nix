@@ -10,6 +10,7 @@
 
 let
   user = self;
+  inherit (root) home;
 in
 
 {
@@ -27,7 +28,7 @@ in
 
     includes = [
       (user.name input.name)
-      root.home.unit
+      home.unit
     ];
   });
 }

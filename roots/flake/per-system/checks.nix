@@ -11,12 +11,16 @@
   ...
 }:
 
+let
+  inherit (platform) test;
+in
+
 {
   unit = define.unit {
     uses = {
       inherit (nixpkgs) system;
       inherit (nixpkgs) pkgs;
-      tests = platform.test.vm;
+      tests = test.vm;
     };
 
     provides =
@@ -35,7 +39,7 @@
               let
                 name = root.lib.from-repo (dirOf file);
               in
-              lib.nameValuePair name (pkgs.testers.runNixOSTest (platform.test.lib.check pkgs name file))
+              lib.nameValuePair name (pkgs.testers.runNixOSTest (test.lib.check pkgs name file))
             ) (lib.unique tests)
           );
         })

@@ -5,10 +5,14 @@
   ...
 }:
 
+let
+  inherit (root) nixos;
+in
+
 {
   unit = define.unit {
     provides = [
-      (root.nixos.module (
+      (nixos.module (
         { pkgs, ... }:
         {
           # We don't import `nixos-hardware.nixosModules.raspberry-pi-4` anymore. It

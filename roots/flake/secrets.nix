@@ -10,6 +10,10 @@
   ...
 }:
 
+let
+  inherit (nova.hosts.vars) keys;
+in
+
 {
   unit = define.unit {
     uses = { inherit (platform.secrets) recipients; };
@@ -20,7 +24,7 @@
         (flake.output {
           secrets = lib.mapAttrs (
             # A file may be read by several units of one machine.
-            _: entries: lib.unique ([ nova.hosts.vars.keys.admin ] ++ lib.concatMap (entry: entry.keys) entries)
+            _: entries: lib.unique ([ keys.admin ] ++ lib.concatMap (entry: entry.keys) entries)
           ) (lib.groupBy (entry: root.lib.from-repo entry.file) recipients);
         })
       ];

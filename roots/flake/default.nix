@@ -6,6 +6,15 @@
   ...
 }:
 
+let
+  inherit (root)
+    colmena
+    secrets
+    terraform
+    unit-tests
+    ;
+in
+
 {
   /**
     A path from the repo root. Whatever is named by where it is uses
@@ -21,10 +30,10 @@
 
   unit = define.group {
     includes = [
-      root.colmena.unit
-      root.secrets.unit
-      root.terraform.unit
-      root.unit-tests.unit
+      colmena.unit
+      secrets.unit
+      terraform.unit
+      unit-tests.unit
     ];
   };
 }

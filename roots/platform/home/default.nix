@@ -21,6 +21,7 @@ let
   t = types;
   home = self;
   inherit (root) nixos test user;
+  inherit (root.home) xdg;
 
   # Where each user's tree is kept, under `/etc`. `MANAGED` in `link.py`
   # names it too.
@@ -44,7 +45,7 @@ in
     uses = {
       inherit (user) name;
       files = home.file;
-      configs = root.home.xdg.config.file;
+      configs = xdg.config.file;
     };
 
     provides =

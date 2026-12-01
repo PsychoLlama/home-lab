@@ -8,12 +8,16 @@
   ...
 }:
 
+let
+  inherit (platform) nixos;
+in
+
 {
   unit = define.unit {
     uses = {
       inherit (flake) inputs;
       inherit (nova.terraform) config;
-      machines = platform.nixos.machine;
+      machines = nixos.machine;
     };
 
     provides =
