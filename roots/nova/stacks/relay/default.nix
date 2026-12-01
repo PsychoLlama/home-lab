@@ -35,7 +35,7 @@ in
   unit = define.group {
     includes = [
       (services.relay.unit {
-        subdomain = "relay";
+        subdomain = "iroh";
         token = ./token.age;
 
         # Cloudflare API token, for the zone's DNS, as
