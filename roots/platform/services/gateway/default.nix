@@ -14,6 +14,7 @@
 {
   lib,
   types,
+  host,
   root,
   self,
   define,
@@ -27,9 +28,9 @@ let
     datacenter
     firewall
     metrics
-    nixos
     test
     ;
+  inherit (host) nixos;
   inherit (root.services) host-metrics;
   inherit (gateway.vars) prefix-length;
 in

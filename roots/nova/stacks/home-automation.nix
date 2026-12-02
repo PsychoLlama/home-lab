@@ -1,5 +1,6 @@
 # Home Assistant.
 {
+  host,
   platform,
   self,
   define,
@@ -10,11 +11,10 @@ let
   home-automation = self;
   inherit (platform)
     datacenter
-    host
     ingress
     metrics
-    nixos
     ;
+  inherit (host) nixos;
   inherit (platform.services) vpn;
   inherit (home-automation.vars) port;
 in

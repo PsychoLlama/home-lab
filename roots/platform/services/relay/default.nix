@@ -12,6 +12,7 @@
 {
   lib,
   types,
+  host,
   root,
   self,
   define,
@@ -24,12 +25,11 @@ let
   inherit (root)
     datacenter
     firewall
-    host
     metrics
-    nixos
     secrets
     test
     ;
+  inherit (host) nixos;
   inherit (root.pkgs) unstable;
   inherit (root.services) certificate dynamic-dns;
 

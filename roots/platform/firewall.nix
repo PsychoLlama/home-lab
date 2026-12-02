@@ -3,7 +3,7 @@
 {
   lib,
   types,
-  root,
+  host,
   self,
   define,
   ...
@@ -12,7 +12,7 @@
 let
   t = types;
   firewall = self;
-  inherit (root) host nixos;
+  inherit (host) nixos;
 in
 
 {

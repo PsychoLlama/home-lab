@@ -1,5 +1,6 @@
 {
   rhizome,
+  host,
   root,
   ...
 }:
@@ -8,9 +9,9 @@ let
   inherit (root)
     ingress
     metrics
-    nixos
     test
     ;
+  inherit (host) nixos;
   inherit (root.services) proxy;
 
   # Where the stand-in backends listen.

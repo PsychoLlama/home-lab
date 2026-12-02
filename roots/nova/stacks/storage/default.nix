@@ -2,6 +2,7 @@
 # and restic backups each have a dataset of their own, and so does whatever
 # else the host keeps there.
 {
+  host,
   platform,
   root,
   self,
@@ -11,7 +12,7 @@
 
 let
   storage = self;
-  inherit (platform) nixos;
+  inherit (host) nixos;
   inherit (platform.services) vpn;
   inherit (root.stacks.storage) backups pool sync;
 in

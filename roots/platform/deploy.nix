@@ -1,6 +1,9 @@
+# What a machine is deployed from. Whoever deploys the datacenter reads
+# every machine here, and builds each from its modules.
 {
   types,
   nixpkgs,
+  host,
   root,
   self,
   define,
@@ -9,19 +12,12 @@
 
 let
   t = types;
-  nixos = self;
-  inherit (root) host;
+  deploy = self;
+  inherit (host) nixos;
   inherit (root.pkgs) stable;
 in
 
 {
-  # A NixOS module for the machine.
-  module = define.collection {
-    scope = host.scope;
-    type = t.module;
-    combine = map nixos.lib.locate;
-  };
-
   # A machine, ready to be built: its name, modules, and the package set
   # to build them with.
   machine = define.collection {
@@ -32,26 +28,7 @@ in
     };
   };
 
-  lib = {
-    /**
-      A module as its writer emitted it, wrapped so errors name the file
-      of the unit that wrote it.
-
-      # Type
-
-      ```
-      locate :: { file :: Path, value :: Module } -> Module
-      ```
-    */
-    locate =
-      { file, value }:
-      {
-        _file = file;
-        imports = [ value ];
-      };
-  };
-
-  # Hands the host's modules to whoever builds it.
+  # Hands the host's modules to whoever deploys it.
   unit = define.component {
     uses = {
       inherit (host) name;
@@ -66,7 +43,7 @@ in
         modules,
       }:
       [
-        (nixos.machine {
+        (deploy.machine {
           inherit name modules;
           pkgs = stable;
         })

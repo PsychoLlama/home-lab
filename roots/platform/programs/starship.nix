@@ -1,12 +1,14 @@
 {
   lib,
+  host,
   root,
   define,
   ...
 }:
 
 let
-  inherit (root) datacenter nixos;
+  inherit (root) datacenter;
+  inherit (host) nixos;
   inherit (root.pkgs) stable;
   inherit (root.programs) nushell;
 in

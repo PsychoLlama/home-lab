@@ -1,5 +1,11 @@
 # Network arithmetic: what follows from an address and a prefix length.
-{ lib, types, ... }:
+{
+  lib,
+  types,
+  host,
+  define,
+  ...
+}:
 
 let
   /**
@@ -275,6 +281,23 @@ let
 in
 
 {
+  # IPv4 address of the machine's primary network interface, for one
+  # that keeps one.
+  address = define.fact {
+    scope = host.scope;
+    type = types.str;
+    allow-unread = true;
+  };
+
+  # MAC address of the machine's primary network interface. It is how
+  # the machine is known where its addresses are not: to DHCP, and over
+  # IPv6.
+  mac = define.fact {
+    scope = host.scope;
+    type = types.str;
+    allow-unread = true;
+  };
+
   lib.v4 = {
     parse = parseV4;
     host = hostV4;

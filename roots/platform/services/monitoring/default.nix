@@ -6,6 +6,7 @@
 {
   lib,
   types,
+  host,
   root,
   self,
   define,
@@ -17,13 +18,12 @@ let
   monitoring = self;
   inherit (root)
     datacenter
-    host
     metrics
-    nixos
     pkgs
     python
     test
     ;
+  inherit (host) nixos;
   inherit (root.services) logs notifications;
   inherit (monitoring.vars) ports user;
 

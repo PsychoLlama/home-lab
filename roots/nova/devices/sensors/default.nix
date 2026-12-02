@@ -2,6 +2,7 @@
 # here, saying what it is called and where it is. A sensor's name is its
 # DHCP hostname, which service discovery records.
 {
+  host,
   platform,
   types,
   self,
@@ -12,7 +13,7 @@
 let
   t = types;
   sensors = self;
-  inherit (platform) datacenter host metrics;
+  inherit (platform) datacenter metrics;
 in
 
 {

@@ -35,6 +35,7 @@ Stop and discuss if a change would break any of these invariants.
 - APIs are structured and declarative. Their meaning is clear and hard to misuse.
 - For implementations with unstructured config, it may abstract it with unit-tested Nix DSLs.
 - Does not assume `roots/nova` as sole consumer. Another instance could plausibly use these tools.
+- Builds on the roots rhizome ships: `host`, `user`, `nixpkgs`, `flake`. It adds to their scopes and never restates them.
 
 ### `roots/nova`
 
@@ -128,7 +129,7 @@ Stop and discuss if a change would break any of these invariants.
 - Collected and declared by the flake. `nix flake check` runs them all.
 - Check name is the test directory. Example: `roots/platform/services/dhcp`.
 - Tests are registered when they are included in the tree. Unreferenced tests are not registered.
-- The file is not a unit file: it is a function of `lib`, `pkgs`, `rhizome` and `root` returning `tree` and `script`.
+- The file is not a unit file: it is a function of `lib`, `pkgs`, `rhizome`, `host` and `root` returning `tree` and `script`.
 - One test per directory. A unit that is a single file becomes a directory to hold its test.
 
 ## Tools

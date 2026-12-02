@@ -1,11 +1,13 @@
 {
   rhizome,
+  host,
   root,
   ...
 }:
 
 let
-  inherit (root) metrics nixos test;
+  inherit (root) metrics test;
+  inherit (host) nixos;
   inherit (root.services) certificate dynamic-dns relay;
   inherit (relay.vars)
     port

@@ -1,7 +1,11 @@
-{ root, define, ... }:
+{
+  host,
+  define,
+  ...
+}:
 
 let
-  inherit (root) nixos;
+  inherit (host) nixos;
 in
 
 {

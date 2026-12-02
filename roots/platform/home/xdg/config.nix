@@ -1,8 +1,13 @@
 # Files of a program's config: what it reads from `.config`.
-{ root, define, ... }:
+{
+  user,
+  root,
+  define,
+  ...
+}:
 
 let
-  inherit (root) home user;
+  inherit (root) home;
 in
 
 {

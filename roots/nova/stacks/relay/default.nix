@@ -13,13 +13,13 @@
 
 let
   relay = self;
-  inherit (platform) host services;
+  inherit (platform) network services;
   inherit (platform.services) gateway;
 in
 
 {
   forward = define.component {
-    uses = { inherit (host) address mac; };
+    uses = { inherit (network) address mac; };
 
     provides =
       { address, mac }:

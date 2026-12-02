@@ -4,6 +4,7 @@
 {
   lib,
   types,
+  host,
   root,
   self,
   define,
@@ -13,16 +14,23 @@
 let
   t = types;
   secrets = self;
-  inherit (root) host nixos;
+  inherit (host) nixos;
 in
 
 {
+  # SSH host keys of the machine, for encrypting secrets to it.
+  keys = define.fact {
+    scope = host.scope;
+    type = t.list t.str;
+    allow-unread = true;
+  };
+
   # Reaches the root: `secrets.nix` reads it from outside the lab.
   recipients = define.collection {
     type = {
       # The encrypted file.
       file = t.path;
-      keys = host.keys.type;
+      keys = secrets.keys.type;
     };
   };
 
@@ -40,7 +48,7 @@ in
       group = t.optional t.str;
     };
 
-    uses = { inherit (host) keys; };
+    uses = { inherit (secrets) keys; };
 
     provides =
       { keys }:

@@ -1,5 +1,6 @@
 # Syncthing: folders kept in step with my other devices.
 {
+  host,
   platform,
   root,
   self,
@@ -12,11 +13,10 @@ let
   inherit (platform)
     datacenter
     firewall
-    host
     ingress
     metrics
-    nixos
     ;
+  inherit (host) nixos;
   inherit (platform.services) volumes;
   inherit (root.stacks.storage) pool;
   inherit (sync.vars) port;

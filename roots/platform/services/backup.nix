@@ -2,6 +2,7 @@
 # Append-only, with a private repository per user.
 {
   types,
+  host,
   root,
   self,
   define,
@@ -11,7 +12,8 @@
 let
   t = types;
   backup = self;
-  inherit (root) nixos secrets;
+  inherit (root) secrets;
+  inherit (host) nixos;
 
   # Directory where backups are stored.
   data-dir = t.default t.str "/var/lib/restic";

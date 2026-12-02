@@ -8,14 +8,14 @@
 {
   lib,
   types,
-  root,
+  host,
   define,
   ...
 }:
 
 let
   t = types;
-  inherit (root) nixos;
+  inherit (host) nixos;
 in
 
 {

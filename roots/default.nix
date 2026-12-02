@@ -14,14 +14,19 @@ rec {
   # What a machine can be given, knowing nothing of this lab.
   platform = rhizome.lib.load { name = "home-lab/platform"; } ./platform {
     inherit inputs lib;
-    inherit (rhizome.roots) flake nixpkgs;
+    inherit (rhizome.roots)
+      flake
+      nixpkgs
+      host
+      user
+      ;
     rhizome = rhizome.lib;
   };
 
   # This lab, built from the platform.
   nova = rhizome.lib.load { name = "home-lab/nova"; } ./nova {
     inherit inputs lib platform;
-    inherit (rhizome.roots) flake nixpkgs;
+    inherit (rhizome.roots) flake nixpkgs host;
     rhizome = rhizome.lib;
   };
 

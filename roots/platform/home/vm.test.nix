@@ -1,25 +1,26 @@
-{ pkgs, root, ... }:
+{
+  pkgs,
+  host,
+  root,
+  ...
+}:
 
 let
-  inherit (root)
-    home
-    nixos
-    test
-    user
-    ;
+  inherit (root) home test;
+  inherit (host) nixos;
 in
 
 {
   tree = test.datacenter { } [
     (test.host { name = "machine"; } [
-      (user.instance { name = "root"; } [
+      (home.instance { name = "root"; } [
         (home.file {
           path = ".config/app/config";
           source = pkgs.writeText "config" "root";
         })
       ])
 
-      (user.instance { name = "alice"; } [
+      (home.instance { name = "alice"; } [
         (home.xdg.config.file {
           path = "app/kept";
           source = ./link.py;

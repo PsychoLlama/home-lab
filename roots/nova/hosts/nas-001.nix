@@ -1,8 +1,14 @@
 # Storage, monitoring and logs: all of it is kept on the pool.
-{ platform, root, ... }:
+{
+  host,
+  platform,
+  root,
+  ...
+}:
 
 let
-  inherit (platform) hardware nixos;
+  inherit (platform) hardware;
+  inherit (host) nixos;
   inherit (root) hosts stacks;
   inherit (stacks.storage.pool.vars) datasets;
 in

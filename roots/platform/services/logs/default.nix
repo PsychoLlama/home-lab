@@ -5,6 +5,7 @@
 {
   lib,
   types,
+  host,
   root,
   self,
   define,
@@ -16,11 +17,10 @@ let
   logs = self;
   inherit (root)
     datacenter
-    host
     metrics
-    nixos
     test
     ;
+  inherit (host) nixos;
   inherit (logs.vars) port user;
 in
 

@@ -6,6 +6,7 @@
 # mountpoint=none. Its datasets set `com.sun:auto-snapshot=true`.
 {
   lib,
+  host,
   platform,
   self,
   define,
@@ -14,7 +15,8 @@
 
 let
   pool = self;
-  inherit (platform) metrics nixos;
+  inherit (platform) metrics;
+  inherit (host) nixos;
   inherit (platform.services) volumes;
   inherit (pool.vars) name path datasets;
 in

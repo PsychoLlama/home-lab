@@ -2,6 +2,7 @@
 # is made from. The machines themselves are the files beside this one.
 {
   lib,
+  host,
   platform,
   inputs,
   types,
@@ -16,13 +17,15 @@ let
 
   inherit (platform)
     datacenter
+    deploy
     firewall
-    host
-    nixos
+    home
+    network
     programs
+    secrets
     services
-    user
     ;
+  inherit (host) nixos;
 
   inherit (hosts.vars) generations;
 in
@@ -149,7 +152,7 @@ in
 
   # The machine's address is its own: DHCP leases it to nobody else.
   reserved = define.component {
-    uses = { inherit (host) address mac; };
+    uses = { inherit (network) address mac; };
     provides = { address, mac }: [ (services.dhcp.reservation { inherit address mac; }) ];
   };
 
@@ -161,12 +164,12 @@ in
 
       # Only for a machine that keeps one. The rest take whatever DHCP
       # leases them, and are found by name.
-      address = t.optional host.address.type;
+      address = t.optional network.address.type;
 
       # Of the interface that has it. DHCP reserves the address for it,
       # and the gateway knows the machine by it over IPv6.
-      mac = t.optional host.mac.type;
-      keys = t.default host.keys.type [ ];
+      mac = t.optional network.mac.type;
+      keys = t.default secrets.keys.type [ ];
 
       # Offer this machine as a way out to the internet.
       exit-node = t.default t.bool false;
@@ -174,14 +177,14 @@ in
 
     includes = [
       (host.name input.name)
-      (lib.optional (input.address != null) (host.address input.address))
-      (lib.optional (input.mac != null) (host.mac input.mac))
+      (lib.optional (input.address != null) (network.address input.address))
+      (lib.optional (input.mac != null) (network.mac input.mac))
       (lib.optional (input.address != null && input.mac != null) hosts.reserved)
-      (host.keys input.keys)
+      (secrets.keys input.keys)
 
       hosts.baseline
       firewall.unit
-      nixos.unit
+      deploy.unit
 
       # Every machine is on the tailnet: it is how they are deployed to.
       (services.vpn.unit {
@@ -194,7 +197,7 @@ in
       services.logs.ship
       programs.tmux.unit
 
-      (user.instance { name = "root"; } [
+      (home.instance { name = "root"; } [
         programs.nushell.unit
         programs.starship.unit
       ])

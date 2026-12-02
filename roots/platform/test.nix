@@ -5,6 +5,7 @@
   lib,
   rhizome,
   nixpkgs,
+  host,
   root,
   inputs,
   self,
@@ -15,12 +16,8 @@
 let
   t = rhizome.types;
   test = self;
-  inherit (root)
-    datacenter
-    firewall
-    host
-    nixos
-    ;
+  inherit (root) datacenter firewall network;
+  inherit (host) nixos;
 in
 
 {
@@ -65,14 +62,14 @@ in
       name = host.name.type;
 
       # Needed only by units that tell others where the machine is.
-      address = t.default host.address.type "192.0.2.1";
+      address = t.default network.address.type "192.0.2.1";
     };
 
     label = input.name;
 
     includes = [
       (host.name input.name)
-      (host.address input.address)
+      (network.address input.address)
       firewall.unit
       test.collect
     ];
@@ -137,7 +134,7 @@ in
 
   /**
     The NixOS test in a `vm.test.nix`, under the name given. The file is a
-    function of `lib`, `pkgs`, `rhizome` and `root`, returning the test's
+    function of `lib`, `pkgs`, `rhizome`, `host` and `root`, returning the test's
     machines as a `tree` and a `script` to drive them. `pkgs` is the set
     the test is built with.
 
@@ -162,6 +159,7 @@ in
                 lib
                 pkgs
                 rhizome
+                host
                 root
                 ;
             }

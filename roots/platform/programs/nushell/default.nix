@@ -1,6 +1,8 @@
 {
   lib,
   types,
+  host,
+  user,
   root,
   self,
   define,
@@ -9,12 +11,8 @@
 
 let
   nushell = self;
-  inherit (root)
-    home
-    nixos
-    test
-    user
-    ;
+  inherit (root) home test;
+  inherit (host) nixos;
   inherit (root.pkgs) stable;
 in
 

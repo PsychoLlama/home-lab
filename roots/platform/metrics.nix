@@ -1,6 +1,7 @@
 {
   lib,
   types,
+  host,
   root,
   define,
   ...
@@ -8,7 +9,7 @@
 
 let
   t = types;
-  inherit (root) datacenter host;
+  inherit (root) datacenter;
 in
 
 {

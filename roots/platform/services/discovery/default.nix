@@ -3,6 +3,7 @@
 {
   lib,
   types,
+  host,
   root,
   self,
   define,
@@ -14,11 +15,11 @@ let
   discovery = self;
   inherit (root)
     datacenter
-    host
     metrics
-    nixos
+    network
     test
     ;
+  inherit (host) nixos;
   inherit (discovery.vars) port path;
 in
 
@@ -68,7 +69,8 @@ in
 
     uses = {
       inherit (datacenter) host-domain;
-      inherit (host) name address;
+      inherit (host) name;
+      inherit (network) address;
       records = discovery.host-record;
     };
 

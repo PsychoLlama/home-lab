@@ -7,6 +7,7 @@
 {
   lib,
   types,
+  host,
   root,
   self,
   define,
@@ -16,7 +17,8 @@
 let
   t = types;
   certificate = self;
-  inherit (root) host nixos secrets;
+  inherit (root) secrets;
+  inherit (host) nixos;
   inherit (certificate.vars) directory group secret;
 in
 

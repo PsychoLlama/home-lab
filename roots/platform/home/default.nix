@@ -11,6 +11,8 @@
 {
   lib,
   types,
+  host,
+  user,
   root,
   self,
   define,
@@ -20,12 +22,8 @@
 let
   t = types;
   home = self;
-  inherit (root)
-    nixos
-    python
-    test
-    user
-    ;
+  inherit (root) python test;
+  inherit (host) nixos;
   inherit (root.home) xdg;
   inherit (home.vars) etc-dir;
 in
@@ -46,6 +44,19 @@ in
       source = t.path;
     };
   };
+
+  # Someone who logs in to the machine, and what is theirs alone: their
+  # files, and the programs set up for them. The account is not created
+  # here: it must exist on the host.
+  instance = user.scope.instance (input: {
+    label = input.name;
+    type.name = user.name.type;
+
+    includes = [
+      (user.name input.name)
+      home.unit
+    ];
+  });
 
   unit = define.component {
     uses = {

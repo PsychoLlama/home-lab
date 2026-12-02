@@ -1,12 +1,14 @@
 {
   lib,
   rhizome,
+  host,
   root,
   ...
 }:
 
 let
-  inherit (root) nixos test;
+  inherit (root) test;
+  inherit (host) nixos;
   inherit (root.services) dhcp discovery dns;
 
   server = "10.0.5.11";

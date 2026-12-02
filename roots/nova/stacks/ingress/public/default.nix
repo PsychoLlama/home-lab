@@ -13,7 +13,7 @@
 let
   t = types;
   ingress.public = self;
-  inherit (platform) host;
+  inherit (platform) network;
   inherit (platform.services)
     dynamic-dns
     gateway
@@ -25,7 +25,7 @@ in
   # The gateway sends the port to an address, so the machine must keep
   # one, and be known by its MAC address.
   forward = define.component {
-    uses = { inherit (host) address mac; };
+    uses = { inherit (network) address mac; };
 
     provides =
       { address, mac }:

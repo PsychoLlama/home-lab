@@ -1,8 +1,14 @@
 # Ingress, private and public, and the iroh relay.
-{ platform, root, ... }:
+{
+  host,
+  platform,
+  root,
+  ...
+}:
 
 let
-  inherit (platform) hardware nixos;
+  inherit (platform) hardware;
+  inherit (host) nixos;
   inherit (root) hosts stacks;
 in
 

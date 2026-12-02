@@ -4,6 +4,7 @@
 {
   lib,
   types,
+  host,
   root,
   self,
   define,
@@ -16,11 +17,11 @@ let
   inherit (root)
     datacenter
     firewall
-    host
     metrics
-    nixos
+    network
     test
     ;
+  inherit (host) nixos;
   inherit (root.services) discovery;
 
   inherit (dns.vars) ttl metrics-port;
@@ -171,7 +172,8 @@ in
     };
 
     uses = {
-      inherit (host) name address;
+      inherit (host) name;
+      inherit (network) address;
       inherit (datacenter) networks;
       inherit (discovery) registry;
       inherit (dns) hosts;

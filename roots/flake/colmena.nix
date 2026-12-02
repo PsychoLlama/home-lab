@@ -9,7 +9,7 @@
 }:
 
 let
-  inherit (platform) nixos;
+  inherit (platform) deploy;
 in
 
 {
@@ -17,7 +17,7 @@ in
     uses = {
       inherit (flake) inputs;
       inherit (nova.terraform) network;
-      machines = nixos.machine;
+      machines = deploy.machine;
     };
 
     provides =

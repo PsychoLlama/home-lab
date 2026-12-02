@@ -1,8 +1,14 @@
 # The router.
-{ platform, root, ... }:
+{
+  host,
+  platform,
+  root,
+  ...
+}:
 
 let
-  inherit (platform) hardware nixos;
+  inherit (platform) hardware;
+  inherit (host) nixos;
   inherit (root) hosts stacks;
   inherit (stacks.router.vars) interfaces wan;
 in

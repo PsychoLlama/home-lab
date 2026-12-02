@@ -3,6 +3,7 @@
 {
   lib,
   types,
+  host,
   root,
   self,
   define,
@@ -12,12 +13,8 @@
 let
   t = types;
   vpn = self;
-  inherit (root)
-    datacenter
-    host
-    nixos
-    secrets
-    ;
+  inherit (root) datacenter secrets;
+  inherit (host) nixos;
 
   # Tailscale OAuth client secret, for joining without anyone logging in:
   # the encrypted file.

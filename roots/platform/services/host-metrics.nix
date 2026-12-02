@@ -1,5 +1,6 @@
 # Machine metrics: the Prometheus node exporter.
 {
+  host,
   root,
   self,
   define,
@@ -8,11 +9,8 @@
 
 let
   host-metrics = self;
-  inherit (root)
-    host
-    metrics
-    nixos
-    ;
+  inherit (root) metrics;
+  inherit (host) nixos;
   inherit (host-metrics.vars) port textfiles;
 in
 

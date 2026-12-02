@@ -1,5 +1,6 @@
 # Where other machines send their backups. See the README.
 {
+  host,
   platform,
   root,
   self,
@@ -9,12 +10,8 @@
 
 let
   backups = self;
-  inherit (platform)
-    datacenter
-    host
-    ingress
-    nixos
-    ;
+  inherit (platform) datacenter ingress;
+  inherit (host) nixos;
   inherit (platform.services) backup volumes;
   inherit (root.stacks.storage) pool;
   inherit (pool.vars) datasets;

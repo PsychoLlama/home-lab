@@ -1,7 +1,13 @@
-{ rhizome, root, ... }:
+{
+  rhizome,
+  host,
+  root,
+  ...
+}:
 
 let
-  inherit (root) metrics nixos test;
+  inherit (root) metrics test;
+  inherit (host) nixos;
   inherit (root.services) logs;
   inherit (logs.vars) port user;
 

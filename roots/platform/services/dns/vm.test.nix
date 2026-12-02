@@ -2,12 +2,14 @@
   lib,
   pkgs,
   rhizome,
+  host,
   root,
   ...
 }:
 
 let
-  inherit (root) nixos test;
+  inherit (root) test;
+  inherit (host) nixos;
   inherit (root.services) dns;
 in
 

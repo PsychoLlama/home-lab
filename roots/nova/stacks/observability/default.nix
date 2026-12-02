@@ -1,6 +1,7 @@
 # Monitoring, logs and Grafana. Metrics and logs are each kept on a volume
 # the host provides, and so are the files of what is archived for good.
 {
+  host,
   platform,
   types,
   self,
@@ -13,11 +14,10 @@ let
   observability = self;
   inherit (platform)
     datacenter
-    host
     ingress
-    nixos
     secrets
     ;
+  inherit (host) nixos;
   inherit (platform.services)
     logs
     monitoring

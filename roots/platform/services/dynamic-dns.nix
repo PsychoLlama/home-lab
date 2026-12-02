@@ -9,6 +9,7 @@
 {
   lib,
   types,
+  host,
   root,
   self,
   define,
@@ -18,7 +19,8 @@
 let
   t = types;
   dynamic-dns = self;
-  inherit (root) host nixos secrets;
+  inherit (root) secrets;
+  inherit (host) nixos;
   inherit (dynamic-dns.vars) secret;
 in
 

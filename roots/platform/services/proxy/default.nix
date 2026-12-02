@@ -8,6 +8,7 @@
 {
   lib,
   types,
+  host,
   root,
   self,
   define,
@@ -20,13 +21,12 @@ let
   inherit (root)
     datacenter
     firewall
-    host
     ingress
     metrics
-    nixos
     secrets
     test
     ;
+  inherit (host) nixos;
 
   inherit (proxy.vars)
     port

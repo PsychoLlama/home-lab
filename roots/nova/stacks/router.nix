@@ -5,6 +5,7 @@
 # them with udev on the host before adopting this.
 {
   lib,
+  host,
   platform,
   self,
   define,
@@ -16,10 +17,9 @@ let
   inherit (platform)
     datacenter
     firewall
-    host
     ingress
-    nixos
     ;
+  inherit (host) nixos;
   inherit (platform.pkgs) stable;
   inherit (platform.services) vpn;
 

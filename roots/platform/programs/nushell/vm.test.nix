@@ -1,7 +1,8 @@
-{ root, ... }:
+{ host, root, ... }:
 
 let
-  inherit (root) nixos test user;
+  inherit (root) home test;
+  inherit (host) nixos;
   inherit (root.programs) nushell starship;
 in
 
@@ -9,7 +10,7 @@ in
   tree = test.datacenter { } [
     (test.host { name = "machine"; } [
       # As root gets it on every machine.
-      (user.instance { name = "root"; } [
+      (home.instance { name = "root"; } [
         nushell.unit
         starship.unit
       ])

@@ -2,6 +2,7 @@
 # to have served, and publishes a name for each.
 {
   lib,
+  host,
   platform,
   self,
   define,
@@ -11,7 +12,7 @@
 let
   # The platform's collection of the same name is `platform.ingress.private`.
   ingress.private = self;
-  inherit (platform) datacenter host;
+  inherit (platform) datacenter;
   inherit (platform.services) dns proxy vpn;
   inherit (ingress.private.vars) cloudflare-token;
 in

@@ -2,6 +2,7 @@
 {
   lib,
   types,
+  host,
   root,
   self,
   define,
@@ -13,11 +14,10 @@ let
   notifications = self;
   inherit (root)
     datacenter
-    host
     ingress
     metrics
-    nixos
     ;
+  inherit (host) nixos;
   inherit (notifications.vars) port metrics-port;
 in
 

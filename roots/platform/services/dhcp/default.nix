@@ -3,6 +3,7 @@
 {
   lib,
   types,
+  host,
   root,
   self,
   define,
@@ -15,12 +16,11 @@ let
   inherit (root)
     datacenter
     firewall
-    host
     metrics
-    nixos
     python
     test
     ;
+  inherit (host) nixos;
   inherit (root.services) discovery dns;
 
   inherit (dhcp.vars) metrics-port;

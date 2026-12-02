@@ -1,11 +1,13 @@
 {
   lib,
+  host,
   root,
   ...
 }:
 
 let
-  inherit (root) nixos test;
+  inherit (root) test;
+  inherit (host) nixos;
   inherit (root.services) dhcp dns;
 
   gateway = "10.0.5.3";

@@ -2,6 +2,7 @@
 {
   lib,
   types,
+  host,
   root,
   self,
   define,
@@ -11,7 +12,8 @@
 let
   t = types;
   wifi = self;
-  inherit (root) datacenter firewall nixos;
+  inherit (root) datacenter firewall;
+  inherit (host) nixos;
   inherit (wifi.vars) image port;
 in
 
