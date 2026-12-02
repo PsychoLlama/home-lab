@@ -103,6 +103,12 @@ in
           timeout=300,
         )
 
+      with subtest("names the alert, and says nothing it wasn't told"):
+        alert = monitor.succeed("curl --fail --silent '${ntfy}/${topic}/json?poll=1' | grep 'the answer is 42' | head -n 1")
+        notification = json.loads(alert)
+        assert notification["title"] == "always", notification
+        assert notification["message"] == "the answer is 42", notification
+
       with subtest("notices a scrape that fails"):
         monitor.wait_until_succeeds(
           "curl --fail --silent ${rules}/api/v1/alerts | grep scrape-failing | grep -q nowhere",
@@ -133,6 +139,7 @@ in
 
       with subtest("leaves out days with nothing recorded, and today"):
         assert monitor.succeed("find ${archive-dir} -type f").strip() == file
+        assert monitor.succeed("find ${archive-dir} -type d -empty").strip() == ""
 
       with subtest("writes earlier days again when asked"):
         monitor.succeed(f"echo stale > {file}")

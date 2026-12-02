@@ -235,6 +235,14 @@ in
           server == null
         ) "monitoring: the datacenter has nowhere to send notifications" "${server.url}/${input.topic}";
 
+        # What a notification says, as templates ntfy fills in from what
+        # Alertmanager sends: the alert's name, and a line for each thing
+        # it found wrong.
+        notification = {
+          title = "{{ if eq .status \"resolved\" }}Resolved: {{ end }}{{ .groupLabels.alertname }}";
+          message = "{{ range .alerts }}{{ .annotations.summary }}\n{{ end }}";
+        };
+
         # A vmalert checking `rules` against `datasource`, and telling
         # Alertmanager.
         checks =
@@ -326,8 +334,12 @@ in
                 {
                   name = "notifications";
 
-                  # ntfy knows how to word what Alertmanager sends.
-                  webhook_configs = [ { url = "${topic}?template=alertmanager"; } ];
+                  # ntfy words what Alertmanager sends, from these.
+                  webhook_configs = [
+                    {
+                      url = "${topic}?template=yes&title=${lib.escapeURL notification.title}&message=${lib.escapeURL notification.message}";
+                    }
+                  ];
                 }
               ];
             };
