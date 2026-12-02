@@ -225,21 +225,22 @@ in
               panels = [
                 (table {
                   title = "Upstream Health";
-                  expr = "caddy_reverse_proxy_upstreams_healthy";
 
-                  columns = [
+                  labels = [
                     {
-                      field = "upstream";
+                      name = "upstream";
                       title = "Upstream";
                     }
 
                     {
-                      field = "instance";
+                      name = "instance";
                       title = "Instance";
                     }
+                  ];
 
+                  values = [
                     {
-                      field = "Value";
+                      expr = "caddy_reverse_proxy_upstreams_healthy";
                       title = "Healthy";
                     }
                   ];

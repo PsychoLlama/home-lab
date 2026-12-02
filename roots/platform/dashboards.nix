@@ -18,7 +18,12 @@ let
   t = types;
   dashboards = self;
   inherit (root) datacenter;
-  inherit (dashboards.vars) columns heights schema;
+  inherit (dashboards.vars)
+    columns
+    heights
+    letters
+    schema
+    ;
   inherit (dashboards.lib) layout panel;
 
   # What every panel takes.
@@ -28,6 +33,25 @@ let
     # Columns it takes, of `vars.columns`. Panels that don't say share
     # what is left of the row.
     width = t.optional t.int;
+  };
+
+  # What a panel showing one number takes. `unit` is one of Grafana's:
+  # `bytes`, `reqps`, `percent`.
+  number = {
+    # PromQL.
+    expr = t.str;
+
+    unit = t.optional t.str;
+    decimals = t.optional t.int;
+
+    # The colour of the number, and the colours it takes instead once it
+    # is above each of `thresholds`. Without either it is plain.
+    color = t.optional t.str;
+
+    thresholds = t.default (t.list {
+      above = t.int;
+      color = t.str;
+    }) [ ];
   };
 
   withoutNulls = lib.filterAttrs (_: value: value != null);
@@ -41,8 +65,13 @@ in
     # How tall each kind of panel is. A row is as tall as its tallest.
     heights = {
       stat = 4;
+      gauge = 4;
       table = 8;
+      timeseries = 8;
     };
+
+    # What Grafana calls each query on a panel, in order.
+    letters = lib.stringToCharacters "ABCDEFGH";
 
     # The version of Grafana's dashboard JSON that `lib.render` writes.
     schema = 42;
@@ -100,45 +129,92 @@ in
     /**
       A panel showing one number: the latest value of a PromQL expression.
 
-      `unit` is one of Grafana's: `bytes`, `reqps`, `dateTimeFromNow`.
       `values` says what to show instead of a number, and in what colour:
-      `{ "0" = { text = "Down"; color = "red"; }; }`.
+      `{ "0" = { text = "Down"; color = "red"; }; }`. `label` shows the
+      series' name instead, as a legend: `{{version}}`. `trend` draws the
+      number's history behind it.
 
       # Type
 
       ```
-      stat :: { title :: String, expr :: String, width? :: Int, unit? :: String, decimals? :: Int, color? :: String, values? :: { [String] :: { text :: String, color? :: String } } } -> Panel
+      stat :: { title :: String, expr :: String, width? :: Int, unit? :: String, decimals? :: Int, color? :: String, thresholds? :: [{ above :: Int, color :: String }], values? :: { [String] :: { text :: String, color? :: String } }, label? :: String, trend? :: Bool } -> Panel
       ```
     */
-    stat = panel "stat" {
-      expr = t.str;
+    stat = panel "stat" (
+      number
+      // {
+        label = t.optional t.str;
+        trend = t.default t.bool false;
+
+        values = t.default (t.attrs-of {
+          text = t.str;
+          color = t.optional t.str;
+        }) { };
+      }
+    );
+
+    /**
+      A panel showing one number as a share of a range, `min` to `max`.
+
+      # Type
+
+      ```
+      gauge :: { title :: String, expr :: String, min :: Int, max :: Int, width? :: Int, unit? :: String, decimals? :: Int, color? :: String, thresholds? :: [{ above :: Int, color :: String }] } -> Panel
+      ```
+    */
+    gauge = panel "gauge" (
+      number
+      // {
+        min = t.int;
+        max = t.int;
+      }
+    );
+
+    /**
+      A panel drawing PromQL expressions over time, a line for each series
+      they return. `legend` names a series from its labels: `{{code}}`.
+
+      # Type
+
+      ```
+      timeseries :: { title :: String, series :: [{ expr :: String, legend? :: String }], width? :: Int, unit? :: String, decimals? :: Int } -> Panel
+      ```
+    */
+    timeseries = panel "timeseries" {
       unit = t.optional t.str;
       decimals = t.optional t.int;
-      color = t.optional t.str;
 
-      values = t.default (t.attrs-of {
-        text = t.str;
-        color = t.optional t.str;
-      }) { };
+      series = t.list {
+        expr = t.str;
+        legend = t.optional t.str;
+      };
     };
 
     /**
-      A panel listing every series a PromQL expression returns, one to a
-      row. `columns` are the only ones shown, in order: each is a label,
-      or `Value` for the number.
+      A panel listing what PromQL expressions return, a row for each set
+      of labels. `labels` are the labels shown, and `values` the numbers
+      beside them, each from an expression. Rows are sorted by the first
+      column.
+
+      Expressions must return the same labels to share a row: `sum by`
+      the ones shown.
 
       # Type
 
       ```
-      table :: { title :: String, expr :: String, columns :: [{ field :: String, title :: String }], width? :: Int } -> Panel
+      table :: { title :: String, labels :: [{ name :: String, title :: String }], values :: [{ expr :: String, title :: String, unit? :: String }], width? :: Int } -> Panel
       ```
     */
     table = panel "table" {
-      expr = t.str;
-
-      columns = t.list {
-        field = t.str;
+      labels = t.list {
+        name = t.str;
         title = t.str;
+      };
+
+      values = t.list {
+        expr = t.str;
+        title = t.str;
+        unit = t.optional t.str;
       };
     };
 
@@ -263,13 +339,55 @@ in
           uid = datasources.metrics;
         };
 
-        # One query whose latest value is wanted, not its history.
-        latest = expr: {
-          datasource = metrics;
-          inherit expr;
-          instant = true;
-          refId = "A";
-        };
+        # A query for each expression, named as Grafana names them.
+        queries =
+          extra: exprs:
+          lib.imap0 (
+            index: expr:
+            {
+              datasource = metrics;
+              inherit expr;
+              refId = lib.elemAt letters index;
+            }
+            // extra
+          ) exprs;
+
+        # Only the latest value is wanted, not its history.
+        latest = queries { instant = true; };
+
+        # What a number looks like, for the panels that show one. Steps
+        # are always stated: left out, Grafana turns everything red at 80.
+        look =
+          panel:
+          withoutNulls { inherit (panel) unit decimals; }
+          // (
+            if panel.color != null && panel.thresholds == [ ] then
+              {
+                color = {
+                  mode = "fixed";
+                  fixedColor = panel.color;
+                };
+              }
+            else
+              {
+                color.mode = "thresholds";
+
+                thresholds = {
+                  mode = "absolute";
+
+                  steps = [
+                    {
+                      color = if panel.color == null then "green" else panel.color;
+                      value = null;
+                    }
+                  ]
+                  ++ map (step: {
+                    inherit (step) color;
+                    value = step.above;
+                  }) panel.thresholds;
+                };
+              }
+          );
 
         kinds = {
           heading = panel: {
@@ -281,19 +399,21 @@ in
           stat = panel: {
             type = "stat";
             datasource = metrics;
-            targets = [ (latest panel.expr) ];
+
+            targets =
+              if panel.trend then
+                queries (withoutNulls { legendFormat = panel.label; }) [ panel.expr ]
+              else
+                queries (withoutNulls {
+                  instant = true;
+                  legendFormat = panel.label;
+                }) [ panel.expr ];
 
             fieldConfig = {
               overrides = [ ];
 
               defaults =
-                withoutNulls { inherit (panel) unit decimals; }
-                // lib.optionalAttrs (panel.color != null) {
-                  color = {
-                    mode = "fixed";
-                    fixedColor = panel.color;
-                  };
-                }
+                look panel
                 // lib.optionalAttrs (panel.values != { }) {
                   mappings = [
                     {
@@ -307,43 +427,131 @@ in
             options = {
               # Colour the number only when something chose a colour.
               colorMode =
-                if panel.color != null || lib.any (value: value.color != null) (lib.attrValues panel.values) then
+                if
+                  panel.color != null
+                  || panel.thresholds != [ ]
+                  || lib.any (value: value.color != null) (lib.attrValues panel.values)
+                then
                   "value"
                 else
                   "none";
 
-              graphMode = "none";
-              textMode = "value";
+              graphMode = if panel.trend then "area" else "none";
+              textMode = if panel.label == null then "value" else "name";
               reduceOptions.calcs = [ "lastNotNull" ];
             };
           };
 
-          table = panel: {
-            type = "table";
+          gauge = panel: {
+            type = "gauge";
             datasource = metrics;
-            targets = [ (latest panel.expr // { format = "table"; }) ];
+            targets = latest [ panel.expr ];
 
-            transformations = [
-              {
-                id = "filterFieldsByName";
-                options.include.names = map (column: column.field) panel.columns;
-              }
+            fieldConfig = {
+              overrides = [ ];
+              defaults = look panel // {
+                inherit (panel) min max;
+              };
+            };
 
-              {
-                id = "organize";
-
-                options = {
-                  indexByName = lib.listToAttrs (
-                    lib.imap0 (index: column: lib.nameValuePair column.field index) panel.columns
-                  );
-
-                  renameByName = lib.listToAttrs (
-                    map (column: lib.nameValuePair column.field column.title) panel.columns
-                  );
-                };
-              }
-            ];
+            options.reduceOptions.calcs = [ "lastNotNull" ];
           };
+
+          timeseries = panel: {
+            type = "timeseries";
+            datasource = metrics;
+
+            targets = lib.zipListsWith (
+              query: series: query // withoutNulls { legendFormat = series.legend; }
+            ) (queries { } (map (series: series.expr) panel.series)) panel.series;
+
+            fieldConfig = {
+              overrides = [ ];
+              defaults = withoutNulls { inherit (panel) unit decimals; };
+            };
+
+            options.tooltip.mode = "multi";
+          };
+
+          table =
+            panel:
+            let
+              # Grafana calls a lone number `Value`, and several by the
+              # query each came from.
+              fields =
+                if lib.length panel.values == 1 then
+                  [ "Value" ]
+                else
+                  lib.imap0 (index: _: "Value #${lib.elemAt letters index}") panel.values;
+
+              shown =
+                map (label: {
+                  field = label.name;
+                  inherit (label) title;
+                }) panel.labels
+                ++ lib.zipListsWith (field: value: {
+                  inherit field;
+                  inherit (value) title;
+                }) fields panel.values;
+            in
+            {
+              type = "table";
+              datasource = metrics;
+              targets = queries {
+                instant = true;
+                format = "table";
+              } (map (value: value.expr) panel.values);
+
+              # A column is known by its title once it has been renamed.
+              fieldConfig = {
+                defaults = { };
+
+                overrides = map (value: {
+                  matcher = {
+                    id = "byName";
+                    options = value.title;
+                  };
+
+                  properties = [
+                    {
+                      id = "unit";
+                      value = value.unit;
+                    }
+                  ];
+                }) (lib.filter (value: value.unit != null) panel.values);
+              };
+
+              # Grafana wants the columns said twice: which to keep, then
+              # how to arrange them.
+              transformations =
+                lib.optional (lib.length panel.values > 1) {
+                  id = "merge";
+                  options = { };
+                }
+                ++ [
+                  {
+                    id = "filterFieldsByName";
+                    options.include.names = map (column: column.field) shown;
+                  }
+
+                  {
+                    id = "organize";
+
+                    options = {
+                      indexByName = lib.listToAttrs (
+                        lib.imap0 (index: column: lib.nameValuePair column.field index) shown
+                      );
+
+                      renameByName = lib.listToAttrs (map (column: lib.nameValuePair column.field column.title) shown);
+                    };
+                  }
+
+                  {
+                    id = "sortBy";
+                    options.sort = [ { field = (lib.head shown).title; } ];
+                  }
+                ];
+            };
         };
       in
       {

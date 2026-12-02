@@ -13,12 +13,14 @@ let
   t = types;
   discovery = self;
   inherit (root)
+    dashboards
     datacenter
     host
     metrics
     nixos
     test
     ;
+  inherit (dashboards.lib) stat timeseries;
   inherit (discovery.vars) port path;
 in
 
@@ -96,13 +98,132 @@ in
           inherit prefix;
         })
 
-        (lib.optional input.metrics (
-          metrics.scrape {
+        (lib.optionals input.metrics [
+          (metrics.scrape {
             job = "etcd";
             host = name;
             inherit port;
-          }
-        ))
+          })
+
+          (dashboards.board {
+            name = "etcd";
+            title = "etcd";
+
+            rows = [
+              {
+                panels = [
+                  (stat {
+                    title = "Cluster Version";
+                    expr = "etcd_cluster_version";
+                    label = "{{cluster_version}}";
+                  })
+                  (stat {
+                    title = "Total Keys";
+                    expr = "etcd_debugging_mvcc_keys_total";
+                    decimals = 0;
+                    trend = true;
+                  })
+                  (stat {
+                    title = "Current Revision";
+                    expr = "etcd_debugging_mvcc_current_revision";
+                    decimals = 0;
+                    trend = true;
+                  })
+
+                  (stat {
+                    title = "DB Size";
+                    expr = "etcd_debugging_mvcc_total_put_size_in_bytes";
+                    unit = "bytes";
+                    trend = true;
+
+                    # 100 MiB, then 512.
+                    thresholds = [
+                      {
+                        above = 104857600;
+                        color = "yellow";
+                      }
+                      {
+                        above = 536870912;
+                        color = "red";
+                      }
+                    ];
+                  })
+                ];
+              }
+
+              {
+                panels = [
+                  (timeseries {
+                    title = "Store Operations";
+                    unit = "ops";
+
+                    series = [
+                      {
+                        expr = "rate(etcd_debugging_store_reads_total[5m])";
+                        legend = "Reads {{action}}";
+                      }
+                      {
+                        expr = "rate(etcd_debugging_store_writes_total[5m])";
+                        legend = "Writes {{action}}";
+                      }
+                    ];
+                  })
+
+                  (timeseries {
+                    title = "Disk Commit Duration";
+                    unit = "s";
+
+                    series = [
+                      {
+                        expr = "histogram_quantile(0.99, rate(etcd_disk_backend_commit_duration_seconds_bucket[5m]))";
+                        legend = "p99";
+                      }
+                    ];
+                  })
+                ];
+              }
+
+              {
+                panels = [
+                  (timeseries {
+                    title = "Watchers";
+
+                    series = [
+                      {
+                        expr = "etcd_debugging_mvcc_watcher_total";
+                        legend = "Total";
+                      }
+                      {
+                        expr = "etcd_debugging_mvcc_slow_watcher_total";
+                        legend = "Slow";
+                      }
+                    ];
+                  })
+
+                  (timeseries {
+                    title = "Leases";
+                    unit = "ops";
+
+                    series = [
+                      {
+                        expr = "rate(etcd_debugging_lease_granted_total[5m])";
+                        legend = "Granted";
+                      }
+                      {
+                        expr = "rate(etcd_debugging_lease_renewed_total[5m])";
+                        legend = "Renewed";
+                      }
+                      {
+                        expr = "rate(etcd_debugging_lease_revoked_total[5m])";
+                        legend = "Revoked";
+                      }
+                    ];
+                  })
+                ];
+              }
+            ];
+          })
+        ])
 
         # TODO: Add a client service daemon that performs healthchecks and
         # updates etcd.

@@ -16,6 +16,40 @@ let
     };
 
   places = rows: map (panel: panel.place) (layout rows);
+
+  board = panels: {
+    name = "board";
+    title = "Board";
+    refresh = "30s";
+    period = "6h";
+
+    rows = [
+      {
+        title = null;
+        inherit panels;
+      }
+    ];
+  };
+
+  # What Grafana is told to do with a table of jobs showing `values`.
+  transformations =
+    values:
+    (lib.head
+      (render { metrics = "m"; } (board [
+        (table {
+          title = "t";
+
+          labels = [
+            {
+              name = "job";
+              title = "Job";
+            }
+          ];
+
+          inherit values;
+        })
+      ])).panels
+    ).transformations;
 in
 
 {
@@ -100,8 +134,14 @@ in
 
               (table {
                 title = "b";
-                expr = "up";
-                columns = [ ];
+                labels = [ ];
+
+                values = [
+                  {
+                    expr = "up";
+                    title = "Up";
+                  }
+                ];
               })
             ];
           }
@@ -154,43 +194,16 @@ in
   };
 
   /**
-    A table shows the columns asked for and no others, in the order given.
-    Grafana wants that said twice: which to keep, then how to arrange them.
+    A table shows its labels and its numbers and nothing else, labels
+    first. One number is `Value` to Grafana, and needs no merging.
   */
-  testTableKeepsOnlyItsColumns = {
-    expr =
-      (lib.head
-        (render { metrics = "m"; } {
-          name = "board";
-          title = "Board";
-          refresh = "30s";
-          period = "6h";
-
-          rows = [
-            {
-              title = null;
-
-              panels = [
-                (table {
-                  title = "t";
-                  expr = "up";
-
-                  columns = [
-                    {
-                      field = "job";
-                      title = "Job";
-                    }
-                    {
-                      field = "Value";
-                      title = "Up";
-                    }
-                  ];
-                })
-              ];
-            }
-          ];
-        }).panels
-      ).transformations;
+  testTableShowsLabelsThenValue = {
+    expr = transformations [
+      {
+        expr = "up";
+        title = "Up";
+      }
+    ];
 
     expected = [
       {
@@ -215,6 +228,73 @@ in
             Value = "Up";
           };
         };
+      }
+      {
+        id = "sortBy";
+        options.sort = [ { field = "Job"; } ];
+      }
+    ];
+  };
+
+  /**
+    Several numbers are a query each. Grafana names them by query, and
+    only puts them on one row once they are merged.
+  */
+  testTableMergesSeveralValues = {
+    expr = map (step: step.options.include.names or step.id) (
+      lib.take 2 (transformations [
+        {
+          expr = "up";
+          title = "Up";
+        }
+        {
+          expr = "down";
+          title = "Down";
+        }
+      ])
+    );
+
+    expected = [
+      "merge"
+      [
+        "job"
+        "Value #A"
+        "Value #B"
+      ]
+    ];
+  };
+
+  /**
+    A threshold recolours the number above it. Below the first, it is the
+    panel's own colour.
+  */
+  testThresholdsStartFromPanelColor = {
+    expr =
+      (lib.head
+        (render { metrics = "m"; } (board [
+          (stat {
+            title = "s";
+            expr = "up";
+            color = "blue";
+
+            thresholds = [
+              {
+                above = 1;
+                color = "red";
+              }
+            ];
+          })
+        ])).panels
+      ).fieldConfig.defaults.thresholds.steps;
+
+    expected = [
+      {
+        color = "blue";
+        value = null;
+      }
+      {
+        color = "red";
+        value = 1;
       }
     ];
   };
