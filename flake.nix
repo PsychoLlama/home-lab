@@ -35,32 +35,11 @@
     { nixpkgs, rhizome, ... }@inputs:
 
     let
-      inherit (nixpkgs) lib;
-
       roots = import ./roots {
-        inherit inputs lib rhizome;
+        inherit inputs rhizome;
+        inherit (nixpkgs) lib;
       };
-
-      inherit (roots.nova.devices) sensors;
-      inherit (roots.nova.stacks.observability) grafana;
-
-      # The datacenter and every output, evaluated once. Only what ties
-      # one tree to another is said here. The rest is `roots/flake`.
-      flake = rhizome.lib.eval { name = "home-lab"; } [
-        (roots.flake.unit { inherit inputs; })
-        (roots.flake.per-system.graph.routes flake.routes)
-        (roots.flake.terraform.observability (dashboards.collect roots.dashboards.terraform.config))
-      ];
-
-      # The dashboards, told what they need of the lab. Nothing reads
-      # this but Terraform's file, so a deploy never evaluates it.
-      dashboards = rhizome.lib.eval { name = "home-lab/dashboards"; } [
-        (grafana (flake.collect grafana))
-        (sensors.location.each (flake.collect sensors.location))
-
-        roots.dashboards.unit
-      ];
     in
 
-    flake.collect rhizome.roots.flake.output;
+    roots.flake.trees.vars.lab.collect rhizome.roots.flake.output;
 }

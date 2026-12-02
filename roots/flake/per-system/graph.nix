@@ -2,10 +2,9 @@
 # See `just graph`.
 {
   lib,
-  types,
   platform,
   flake,
-  self,
+  root,
   define,
   ...
 }:
@@ -44,27 +43,22 @@ let
 in
 
 {
-  # The routes of the tree this is evaluated in. Whoever calls `eval`
-  # states its own result.
-  routes = define.fact { type = types.list types.attrs; };
-
   unit = define.component {
     uses = {
       inherit (platform.pkgs) stable;
       inherit (flake) inputs;
-      inherit (self) routes;
     };
 
     provides =
       {
         stable,
         inputs,
-        routes,
       }:
       [
         (flake.per-system.package {
           graph = stable.callPackage inputs.rhizome.lib.render.dot {
-            inherit routes display;
+            inherit (root.trees.vars.lab) routes;
+            inherit display;
             format = "svg";
           };
         })

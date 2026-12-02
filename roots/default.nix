@@ -32,11 +32,13 @@ rec {
   # What the flake returns, read from the rest.
   flake = rhizome.lib.load { name = "home-lab/flake"; } ./flake {
     inherit
+      inputs
       lib
       platform
       nova
       dashboards
       ;
     inherit (rhizome.roots) flake nixpkgs;
+    rhizome = rhizome.lib;
   };
 }

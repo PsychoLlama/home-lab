@@ -1,5 +1,6 @@
 # What this flake offers that no system owns.
 {
+  inputs,
   lib,
   flake,
   platform,
@@ -15,6 +16,7 @@ let
     colmena
     per-system
     secrets
+    trees
     unit-tests
     ;
 in
@@ -32,12 +34,10 @@ in
   */
   lib.from-repo = file: lib.removePrefix "./" (lib.path.removePrefix ../.. file);
 
-  # Everything the flake returns, given what it was handed.
-  unit = define.group (input: {
-    type.inputs = flake.inputs.type;
-
+  # Everything the flake returns.
+  unit = define.group {
     includes = [
-      (flake.inputs input.inputs)
+      (flake.inputs inputs)
 
       (flake.root {
         inherit platform nova dashboards;
@@ -49,15 +49,16 @@ in
 
       colmena.unit
       secrets.unit
+      trees.unit
       unit-tests.unit
 
       (map (
         system:
         flake.per-system.instance {
-          source = input.inputs.nixpkgs;
+          source = inputs.nixpkgs;
           inherit system;
         } [ per-system.unit ]
-      ) (import input.inputs.systems))
+      ) (import inputs.systems))
     ];
-  });
+  };
 }
