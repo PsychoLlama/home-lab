@@ -1,24 +1,9 @@
 locals {
-  # Dashboards still kept as the JSON Grafana exported. Each is a file, in
-  # a directory named for its folder.
-  exported = {
-    for name in fileset("${path.module}/dashboards", "*/*.json") : trimsuffix(name, ".json") => {
-      folder = title(dirname(name))
-      json   = file("${path.module}/dashboards/${name}")
-    }
-  }
+  # Dashboards are written in Nix, under `roots/nova/dashboards`. Each
+  # arrives here as the JSON Grafana stores, with the folder it goes in.
+  boards = local.config.dashboards.boards
 
-  # Dashboards written in Nix, beside what they watch.
-  boards = {
-    for name, board in local.config.dashboards.boards : name => {
-      folder = board.folder
-      json   = jsonencode(board.json)
-    }
-  }
-
-  dashboards = merge(local.exported, local.boards)
-
-  folders = toset([for dashboard in local.dashboards : dashboard.folder])
+  folders = toset([for board in local.boards : board.folder])
 }
 
 resource "grafana_folder" "folder" {
@@ -27,7 +12,7 @@ resource "grafana_folder" "folder" {
 }
 
 resource "grafana_dashboard" "dashboard" {
-  for_each    = local.dashboards
+  for_each    = local.boards
   folder      = grafana_folder.folder[each.value.folder].uid
-  config_json = each.value.json
+  config_json = jsonencode(each.value.json)
 }

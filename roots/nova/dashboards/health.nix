@@ -186,6 +186,7 @@ in
                 values = {
                   "0" = {
                     text = "No";
+                    color = "text";
                   };
                   "1" = {
                     text = "Yes";

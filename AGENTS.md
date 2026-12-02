@@ -42,6 +42,7 @@ Stop and discuss if a change would break any of these invariants.
 - Owns business logic. Composes over `roots/platform`.
 - Owns secrets and provides them to the platform.
 - Rarely tested in VMs, as it often assumes too much. Uses `assertions` when pragmatic.
+- `dashboards/`: one file per Grafana dashboard, written with `platform.dashboards.lib`. Not beside the service it watches.
 
 ### `roots/flake`
 
@@ -53,6 +54,7 @@ Stop and discuss if a change would break any of these invariants.
 - Manages services outside Nix's control using OpenTofu (`tofu`).
 - No duplication: Shared concerns live in Nix, emitted by Rhizome to a JSON file.
 - Credentials come from `TF_VAR_*` env vars (see `.env.example`).
+- One root per blast radius: `network` (tailnet), `observability` (Grafana folders and dashboards).
 
 ## Style
 
@@ -128,6 +130,7 @@ Stop and discuss if a change would break any of these invariants.
 - Build: `colmena build [--on <host>]`
 - Deploy: `colmena apply <test|switch> --verbose [--on <host>]`
 - Tofu: `just terraform <plan|apply> <root>`. Roots are the directories under `terraform/`.
+- Dashboards: edit, then `just terraform apply observability`. No deploy. Prototype in Grafana's UI if useful; the next apply overwrites it.
 - SSH: **Nushell**, the default shell on each host.
 - `doggo`: instead of `dig`.
 

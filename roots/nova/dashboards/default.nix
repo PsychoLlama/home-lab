@@ -6,6 +6,7 @@
 let
   inherit (root.dashboards)
     caddy
+    coredns
     etcd
     health
     home
@@ -20,6 +21,7 @@ in
   unit = define.group {
     includes = [
       caddy.unit
+      coredns.unit
       etcd.unit
       health.unit
       home.unit
