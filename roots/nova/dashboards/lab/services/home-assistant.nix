@@ -18,7 +18,7 @@ in
       (dashboards.board {
         name = "home-assistant";
         title = "Home Assistant";
-        folder = "Lab";
+        folder = "Lab/Services";
 
         rows = [
           {

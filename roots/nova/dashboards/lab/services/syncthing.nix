@@ -17,7 +17,7 @@ in
       (dashboards.board {
         name = "syncthing";
         title = "Syncthing";
-        folder = "Lab";
+        folder = "Lab/Services";
 
         rows = [
           {

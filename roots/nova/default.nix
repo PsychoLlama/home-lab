@@ -118,18 +118,6 @@ in
           ]
         )
 
-        devices.access-point.unit
-        devices.xbox.unit
-        devices.withings.unit
-
-        (devices.sensor.unit {
-          name = "esp-001";
-          room = "Bedroom";
-        })
-
-        (devices.sensor.unit {
-          name = "esp-002";
-          room = "Living Room";
-        })
+        devices.unit
       ];
 }

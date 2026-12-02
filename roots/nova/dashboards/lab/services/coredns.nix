@@ -37,7 +37,7 @@ in
       (dashboards.board {
         name = "coredns";
         title = "CoreDNS";
-        folder = "Lab";
+        folder = "Lab/Services";
 
         rows = [
           {

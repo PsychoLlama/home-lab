@@ -12,7 +12,7 @@ in
       (dashboards.board {
         name = "ntfy";
         title = "ntfy";
-        folder = "Lab";
+        folder = "Lab/Services";
 
         rows = [
           {

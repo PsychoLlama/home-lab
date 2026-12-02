@@ -17,7 +17,7 @@ in
       (dashboards.board {
         name = "kea-dhcp";
         title = "Kea DHCP";
-        folder = "Lab";
+        folder = "Lab/Services";
 
         rows = [
           {

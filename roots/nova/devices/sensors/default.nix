@@ -1,5 +1,6 @@
-# An ESPHome BME280 sensor: temperature, humidity, pressure. Its name is
-# its DHCP hostname, which service discovery records.
+# ESPHome BME280 sensors: temperature, humidity, pressure. Each is a file
+# here, saying what it is called and where it is. A sensor's name is its
+# DHCP hostname, which service discovery records.
 {
   platform,
   types,
@@ -10,7 +11,7 @@
 
 let
   t = types;
-  sensor = self;
+  sensors = self;
   inherit (platform) datacenter host metrics;
 in
 
@@ -27,15 +28,16 @@ in
     };
   };
 
-  unit = define.component (input: {
-    inherit (sensor.location) type;
+  # One sensor.
+  main = define.component (input: {
+    inherit (sensors.location) type;
 
     uses = { inherit (datacenter) host-domain; };
 
     provides =
       { host-domain }:
       [
-        (sensor.location input)
+        (sensors.location input)
 
         (metrics.scrape {
           job = "bme280";

@@ -16,7 +16,7 @@ let
     table
     timeseries
     ;
-  inherit (root.devices) sensor;
+  inherit (root.devices) sensors;
 
   # A room keeps its colour on every panel, in the order rooms are given.
   palette = [
@@ -35,11 +35,11 @@ in
 {
   unit = define.component {
     uses = {
-      locations = sensor.location;
+      inherit (sensors) location;
     };
 
     provides =
-      { locations }:
+      { location }:
       let
         # A series for each room's sensor, from a PromQL expression of
         # its name.
@@ -49,7 +49,7 @@ in
             expr = expr ''{instance="${location.name}"}'';
             legend = location.room;
             inherit color;
-          }) locations palette;
+          }) location palette;
 
         temperature = [
           {

@@ -110,7 +110,8 @@ in
 
       title = t.str;
 
-      # The folder it is filed under, by title.
+      # The folder it is filed under, by title, and the folders that one
+      # is inside: `Lab/Services`.
       folder = t.str;
 
       # How far back it looks when opened, and how often it looks again.

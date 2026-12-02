@@ -1,34 +1,26 @@
-# The lab's dashboards, a file each. They are written here and not beside
-# what they watch: a dashboard is about what I want to see, which is often
-# several services at once, or none.
+# The lab's dashboards, a file each, laid out as Grafana's folders are:
+# `lab/services/caddy.nix` is filed under Lab/Services. They are written
+# here and not beside what they watch: a dashboard is about what I want
+# to see, which is often several services at once, or none.
 { root, define, ... }:
 
 let
-  inherit (root.dashboards)
-    caddy
-    coredns
-    etcd
-    health
-    home
-    home-assistant
-    kea-dhcp
-    ntfy
-    syncthing
-    ;
+  inherit (root.dashboards) health home lab;
 in
 
 {
   unit = define.group {
     includes = [
-      caddy.unit
-      coredns.unit
-      etcd.unit
-      health.unit
-      home.unit
-      home-assistant.unit
-      kea-dhcp.unit
-      ntfy.unit
-      syncthing.unit
+      health.health.unit
+      home.home.unit
+
+      lab.services.caddy.unit
+      lab.services.coredns.unit
+      lab.services.etcd.unit
+      lab.services.home-assistant.unit
+      lab.services.kea-dhcp.unit
+      lab.services.ntfy.unit
+      lab.services.syncthing.unit
     ];
   };
 }
