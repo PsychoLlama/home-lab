@@ -290,7 +290,8 @@ in
   # `archive.py`.
   archive = define.component (input: {
     type = {
-      # Where the files are kept: `<dir>/<job>/<year>/<date>.jsonl`.
+      # Where the files are kept: `<dir>/<job>/<year>/<date>.jsonl`. It is
+      # made in its parent, which must be there.
       dir = t.str;
     };
 
@@ -345,14 +346,13 @@ in
               Type = "oneshot";
               ExecStart = metrics-archive;
 
-              # Outside the sandbox, which wants the directory there
-              # before it lets anything write to it.
-              ExecStartPre = "+${stable.coreutils}/bin/mkdir --parents ${input.dir}";
-
               ProtectSystem = "strict";
               ProtectHome = true;
               PrivateTmp = true;
-              ReadWritePaths = [ input.dir ];
+
+              # The parent: the sandbox can only open what is already
+              # there, and the directory may not be yet.
+              ReadWritePaths = [ (dirOf input.dir) ];
             };
           };
         })

@@ -6,7 +6,8 @@ let
   inherit (monitoring.vars) ports user;
 
   data-dir = "/srv/metrics";
-  archive-dir = "/srv/archive";
+  # Not there until the first run: only its parent is.
+  archive-dir = "/srv/archive/metrics";
   topic = "alerts";
 
   # ntfy, without the proxy the lab reaches it through.
@@ -47,7 +48,7 @@ in
 
         systemd.tmpfiles.rules = [
           "d ${data-dir} 0700 ${user} ${user}"
-          "d ${archive-dir} 0755 root root"
+          "d ${dirOf archive-dir} 0755 root root"
         ];
       })
     ])
