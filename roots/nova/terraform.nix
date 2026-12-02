@@ -1,5 +1,6 @@
-# What Terraform needs to know about the lab: DNS for the domain, and who
-# may reach whom over the tailnet. Written to `terraform/config.json`.
+# What Terraform needs to know about the lab: DNS for the domain, who may
+# reach whom over the tailnet, and where dashboards are shown. Written to
+# `terraform/config.json`.
 {
   lib,
   platform,
@@ -14,6 +15,7 @@ let
   terraform = self;
 
   inherit (platform)
+    dashboards
     datacenter
     ingress
     metrics
@@ -28,6 +30,7 @@ in
 
   unit = define.component {
     uses = {
+      inherit (dashboards) server;
       inherit (datacenter) zone;
       inherit (dns) authority;
       inherit (ingress) private public;
@@ -37,6 +40,7 @@ in
 
     provides =
       {
+        server,
         zone,
         authority,
         private,
@@ -47,6 +51,8 @@ in
       [
         (terraform.config {
           lab = { inherit (zone) domain datacenter; };
+
+          dashboards = { inherit server; };
 
           router = {
             hostName = authority.host;

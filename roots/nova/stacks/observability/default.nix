@@ -12,6 +12,7 @@ let
   t = types;
   observability = self;
   inherit (platform)
+    dashboards
     datacenter
     host
     ingress
@@ -72,6 +73,8 @@ in
             inherit port;
           };
         })
+
+        (dashboards.server { url = "https://grafana.${zone.domain}"; })
 
         (nixos.module (volumes.lib.bind input.data-dir monitoring.vars.systemd))
         (nixos.module (volumes.lib.bind input.logs-dir logs.vars.systemd))
