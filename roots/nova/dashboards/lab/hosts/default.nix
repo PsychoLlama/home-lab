@@ -1,0 +1,87 @@
+# How the lab's machines are doing: all of them side by side, and each
+# alone. Both are drawn from the same measures, a little of everything:
+# enough to see that something is wrong and where to look, not to find
+# out why.
+{ ... }:
+
+{
+  /**
+    PromQL for what is worth knowing about a machine, from the node
+    exporter. `where` narrows it to some machines, as label matchers:
+    `instance="nas-001"`. `by` is the label to keep them apart by, or
+    null for one answer about all of them.
+
+    # Type
+
+    ```
+    measures :: { where? :: String, by? :: String | Null } -> { [String] :: String }
+    ```
+  */
+  lib.measures =
+    {
+      where ? "",
+      by ? null,
+    }:
+    let
+      # A selector for one metric, with matchers of its own.
+      of =
+        metric: matchers:
+        "${metric}{${
+          builtins.concatStringsSep ", " (
+            builtins.filter (matcher: matcher != "") [
+              matchers
+              where
+            ]
+          )
+        }}";
+
+      # An aggregation over whatever is being kept apart.
+      over = function: expr: "${function}${if by == null then "" else " by (${by})"} (${expr})";
+
+      # Disks that hold something: not memory, and not the boot partition.
+      disks = ''fstype!~"tmpfs|ramfs|overlay|squashfs|vfat"'';
+
+      # Whole drives. A partition's bytes are its drive's too, and would
+      # be counted twice.
+      drives = ''device=~"nvme[0-9]+n[0-9]+|mmcblk[0-9]+|sd[a-z]+"'';
+
+      # Interfaces that carry the machine's traffic, not a container's.
+      interfaces = ''device!~"lo|veth.*|podman.*"'';
+    in
+    {
+      up = of "up" ''job="node"'';
+      uptime = over "max" "time() - ${of "node_boot_time_seconds" ""}";
+
+      cpu = "100 * (1 - ${over "avg" "rate(${of "node_cpu_seconds_total" ''mode="idle"''}[5m])"})";
+      iowait = "100 * ${over "avg" "rate(${of "node_cpu_seconds_total" ''mode="iowait"''}[5m])"}";
+
+      # Load for each core, so a machine with eight isn't worse off than
+      # one with four.
+      load = "${over "max" (of "node_load5" "")} / ${over "count" (of "node_cpu_seconds_total" ''mode="idle"'')}";
+
+      memory = "100 * (1 - ${over "max" (of "node_memory_MemAvailable_bytes" "")} / ${over "max" (of "node_memory_MemTotal_bytes" "")})";
+
+      # The share of time something was left waiting for each resource.
+      pressure = {
+        cpu = over "max" "rate(${of "node_pressure_cpu_waiting_seconds_total" ""}[5m])";
+        memory = over "max" "rate(${of "node_pressure_memory_waiting_seconds_total" ""}[5m])";
+        io = over "max" "rate(${of "node_pressure_io_waiting_seconds_total" ""}[5m])";
+      };
+
+      # How full each disk is, and the fullest.
+      filesystems = "100 * (1 - ${of "node_filesystem_avail_bytes" disks} / ${of "node_filesystem_size_bytes" disks})";
+      disk = over "max" "100 * (1 - ${of "node_filesystem_avail_bytes" disks} / ${of "node_filesystem_size_bytes" disks})";
+
+      read = over "sum" "rate(${of "node_disk_read_bytes_total" drives}[5m])";
+      written = over "sum" "rate(${of "node_disk_written_bytes_total" drives}[5m])";
+
+      received = "8 * rate(${of "node_network_receive_bytes_total" interfaces}[5m])";
+      sent = "8 * rate(${of "node_network_transmit_bytes_total" interfaces}[5m])";
+      traffic = over "sum" "8 * (rate(${of "node_network_receive_bytes_total" interfaces}[5m]) + rate(${of "node_network_transmit_bytes_total" interfaces}[5m]))";
+
+      temperatures = of "node_thermal_zone_temp" "";
+      temperature = over "max" (of "node_thermal_zone_temp" "");
+
+      failed = "${over "count" "${of "node_systemd_unit_state" ''state="failed"''} == 1"}";
+    };
+}

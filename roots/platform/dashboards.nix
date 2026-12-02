@@ -195,18 +195,21 @@ in
 
     /**
       A panel drawing PromQL expressions over time, a line for each series
-      they return. `stacked` draws bars instead, one on another: for what
-      is counted, not measured.
+      they return, with its latest value beside its name. `stacked` draws
+      bars instead, one on another: for what is counted, not measured.
+      `min` and `max` hold the axis still, for what has known ends.
 
       # Type
 
       ```
-      timeseries :: { title :: String, series :: [Series], width? :: Int, unit? :: String, decimals? :: Int, stacked? :: Bool } -> Panel
+      timeseries :: { title :: String, series :: [Series], width? :: Int, unit? :: String, decimals? :: Int, min? :: Int, max? :: Int, stacked? :: Bool } -> Panel
       ```
     */
     timeseries = panel "timeseries" {
       unit = t.optional t.str;
       decimals = t.optional t.int;
+      min = t.optional t.int;
+      max = t.optional t.int;
       stacked = t.default t.bool false;
       series = t.list series;
     };
@@ -566,7 +569,14 @@ in
               overrides = colors panel.series;
 
               defaults =
-                withoutNulls { inherit (panel) unit decimals; }
+                withoutNulls {
+                  inherit (panel)
+                    unit
+                    decimals
+                    min
+                    max
+                    ;
+                }
                 // lib.optionalAttrs panel.stacked {
                   custom = {
                     drawStyle = "bars";
@@ -576,7 +586,16 @@ in
                 };
             };
 
-            options.tooltip.mode = "multi";
+            options = {
+              tooltip.mode = "multi";
+
+              # History first, and what it has come to beside it.
+              legend = {
+                displayMode = "list";
+                placement = "bottom";
+                calcs = [ "lastNotNull" ];
+              };
+            };
           };
 
           table =

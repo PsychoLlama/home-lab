@@ -14,12 +14,17 @@ in
       health.health.unit
       home.home.unit
 
+      lab.hosts.host.unit
+      lab.hosts.overview.unit
+
       lab.services.caddy.unit
       lab.services.coredns.unit
       lab.services.etcd.unit
       lab.services.home-assistant.unit
       lab.services.kea-dhcp.unit
+      lab.services.monitoring.unit
       lab.services.ntfy.unit
+      lab.services.relay.unit
       lab.services.syncthing.unit
     ];
   };
