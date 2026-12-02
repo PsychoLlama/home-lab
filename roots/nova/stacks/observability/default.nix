@@ -110,23 +110,31 @@ in
               provision = {
                 enable = true;
 
-                datasources.settings.datasources = [
-                  {
-                    # VictoriaMetrics, which answers as Prometheus does. The
-                    # name is the one dashboards already know it by.
-                    name = "Prometheus";
-                    type = "prometheus";
-                    access = "proxy";
-                    url = "http://localhost:${toString monitoring.vars.ports.metrics}";
-                  }
+                datasources.settings = {
+                  # Drop what is no longer listed here.
+                  prune = true;
 
-                  {
-                    name = "Logs";
-                    type = "victoriametrics-logs-datasource";
-                    access = "proxy";
-                    url = "http://localhost:${toString logs.vars.port}";
-                  }
-                ];
+                  # Dashboards point at these by `uid`, so it is written
+                  # down: Grafana would otherwise derive one from the name.
+                  datasources = [
+                    {
+                      # VictoriaMetrics, which answers as Prometheus does.
+                      name = "Metrics";
+                      uid = "metrics";
+                      type = "prometheus";
+                      access = "proxy";
+                      url = "http://localhost:${toString monitoring.vars.ports.metrics}";
+                    }
+
+                    {
+                      name = "Logs";
+                      uid = "logs";
+                      type = "victoriametrics-logs-datasource";
+                      access = "proxy";
+                      url = "http://localhost:${toString logs.vars.port}";
+                    }
+                  ];
+                };
               };
             };
           }

@@ -39,7 +39,7 @@
         {
           "datasource": {
             "type": "prometheus",
-            "uid": "PBFA97CFB590B2093"
+            "uid": "metrics"
           },
           "expr": "sum(kea_dhcp4_addresses_assigned_total)",
           "legendFormat": "Assigned",
@@ -68,7 +68,7 @@
         {
           "datasource": {
             "type": "prometheus",
-            "uid": "PBFA97CFB590B2093"
+            "uid": "metrics"
           },
           "expr": "sum(kea_dhcp4_addresses_total)",
           "legendFormat": "Total",
@@ -113,7 +113,7 @@
         {
           "datasource": {
             "type": "prometheus",
-            "uid": "PBFA97CFB590B2093"
+            "uid": "metrics"
           },
           "expr": "sum(kea_dhcp4_addresses_assigned_total) / sum(kea_dhcp4_addresses_total) * 100",
           "legendFormat": "Used",
@@ -156,7 +156,7 @@
         {
           "datasource": {
             "type": "prometheus",
-            "uid": "PBFA97CFB590B2093"
+            "uid": "metrics"
           },
           "expr": "sum(kea_dhcp4_addresses_declined_total)",
           "legendFormat": "Declined",
@@ -178,7 +178,7 @@
         {
           "datasource": {
             "type": "prometheus",
-            "uid": "PBFA97CFB590B2093"
+            "uid": "metrics"
           },
           "expr": "kea_dhcp4_addresses_assigned_total{pool!=\"\"}",
           "format": "table",
@@ -188,7 +188,7 @@
         {
           "datasource": {
             "type": "prometheus",
-            "uid": "PBFA97CFB590B2093"
+            "uid": "metrics"
           },
           "expr": "kea_dhcp4_addresses_total{pool!=\"\"}",
           "format": "table",
@@ -270,7 +270,7 @@
         {
           "datasource": {
             "type": "prometheus",
-            "uid": "PBFA97CFB590B2093"
+            "uid": "metrics"
           },
           "expr": "rate(kea_dhcp4_packets_received_total[5m])",
           "legendFormat": "Recv {{operation}}",
@@ -279,7 +279,7 @@
         {
           "datasource": {
             "type": "prometheus",
-            "uid": "PBFA97CFB590B2093"
+            "uid": "metrics"
           },
           "expr": "rate(kea_dhcp4_packets_sent_total[5m])",
           "legendFormat": "Sent {{operation}}",
@@ -307,7 +307,7 @@
         {
           "datasource": {
             "type": "prometheus",
-            "uid": "PBFA97CFB590B2093"
+            "uid": "metrics"
           },
           "expr": "sum by (subnet) (rate(kea_dhcp4_leases_reused_total[5m]))",
           "legendFormat": "Reused {{subnet}}",
@@ -316,7 +316,7 @@
         {
           "datasource": {
             "type": "prometheus",
-            "uid": "PBFA97CFB590B2093"
+            "uid": "metrics"
           },
           "expr": "sum by (subnet) (rate(kea_dhcp4_addresses_reclaimed_total[5m]))",
           "legendFormat": "Reclaimed {{subnet}}",

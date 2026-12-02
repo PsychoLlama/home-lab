@@ -94,7 +94,7 @@
         {
           "datasource": {
             "type": "prometheus",
-            "uid": "PBFA97CFB590B2093"
+            "uid": "metrics"
           },
           "expr": "homeassistant_sensor_temperature_celsius{entity=\"sensor.motion_sensor_temperature\"} * 9/5 + 32",
           "legendFormat": "Hallway",
@@ -103,7 +103,7 @@
         {
           "datasource": {
             "type": "prometheus",
-            "uid": "PBFA97CFB590B2093"
+            "uid": "metrics"
           },
           "expr": "bme280_temperature_celsius{instance=\"esp-001\"} * 9/5 + 32",
           "legendFormat": "Bedroom",
@@ -112,7 +112,7 @@
         {
           "datasource": {
             "type": "prometheus",
-            "uid": "PBFA97CFB590B2093"
+            "uid": "metrics"
           },
           "expr": "bme280_temperature_celsius{instance=\"esp-002\"} * 9/5 + 32",
           "legendFormat": "Living Room",
@@ -189,7 +189,7 @@
         {
           "datasource": {
             "type": "prometheus",
-            "uid": "PBFA97CFB590B2093"
+            "uid": "metrics"
           },
           "expr": "bme280_humidity_percent{instance=\"esp-001\"}",
           "legendFormat": "Bedroom",
@@ -198,7 +198,7 @@
         {
           "datasource": {
             "type": "prometheus",
-            "uid": "PBFA97CFB590B2093"
+            "uid": "metrics"
           },
           "expr": "bme280_humidity_percent{instance=\"esp-002\"}",
           "legendFormat": "Living Room",
@@ -211,7 +211,7 @@
     {
       "datasource": {
         "type": "prometheus",
-        "uid": "PBFA97CFB590B2093"
+        "uid": "metrics"
       },
       "fieldConfig": {
         "defaults": {
@@ -297,7 +297,7 @@
         {
           "datasource": {
             "type": "prometheus",
-            "uid": "PBFA97CFB590B2093"
+            "uid": "metrics"
           },
           "expr": "bme280_pressure_pascals{instance=\"esp-001\"} / 100",
           "legendFormat": "Bedroom",
@@ -306,7 +306,7 @@
         {
           "datasource": {
             "type": "prometheus",
-            "uid": "PBFA97CFB590B2093"
+            "uid": "metrics"
           },
           "expr": "bme280_pressure_pascals{instance=\"esp-002\"} / 100",
           "legendFormat": "Living Room",
@@ -445,7 +445,7 @@
         {
           "datasource": {
             "type": "prometheus",
-            "uid": "PBFA97CFB590B2093"
+            "uid": "metrics"
           },
           "expr": "homeassistant_sensor_temperature_celsius{entity=\"sensor.motion_sensor_temperature\"} * 9/5 + 32",
           "legendFormat": "Hallway",
@@ -454,7 +454,7 @@
         {
           "datasource": {
             "type": "prometheus",
-            "uid": "PBFA97CFB590B2093"
+            "uid": "metrics"
           },
           "expr": "bme280_temperature_celsius{instance=\"esp-001\"} * 9/5 + 32",
           "legendFormat": "Bedroom",
@@ -463,7 +463,7 @@
         {
           "datasource": {
             "type": "prometheus",
-            "uid": "PBFA97CFB590B2093"
+            "uid": "metrics"
           },
           "expr": "bme280_temperature_celsius{instance=\"esp-002\"} * 9/5 + 32",
           "legendFormat": "Living Room",
@@ -589,7 +589,7 @@
         {
           "datasource": {
             "type": "prometheus",
-            "uid": "PBFA97CFB590B2093"
+            "uid": "metrics"
           },
           "expr": "bme280_humidity_percent{instance=\"esp-001\"}",
           "legendFormat": "Bedroom",
@@ -598,7 +598,7 @@
         {
           "datasource": {
             "type": "prometheus",
-            "uid": "PBFA97CFB590B2093"
+            "uid": "metrics"
           },
           "expr": "bme280_humidity_percent{instance=\"esp-002\"}",
           "legendFormat": "Living Room",
@@ -611,7 +611,7 @@
     {
       "datasource": {
         "type": "prometheus",
-        "uid": "PBFA97CFB590B2093"
+        "uid": "metrics"
       },
       "fieldConfig": {
         "defaults": {
@@ -727,7 +727,7 @@
         {
           "datasource": {
             "type": "prometheus",
-            "uid": "PBFA97CFB590B2093"
+            "uid": "metrics"
           },
           "expr": "bme280_pressure_pascals{instance=\"esp-001\"} / 100",
           "legendFormat": "Bedroom",
@@ -736,7 +736,7 @@
         {
           "datasource": {
             "type": "prometheus",
-            "uid": "PBFA97CFB590B2093"
+            "uid": "metrics"
           },
           "expr": "bme280_pressure_pascals{instance=\"esp-002\"} / 100",
           "legendFormat": "Living Room",
@@ -820,7 +820,7 @@
         {
           "datasource": {
             "type": "prometheus",
-            "uid": "PBFA97CFB590B2093"
+            "uid": "metrics"
           },
           "expr": "homeassistant_sensor_illuminance_lx{entity=\"sensor.motion_sensor_illuminance\"}",
           "refId": "A"
@@ -913,7 +913,7 @@
         {
           "datasource": {
             "type": "prometheus",
-            "uid": "PBFA97CFB590B2093"
+            "uid": "metrics"
           },
           "expr": "homeassistant_sensor_illuminance_lx{entity=\"sensor.motion_sensor_illuminance\"}",
           "legendFormat": "Illuminance",
@@ -995,7 +995,7 @@
         {
           "datasource": {
             "type": "prometheus",
-            "uid": "PBFA97CFB590B2093"
+            "uid": "metrics"
           },
           "expr": "homeassistant_light_brightness_percent",
           "format": "table",
@@ -1110,7 +1110,7 @@
         {
           "datasource": {
             "type": "prometheus",
-            "uid": "PBFA97CFB590B2093"
+            "uid": "metrics"
           },
           "expr": "max_over_time(homeassistant_binary_sensor_state{entity=\"binary_sensor.motion_sensor_motion\"}[2m]) == 1",
           "format": "table",
@@ -1183,7 +1183,7 @@
         {
           "datasource": {
             "type": "prometheus",
-            "uid": "PBFA97CFB590B2093"
+            "uid": "metrics"
           },
           "expr": "homeassistant_sensor_battery_percent{entity!=\"sensor.motion_sensor_battery\",friendly_name!~\".*Fitbit.*\"}",
           "legendFormat": "{{friendly_name}}",

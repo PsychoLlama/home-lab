@@ -61,7 +61,7 @@
       "targets": [
         {
           "datasource": {
-            "uid": "PBFA97CFB590B2093"
+            "uid": "metrics"
           },
           "expr": "sum(syncthing_connections_active{job=\"syncthing\"})",
           "refId": "A"
@@ -94,7 +94,7 @@
       "targets": [
         {
           "datasource": {
-            "uid": "PBFA97CFB590B2093"
+            "uid": "metrics"
           },
           "expr": "count(syncthing_config_device_info{job=\"syncthing\"})",
           "refId": "A"
@@ -127,7 +127,7 @@
       "targets": [
         {
           "datasource": {
-            "uid": "PBFA97CFB590B2093"
+            "uid": "metrics"
           },
           "expr": "count(syncthing_config_folder_info{job=\"syncthing\"})",
           "refId": "A"
@@ -162,7 +162,7 @@
       "targets": [
         {
           "datasource": {
-            "uid": "PBFA97CFB590B2093"
+            "uid": "metrics"
           },
           "expr": "sum(increase(syncthing_db_files_updated_total{job=\"syncthing\"}[24h]))",
           "refId": "A"
@@ -182,7 +182,7 @@
       "targets": [
         {
           "datasource": {
-            "uid": "PBFA97CFB590B2093"
+            "uid": "metrics"
           },
           "expr": "syncthing_config_device_info{job=\"syncthing\"}",
           "format": "table",
@@ -191,7 +191,7 @@
         },
         {
           "datasource": {
-            "uid": "PBFA97CFB590B2093"
+            "uid": "metrics"
           },
           "expr": "syncthing_connections_active{job=\"syncthing\"}",
           "format": "table",
@@ -249,7 +249,7 @@
       "targets": [
         {
           "datasource": {
-            "uid": "PBFA97CFB590B2093"
+            "uid": "metrics"
           },
           "expr": "syncthing_config_folder_info{job=\"syncthing\"}",
           "format": "table",
@@ -301,7 +301,7 @@
       "targets": [
         {
           "datasource": {
-            "uid": "PBFA97CFB590B2093"
+            "uid": "metrics"
           },
           "expr": "rate(syncthing_db_files_updated_total{job=\"syncthing\"}[5m])",
           "legendFormat": "{{instance}}",
@@ -331,7 +331,7 @@
       "targets": [
         {
           "datasource": {
-            "uid": "PBFA97CFB590B2093"
+            "uid": "metrics"
           },
           "expr": "rate(syncthing_fs_operation_bytes_total{job=\"syncthing\"}[5m])",
           "legendFormat": "{{operation}}",
@@ -361,7 +361,7 @@
       "targets": [
         {
           "datasource": {
-            "uid": "PBFA97CFB590B2093"
+            "uid": "metrics"
           },
           "expr": "rate(syncthing_events_total{job=\"syncthing\"}[5m])",
           "legendFormat": "{{type}}",

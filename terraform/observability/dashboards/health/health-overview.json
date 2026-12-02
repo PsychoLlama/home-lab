@@ -36,7 +36,7 @@
     {
       "datasource": {
         "type": "prometheus",
-        "uid": "PBFA97CFB590B2093"
+        "uid": "metrics"
       },
       "fieldConfig": {
         "defaults": {
@@ -92,7 +92,7 @@
         {
           "datasource": {
             "type": "prometheus",
-            "uid": "PBFA97CFB590B2093"
+            "uid": "metrics"
           },
           "expr": "homeassistant_sensor_unit_mmhg{entity=\"sensor.withings_systolic_blood_pressure\"}",
           "instant": true,
@@ -102,7 +102,7 @@
         {
           "datasource": {
             "type": "prometheus",
-            "uid": "PBFA97CFB590B2093"
+            "uid": "metrics"
           },
           "expr": "homeassistant_sensor_unit_mmhg{entity=\"sensor.withings_diastolic_blood_pressure\"}",
           "instant": true,
@@ -116,7 +116,7 @@
     {
       "datasource": {
         "type": "prometheus",
-        "uid": "PBFA97CFB590B2093"
+        "uid": "metrics"
       },
       "fieldConfig": {
         "defaults": {
@@ -176,7 +176,7 @@
         {
           "datasource": {
             "type": "prometheus",
-            "uid": "PBFA97CFB590B2093"
+            "uid": "metrics"
           },
           "expr": "homeassistant_sensor_unit_bpm{entity=\"sensor.withings_heart_pulse\"}",
           "instant": true,
@@ -190,7 +190,7 @@
     {
       "datasource": {
         "type": "prometheus",
-        "uid": "PBFA97CFB590B2093"
+        "uid": "metrics"
       },
       "fieldConfig": {
         "defaults": {
@@ -309,7 +309,7 @@
         {
           "datasource": {
             "type": "prometheus",
-            "uid": "PBFA97CFB590B2093"
+            "uid": "metrics"
           },
           "expr": "homeassistant_sensor_unit_mmhg{entity=\"sensor.withings_systolic_blood_pressure\"}",
           "legendFormat": "Systolic",
@@ -318,7 +318,7 @@
         {
           "datasource": {
             "type": "prometheus",
-            "uid": "PBFA97CFB590B2093"
+            "uid": "metrics"
           },
           "expr": "homeassistant_sensor_unit_mmhg{entity=\"sensor.withings_diastolic_blood_pressure\"}",
           "legendFormat": "Diastolic",
@@ -331,7 +331,7 @@
     {
       "datasource": {
         "type": "prometheus",
-        "uid": "PBFA97CFB590B2093"
+        "uid": "metrics"
       },
       "fieldConfig": {
         "defaults": {
@@ -416,7 +416,7 @@
         {
           "datasource": {
             "type": "prometheus",
-            "uid": "PBFA97CFB590B2093"
+            "uid": "metrics"
           },
           "expr": "homeassistant_sensor_unit_bpm{entity=\"sensor.withings_heart_pulse\"}",
           "legendFormat": "Heart Rate",
@@ -442,7 +442,7 @@
     {
       "datasource": {
         "type": "prometheus",
-        "uid": "PBFA97CFB590B2093"
+        "uid": "metrics"
       },
       "fieldConfig": {
         "defaults": {
@@ -490,7 +490,7 @@
         {
           "datasource": {
             "type": "prometheus",
-            "uid": "PBFA97CFB590B2093"
+            "uid": "metrics"
           },
           "expr": "homeassistant_sensor_weight_lb{entity=\"sensor.withings_weight\"}",
           "instant": true,
@@ -504,7 +504,7 @@
     {
       "datasource": {
         "type": "prometheus",
-        "uid": "PBFA97CFB590B2093"
+        "uid": "metrics"
       },
       "fieldConfig": {
         "defaults": {
@@ -564,7 +564,7 @@
         {
           "datasource": {
             "type": "prometheus",
-            "uid": "PBFA97CFB590B2093"
+            "uid": "metrics"
           },
           "expr": "homeassistant_sensor_unit_percent{entity=\"sensor.withings_fat_ratio\"}",
           "instant": true,
@@ -578,7 +578,7 @@
     {
       "datasource": {
         "type": "prometheus",
-        "uid": "PBFA97CFB590B2093"
+        "uid": "metrics"
       },
       "fieldConfig": {
         "defaults": {
@@ -672,7 +672,7 @@
         {
           "datasource": {
             "type": "prometheus",
-            "uid": "PBFA97CFB590B2093"
+            "uid": "metrics"
           },
           "expr": "homeassistant_sensor_weight_lb{entity=\"sensor.withings_muscle_mass\"}",
           "instant": true,
@@ -682,7 +682,7 @@
         {
           "datasource": {
             "type": "prometheus",
-            "uid": "PBFA97CFB590B2093"
+            "uid": "metrics"
           },
           "expr": "homeassistant_sensor_weight_lb{entity=\"sensor.withings_fat_mass\"}",
           "instant": true,
@@ -692,7 +692,7 @@
         {
           "datasource": {
             "type": "prometheus",
-            "uid": "PBFA97CFB590B2093"
+            "uid": "metrics"
           },
           "expr": "homeassistant_sensor_weight_lb{entity=\"sensor.withings_bone_mass\"}",
           "instant": true,
@@ -706,7 +706,7 @@
     {
       "datasource": {
         "type": "prometheus",
-        "uid": "PBFA97CFB590B2093"
+        "uid": "metrics"
       },
       "fieldConfig": {
         "defaults": {
@@ -792,7 +792,7 @@
         {
           "datasource": {
             "type": "prometheus",
-            "uid": "PBFA97CFB590B2093"
+            "uid": "metrics"
           },
           "expr": "homeassistant_sensor_unit_percent{entity=\"sensor.withings_fat_ratio\"}",
           "legendFormat": "Body Fat %",
@@ -805,7 +805,7 @@
     {
       "datasource": {
         "type": "prometheus",
-        "uid": "PBFA97CFB590B2093"
+        "uid": "metrics"
       },
       "fieldConfig": {
         "defaults": {
@@ -853,7 +853,7 @@
         {
           "datasource": {
             "type": "prometheus",
-            "uid": "PBFA97CFB590B2093"
+            "uid": "metrics"
           },
           "expr": "homeassistant_sensor_weight_lb{entity=\"sensor.withings_weight_goal\"}",
           "instant": true,
@@ -867,7 +867,7 @@
     {
       "datasource": {
         "type": "prometheus",
-        "uid": "PBFA97CFB590B2093"
+        "uid": "metrics"
       },
       "fieldConfig": {
         "defaults": {
@@ -989,7 +989,7 @@
         {
           "datasource": {
             "type": "prometheus",
-            "uid": "PBFA97CFB590B2093"
+            "uid": "metrics"
           },
           "expr": "homeassistant_sensor_weight_lb{entity=\"sensor.withings_weight\"}",
           "legendFormat": "Weight",
@@ -998,7 +998,7 @@
         {
           "datasource": {
             "type": "prometheus",
-            "uid": "PBFA97CFB590B2093"
+            "uid": "metrics"
           },
           "expr": "homeassistant_sensor_weight_lb{entity=\"sensor.withings_weight_goal\"}",
           "legendFormat": "Goal",
@@ -1024,7 +1024,7 @@
     {
       "datasource": {
         "type": "prometheus",
-        "uid": "PBFA97CFB590B2093"
+        "uid": "metrics"
       },
       "fieldConfig": {
         "defaults": {
@@ -1080,7 +1080,7 @@
         {
           "datasource": {
             "type": "prometheus",
-            "uid": "PBFA97CFB590B2093"
+            "uid": "metrics"
           },
           "expr": "max(homeassistant_sensor_unit_steps{entity=\"sensor.jesse_gibson_steps\"})",
           "instant": true,
@@ -1094,7 +1094,7 @@
     {
       "datasource": {
         "type": "prometheus",
-        "uid": "PBFA97CFB590B2093"
+        "uid": "metrics"
       },
       "fieldConfig": {
         "defaults": {
@@ -1142,7 +1142,7 @@
         {
           "datasource": {
             "type": "prometheus",
-            "uid": "PBFA97CFB590B2093"
+            "uid": "metrics"
           },
           "expr": "max(homeassistant_sensor_distance_mi{entity=\"sensor.jesse_gibson_distance\"})",
           "instant": true,
@@ -1156,7 +1156,7 @@
     {
       "datasource": {
         "type": "prometheus",
-        "uid": "PBFA97CFB590B2093"
+        "uid": "metrics"
       },
       "fieldConfig": {
         "defaults": {
@@ -1204,7 +1204,7 @@
         {
           "datasource": {
             "type": "prometheus",
-            "uid": "PBFA97CFB590B2093"
+            "uid": "metrics"
           },
           "expr": "max(homeassistant_sensor_unit_floors{entity=\"sensor.jesse_gibson_floors\"})",
           "instant": true,
@@ -1218,7 +1218,7 @@
     {
       "datasource": {
         "type": "prometheus",
-        "uid": "PBFA97CFB590B2093"
+        "uid": "metrics"
       },
       "fieldConfig": {
         "defaults": {
@@ -1266,7 +1266,7 @@
         {
           "datasource": {
             "type": "prometheus",
-            "uid": "PBFA97CFB590B2093"
+            "uid": "metrics"
           },
           "expr": "max(homeassistant_sensor_unit_cal{entity=\"sensor.jesse_gibson_calories\"})",
           "instant": true,
@@ -1276,7 +1276,7 @@
         {
           "datasource": {
             "type": "prometheus",
-            "uid": "PBFA97CFB590B2093"
+            "uid": "metrics"
           },
           "expr": "max(homeassistant_sensor_unit_cal{entity=\"sensor.jesse_gibson_activity_calories\"})",
           "instant": true,
@@ -1290,7 +1290,7 @@
     {
       "datasource": {
         "type": "prometheus",
-        "uid": "PBFA97CFB590B2093"
+        "uid": "metrics"
       },
       "fieldConfig": {
         "defaults": {
@@ -1401,7 +1401,7 @@
         {
           "datasource": {
             "type": "prometheus",
-            "uid": "PBFA97CFB590B2093"
+            "uid": "metrics"
           },
           "expr": "max(homeassistant_sensor_duration_min{entity=\"sensor.jesse_gibson_minutes_very_active\"})",
           "instant": true,
@@ -1411,7 +1411,7 @@
         {
           "datasource": {
             "type": "prometheus",
-            "uid": "PBFA97CFB590B2093"
+            "uid": "metrics"
           },
           "expr": "max(homeassistant_sensor_duration_min{entity=\"sensor.jesse_gibson_minutes_fairly_active\"})",
           "instant": true,
@@ -1421,7 +1421,7 @@
         {
           "datasource": {
             "type": "prometheus",
-            "uid": "PBFA97CFB590B2093"
+            "uid": "metrics"
           },
           "expr": "max(homeassistant_sensor_duration_min{entity=\"sensor.jesse_gibson_minutes_lightly_active\"})",
           "instant": true,
@@ -1435,7 +1435,7 @@
     {
       "datasource": {
         "type": "prometheus",
-        "uid": "PBFA97CFB590B2093"
+        "uid": "metrics"
       },
       "fieldConfig": {
         "defaults": {
@@ -1520,7 +1520,7 @@
         {
           "datasource": {
             "type": "prometheus",
-            "uid": "PBFA97CFB590B2093"
+            "uid": "metrics"
           },
           "expr": "max(homeassistant_sensor_unit_steps{entity=\"sensor.jesse_gibson_steps\"})",
           "legendFormat": "Steps",
@@ -1533,7 +1533,7 @@
     {
       "datasource": {
         "type": "prometheus",
-        "uid": "PBFA97CFB590B2093"
+        "uid": "metrics"
       },
       "fieldConfig": {
         "defaults": {
@@ -1648,7 +1648,7 @@
         {
           "datasource": {
             "type": "prometheus",
-            "uid": "PBFA97CFB590B2093"
+            "uid": "metrics"
           },
           "expr": "max(homeassistant_sensor_unit_cal{entity=\"sensor.jesse_gibson_calories\"})",
           "legendFormat": "Total",
@@ -1657,7 +1657,7 @@
         {
           "datasource": {
             "type": "prometheus",
-            "uid": "PBFA97CFB590B2093"
+            "uid": "metrics"
           },
           "expr": "max(homeassistant_sensor_unit_cal{entity=\"sensor.jesse_gibson_activity_calories\"})",
           "legendFormat": "Active",
@@ -1683,7 +1683,7 @@
     {
       "datasource": {
         "type": "prometheus",
-        "uid": "PBFA97CFB590B2093"
+        "uid": "metrics"
       },
       "fieldConfig": {
         "defaults": {
@@ -1739,7 +1739,7 @@
         {
           "datasource": {
             "type": "prometheus",
-            "uid": "PBFA97CFB590B2093"
+            "uid": "metrics"
           },
           "expr": "max(homeassistant_sensor_duration_min{entity=\"sensor.jesse_gibson_sleep_minutes_asleep\"})",
           "instant": true,
@@ -1753,7 +1753,7 @@
     {
       "datasource": {
         "type": "prometheus",
-        "uid": "PBFA97CFB590B2093"
+        "uid": "metrics"
       },
       "fieldConfig": {
         "defaults": {
@@ -1809,7 +1809,7 @@
         {
           "datasource": {
             "type": "prometheus",
-            "uid": "PBFA97CFB590B2093"
+            "uid": "metrics"
           },
           "expr": "homeassistant_sensor_duration_h{entity=\"sensor.withings_deep_sleep\"}",
           "instant": true,
@@ -1823,7 +1823,7 @@
     {
       "datasource": {
         "type": "prometheus",
-        "uid": "PBFA97CFB590B2093"
+        "uid": "metrics"
       },
       "fieldConfig": {
         "defaults": {
@@ -1879,7 +1879,7 @@
         {
           "datasource": {
             "type": "prometheus",
-            "uid": "PBFA97CFB590B2093"
+            "uid": "metrics"
           },
           "expr": "max(homeassistant_sensor_unit_percent{entity=\"sensor.jesse_gibson_sleep_efficiency\"})",
           "instant": true,
@@ -1893,7 +1893,7 @@
     {
       "datasource": {
         "type": "prometheus",
-        "uid": "PBFA97CFB590B2093"
+        "uid": "metrics"
       },
       "fieldConfig": {
         "defaults": {
@@ -1949,7 +1949,7 @@
         {
           "datasource": {
             "type": "prometheus",
-            "uid": "PBFA97CFB590B2093"
+            "uid": "metrics"
           },
           "expr": "max(homeassistant_sensor_unit_timesu0x20awaken{entity=\"sensor.jesse_gibson_awakenings_count\"})",
           "instant": true,
@@ -1963,7 +1963,7 @@
     {
       "datasource": {
         "type": "prometheus",
-        "uid": "PBFA97CFB590B2093"
+        "uid": "metrics"
       },
       "fieldConfig": {
         "defaults": {
@@ -2019,7 +2019,7 @@
         {
           "datasource": {
             "type": "prometheus",
-            "uid": "PBFA97CFB590B2093"
+            "uid": "metrics"
           },
           "expr": "max(homeassistant_sensor_duration_min{entity=\"sensor.jesse_gibson_sleep_minutes_to_fall_asleep\"})",
           "instant": true,
@@ -2033,7 +2033,7 @@
     {
       "datasource": {
         "type": "prometheus",
-        "uid": "PBFA97CFB590B2093"
+        "uid": "metrics"
       },
       "fieldConfig": {
         "defaults": {
@@ -2085,7 +2085,7 @@
         {
           "datasource": {
             "type": "prometheus",
-            "uid": "PBFA97CFB590B2093"
+            "uid": "metrics"
           },
           "expr": "max(quantile_over_time(0.5, homeassistant_sensor_duration_min{entity=\"sensor.jesse_gibson_sleep_minutes_asleep\"}[30d]))",
           "instant": true,
@@ -2099,7 +2099,7 @@
     {
       "datasource": {
         "type": "prometheus",
-        "uid": "PBFA97CFB590B2093"
+        "uid": "metrics"
       },
       "fieldConfig": {
         "defaults": {
@@ -2155,7 +2155,7 @@
         {
           "datasource": {
             "type": "prometheus",
-            "uid": "PBFA97CFB590B2093"
+            "uid": "metrics"
           },
           "expr": "max(homeassistant_sensor_duration_min{entity=\"sensor.jesse_gibson_sleep_minutes_awake\"})",
           "instant": true,
@@ -2169,7 +2169,7 @@
     {
       "datasource": {
         "type": "prometheus",
-        "uid": "PBFA97CFB590B2093"
+        "uid": "metrics"
       },
       "fieldConfig": {
         "defaults": {
@@ -2284,7 +2284,7 @@
         {
           "datasource": {
             "type": "prometheus",
-            "uid": "PBFA97CFB590B2093"
+            "uid": "metrics"
           },
           "expr": "max(homeassistant_sensor_duration_min{entity=\"sensor.jesse_gibson_sleep_minutes_asleep\"})",
           "legendFormat": "Asleep",
@@ -2293,7 +2293,7 @@
         {
           "datasource": {
             "type": "prometheus",
-            "uid": "PBFA97CFB590B2093"
+            "uid": "metrics"
           },
           "expr": "max(homeassistant_sensor_duration_min{entity=\"sensor.jesse_gibson_sleep_minutes_awake\"})",
           "legendFormat": "Awake",
@@ -2306,7 +2306,7 @@
     {
       "datasource": {
         "type": "prometheus",
-        "uid": "PBFA97CFB590B2093"
+        "uid": "metrics"
       },
       "fieldConfig": {
         "defaults": {
@@ -2393,7 +2393,7 @@
         {
           "datasource": {
             "type": "prometheus",
-            "uid": "PBFA97CFB590B2093"
+            "uid": "metrics"
           },
           "expr": "max(homeassistant_sensor_unit_percent{entity=\"sensor.jesse_gibson_sleep_efficiency\"})",
           "legendFormat": "Efficiency",

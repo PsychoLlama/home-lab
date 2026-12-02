@@ -52,7 +52,7 @@
         {
           "datasource": {
             "type": "prometheus",
-            "uid": "PBFA97CFB590B2093"
+            "uid": "metrics"
           },
           "expr": "ntfy_messages_cached_total",
           "instant": true,
@@ -95,7 +95,7 @@
         {
           "datasource": {
             "type": "prometheus",
-            "uid": "PBFA97CFB590B2093"
+            "uid": "metrics"
           },
           "expr": "ntfy_topics_total",
           "instant": true,
@@ -138,7 +138,7 @@
         {
           "datasource": {
             "type": "prometheus",
-            "uid": "PBFA97CFB590B2093"
+            "uid": "metrics"
           },
           "expr": "ntfy_subscribers_total",
           "instant": true,
@@ -181,7 +181,7 @@
         {
           "datasource": {
             "type": "prometheus",
-            "uid": "PBFA97CFB590B2093"
+            "uid": "metrics"
           },
           "expr": "ntfy_users_total",
           "instant": true,
@@ -224,7 +224,7 @@
         {
           "datasource": {
             "type": "prometheus",
-            "uid": "PBFA97CFB590B2093"
+            "uid": "metrics"
           },
           "expr": "sum(increase(ntfy_http_requests_total[24h]))",
           "instant": true,
@@ -266,7 +266,7 @@
         {
           "datasource": {
             "type": "prometheus",
-            "uid": "PBFA97CFB590B2093"
+            "uid": "metrics"
           },
           "expr": "ntfy_attachments_total_size",
           "instant": true,
@@ -309,7 +309,7 @@
         {
           "datasource": {
             "type": "prometheus",
-            "uid": "PBFA97CFB590B2093"
+            "uid": "metrics"
           },
           "expr": "ntfy_visitors_total",
           "instant": true,
@@ -323,7 +323,7 @@
     {
       "datasource": {
         "type": "prometheus",
-        "uid": "PBFA97CFB590B2093"
+        "uid": "metrics"
       },
       "fieldConfig": {
         "defaults": {
@@ -348,7 +348,7 @@
         {
           "datasource": {
             "type": "prometheus",
-            "uid": "PBFA97CFB590B2093"
+            "uid": "metrics"
           },
           "expr": "increase(ntfy_messages_published_success[1h])",
           "legendFormat": "Published",
@@ -357,7 +357,7 @@
         {
           "datasource": {
             "type": "prometheus",
-            "uid": "PBFA97CFB590B2093"
+            "uid": "metrics"
           },
           "expr": "increase(ntfy_messages_published_failure[1h])",
           "legendFormat": "Failed",
@@ -385,7 +385,7 @@
         {
           "datasource": {
             "type": "prometheus",
-            "uid": "PBFA97CFB590B2093"
+            "uid": "metrics"
           },
           "expr": "rate(ntfy_http_requests_total[5m])",
           "legendFormat": "{{http_method}} {{http_code}}",
