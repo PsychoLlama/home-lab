@@ -26,9 +26,11 @@ let
   inherit (root)
     datacenter
     firewall
+    metrics
     nixos
     test
     ;
+  inherit (root.services) host-metrics;
   inherit (gateway.vars) prefix-length;
 in
 
@@ -262,6 +264,48 @@ in
             }) routed)
           ];
         })
+
+        # What the ISP delegated is only known once it has. A machine
+        # with `host-metrics` serves it, and the networks beyond a short
+        # prefix do without until someone is told.
+        (metrics.alert {
+          name = "prefix-too-short";
+          expr = "gateway_delegated_prefix_length > ${toString prefix-length}";
+          "for" = "15m";
+          summary = "The ISP delegated a /{{ $value }}, not the /${toString prefix-length} asked for";
+        })
+
+        (nixos.module (
+          { config, pkgs, ... }:
+          {
+            systemd.services.delegated-prefix-metric = {
+              description = "Metric of the IPv6 prefix the ISP delegated";
+              startAt = "*:0/5";
+
+              path = [
+                config.systemd.package
+                pkgs.jq
+              ];
+
+              # Nothing is written without a prefix. The file is moved in
+              # whole: the exporter reads it whenever it is asked.
+              script = ''
+                mkdir --parents ${host-metrics.vars.textfiles}
+                cd ${host-metrics.vars.textfiles}
+
+                networkctl status ${input.wan} --json=short \
+                  | jq --raw-output '
+                      [.DHCPv6Client.Prefixes[]?.PrefixLength] | min // empty
+                      | "gateway_delegated_prefix_length \(.)"
+                    ' > gateway.partial
+
+                mv gateway.partial gateway.prom
+              '';
+
+              serviceConfig.Type = "oneshot";
+            };
+          }
+        ))
 
         # IPv6.
         (nixos.module {

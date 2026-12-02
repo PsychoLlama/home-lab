@@ -6,8 +6,13 @@
 }:
 
 let
-  inherit (root) nixos test;
-  inherit (root.services) dhcp dns gateway;
+  inherit (root) metrics nixos test;
+  inherit (root.services)
+    dhcp
+    dns
+    gateway
+    host-metrics
+    ;
 
   # Answered by the gateway's DNS server.
   zone = "lab.test";
@@ -211,6 +216,12 @@ in
             # Nothing here delegates names to the server.
             (rhizome.discard dns.authority)
 
+            # Serves the gateway's metrics. Nothing scrapes them, or
+            # alerts on them.
+            host-metrics.unit
+            (rhizome.discard metrics.scrape)
+            (rhizome.discard metrics.alert)
+
             (dns.record {
               inherit zone;
               type = "A";
@@ -398,6 +409,13 @@ in
       with subtest("networks get their part of the delegated prefix"):
         gateway.wait_until_succeeds("ip -6 addr show eth2 | grep -q '${ip6.lan}:1/64'")
         gateway.succeed("ip -6 route show default | grep -q eth1")
+
+      with subtest("the length of the delegated prefix is served as a metric"):
+        gateway.succeed("systemctl start delegated-prefix-metric.service")
+        gateway.succeed(
+          "curl --fail --silent localhost:${toString host-metrics.vars.port}/metrics"
+          " | grep --count --line-regexp 'gateway_delegated_prefix_length 60'"
+        )
 
       with subtest("networks beyond the delegated prefix do without"):
         gateway.fail("ip -6 addr show eth3 scope global | grep -q inet6")

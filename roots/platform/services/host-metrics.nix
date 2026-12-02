@@ -13,11 +13,17 @@ let
     metrics
     nixos
     ;
-  inherit (host-metrics.vars) port;
+  inherit (host-metrics.vars) port textfiles;
 in
 
 {
-  vars.port = 9100;
+  vars = {
+    port = 9100;
+
+    # Where a unit leaves metrics of its own to be served with the
+    # machine's, in a file named `<unit>.prom`.
+    textfiles = "/run/metrics";
+  };
 
   unit = define.component {
     uses = { inherit (host) name; };
@@ -29,8 +35,11 @@ in
           services.prometheus.exporters.node = {
             enable = true;
             enabledCollectors = [ "systemd" ];
+            extraFlags = [ "--collector.textfile.directory=${textfiles}" ];
             inherit port;
           };
+
+          systemd.tmpfiles.rules = [ "d ${textfiles} 0755 root root" ];
         })
 
         (metrics.scrape {
