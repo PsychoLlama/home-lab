@@ -14,7 +14,7 @@
 
 let
   pool = self;
-  inherit (platform) nixos;
+  inherit (platform) metrics nixos;
   inherit (platform.services) volumes;
   inherit (pool.vars) name path datasets;
 in
@@ -44,6 +44,12 @@ in
           ${path} = name;
         }
         // lib.mapAttrs' (dataset: mount: lib.nameValuePair mount "${name}/${dataset}") datasets;
+      })
+
+      (metrics.alert {
+        name = "pool-unhealthy";
+        expr = ''node_zfs_zpool_state{state!="online"} == 1'';
+        summary = "{{ $labels.zpool }} on {{ $labels.instance }} is {{ $labels.state }}";
       })
 
       (nixos.module {

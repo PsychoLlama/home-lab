@@ -38,6 +38,21 @@ in
           host = name;
           inherit port;
         })
+
+        (metrics.alert.each [
+          {
+            name = "disk-filling";
+            expr = ''node_filesystem_avail_bytes{fstype!~"tmpfs|ramfs"} / node_filesystem_size_bytes < 0.1'';
+            "for" = "15m";
+            summary = "{{ $labels.instance }} has under a tenth of {{ $labels.mountpoint }} left";
+          }
+
+          {
+            name = "unit-failed";
+            expr = ''node_systemd_unit_state{state="failed"} == 1'';
+            summary = "{{ $labels.name }} failed on {{ $labels.instance }}";
+          }
+        ])
       ];
   };
 }
