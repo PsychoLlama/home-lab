@@ -9,15 +9,6 @@ locals {
     }
   ]
 
-  # monitoring.grants is a map of machine -> list of ports
-  monitoring_grants = [
-    for host, ports in local.config.monitoring.grants : {
-      src = ["tag:monitoring"]
-      dst = ["tag:${host}"]
-      ip  = [for port in ports : tostring(port)]
-    }
-  ]
-
   static_grants = [
     # Home Assistant -> ingress for ntfy-sh alerts
     {
@@ -38,6 +29,13 @@ locals {
       src = ["tag:lab"]
       dst = ["tag:logs"]
       ip  = ["9428"]
+    },
+
+    # Every machine in the lab -> wherever metrics are taken in
+    {
+      src = ["tag:lab"]
+      dst = ["tag:${local.config.telemetry.host}"]
+      ip  = [tostring(local.config.telemetry.port)]
     },
 
     # Devices managed outside the home lab.
@@ -79,7 +77,7 @@ locals {
   acl = {
     tagOwners = { for tag in local.all_tags : "tag:${tag}" => ["autogroup:admin", "tag:${tag}"] }
 
-    grants = concat(local.ingress_grants, local.monitoring_grants, local.static_grants)
+    grants = concat(local.ingress_grants, local.static_grants)
 
     ssh = [
       {

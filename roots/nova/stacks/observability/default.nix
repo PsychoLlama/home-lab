@@ -1,5 +1,6 @@
-# Monitoring, logs and Grafana. Metrics and logs are each kept on a volume
-# the host provides, and so are the files of what is archived for good.
+# Monitoring, logs and Grafana, and where the lab's machines send what
+# they have to say. Metrics and logs are each kept on a volume the host
+# provides, and so are the files of what is archived for good.
 {
   host,
   platform,
@@ -19,6 +20,8 @@ let
     ;
   inherit (host) nixos;
   inherit (platform.services)
+    collector
+    ingest
     logs
     monitoring
     volumes
@@ -27,7 +30,6 @@ let
   inherit (observability.vars)
     datasources
     port
-    token
     topic
     ;
 
@@ -52,9 +54,6 @@ in
       metrics = "metrics";
       logs = "logs";
     };
-
-    # The name Home Assistant's token is decrypted under.
-    token = "ha-prometheus-token";
 
     # The ntfy topic alerts are posted to. Topics here are UUIDs, shown
     # under a readable name by whoever subscribes: not secret, only sure
@@ -88,6 +87,9 @@ in
 
         # Every machine in the lab may send its logs to whoever has this.
         (vpn.tag "logs")
+
+        # The sensors can't send for themselves, and are scraped from here.
+        (collector.remote true)
 
         (ingress.private {
           name = "grafana.${zone.domain}";
@@ -170,13 +172,6 @@ in
     type = volume;
 
     includes = [
-      # Home Assistant long-lived access token, for scraping it.
-      # Create at: HA Profile → Long-Lived Access Tokens
-      (secrets.use {
-        name = token;
-        file = ./ha-prometheus-token.age;
-      })
-
       # Grafana secret key. Used to encrypt secrets stored in Grafana's
       # database. NixOS 26.05 dropped the built-in default, so it must be
       # supplied explicitly via a file provider.
@@ -191,11 +186,11 @@ in
       (monitoring.unit {
         inherit (input) data-dir;
         archive-dir = "${input.archive-dir}/metrics";
-        tokens.home-assistant = token;
         inherit topic;
       })
 
       (logs.store { data-dir = input.logs-dir; })
+      ingest.unit
 
       (observability.main { inherit (input) data-dir logs-dir archive-dir; })
     ];

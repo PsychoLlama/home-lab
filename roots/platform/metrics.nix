@@ -13,25 +13,32 @@ let
 in
 
 {
-  # Somewhere metrics can be scraped. Monitoring reads these to know where
-  # to look, and whoever decides access reads them to let it through.
+  # Somewhere metrics are served. The machine it is on scrapes it and sends
+  # what it finds, and monitoring reads these to know what to expect.
   scrape = define.collection {
     scope = datacenter.scope;
 
     type = {
       # The scrape job this belongs to.
       job = t.str;
+
+      # What serves it. Its machine scrapes it, on itself.
       host = host.name.type;
       port = t.int;
 
       # The path metrics are served at.
       path = t.default t.str "/metrics";
 
-      # Where to reach it, when that isn't its name.
+      # Where to reach it, for what can't send for itself: a device. The
+      # machine that scrapes for others fetches it from here.
       address = t.optional t.str;
 
       # How often to scrape, when the usual is too often: `30s`.
       interval = t.optional t.str;
+
+      # The secret holding the bearer token it wants, by the name it is
+      # decrypted under on the machine that scrapes.
+      token = t.optional t.str;
 
       # Keep what the job reports for good, as files, after monitoring has
       # forgotten it.

@@ -4,7 +4,9 @@ let
   inherit (root) metrics test;
   inherit (host) nixos;
   inherit (root.services)
+    collector
     host-metrics
+    ingest
     logs
     monitoring
     notifications
@@ -30,6 +32,11 @@ in
       (monitoring.unit { inherit data-dir archive-dir topic; })
       (notifications.server { url = ntfy; })
 
+      # Every machine sends here, this one included.
+      ingest.unit
+      collector.unit
+      (collector.remote true)
+
       # The logs, for the alerts that are read from them.
       (logs.store { data-dir = logs-dir; })
       logs.ship
@@ -47,6 +54,7 @@ in
       (metrics.scrape {
         job = "sensor";
         host = "nowhere";
+        address = "nowhere";
         port = 1;
         archive = true;
       })
@@ -63,6 +71,8 @@ in
           };
         };
 
+        networking.firewall.allowedTCPPorts = [ ingest.vars.ports.ingest ];
+
         systemd.tmpfiles.rules = [
           "d ${data-dir} 0700 ${user} ${user}"
           "d ${logs-dir} 0700 ${logs.vars.user} ${logs.vars.user}"
@@ -73,10 +83,7 @@ in
 
     (test.host { name = "target"; } [
       host-metrics.unit
-
-      (nixos.module {
-        networking.firewall.allowedTCPPorts = [ host-metrics.vars.port ];
-      })
+      collector.unit
     ])
   ];
 
@@ -89,10 +96,11 @@ in
       monitor.wait_for_unit("victoriametrics.service")
       target.wait_for_unit("prometheus-node-exporter.service")
 
-      with subtest("scrapes what the datacenter offers"):
+      with subtest("keeps what the datacenter's machines send"):
         monitor.wait_until_succeeds(
           "curl --fail --silent ${api}/api/v1/query --data-urlencode 'query=up{job=\"node\",instance=\"target\"} == 1'"
-          " | grep -q target"
+          " | grep -q target",
+          timeout=180,
         )
 
       with subtest("keeps its history where it was told to"):

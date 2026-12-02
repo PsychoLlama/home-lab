@@ -194,6 +194,7 @@ in
       })
 
       services.host-metrics.unit
+      services.collector.unit
       services.logs.ship
       programs.tmux.unit
 

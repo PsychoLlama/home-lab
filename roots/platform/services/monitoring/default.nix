@@ -1,5 +1,5 @@
-# Monitoring. VictoriaMetrics scrapes whatever the datacenter's machines
-# say can be scraped, and keeps it for a while. vmalert checks it against
+# Monitoring. VictoriaMetrics keeps what the datacenter's machines send it
+# for a while. vmalert checks it against
 # the alerts they stated, and Alertmanager posts the ones that fire to the
 # notifications server. Jobs that asked to be archived are exported to
 # files each day, which are kept for good.
@@ -24,7 +24,7 @@ let
     test
     ;
   inherit (host) nixos;
-  inherit (root.services) logs notifications;
+  inherit (root.services) ingest logs notifications;
   inherit (monitoring.vars) ports user;
 
   # Where VictoriaMetrics answers, for what runs beside it.
@@ -44,6 +44,10 @@ in
       # Alertmanager: what is firing, and silencing it.
       alerts = 9093;
     };
+
+    # The path machines send what they scraped to, as Prometheus would
+    # write it to a remote.
+    write = "/api/v1/write";
 
     # Who VictoriaMetrics runs as, and who owns its data.
     user = "victoriametrics";
@@ -83,7 +87,7 @@ in
       ];
   };
 
-  # Scrapes, and keeps the history.
+  # Keeps the history of what it is sent.
   store = define.component (input: {
     type = {
       # Where the history is kept. It belongs to `vars.user`.
@@ -91,122 +95,51 @@ in
 
       # How long history is kept: `90d`, `1y`.
       retention = t.str;
-
-      # Jobs that want a bearer token, and the secret holding it, by the
-      # name it is decrypted under.
-      tokens = t.attrs-of t.str;
     };
 
-    uses = {
-      targets = metrics.scrape;
-    };
+    provides = [
+      (ingest.route {
+        paths = [ monitoring.vars.write ];
+        port = ports.metrics;
+      })
 
-    provides =
-      { targets }:
-      let
-        # A scrape job for each one stated, holding every machine that
-        # offers it, by name.
-        jobs = lib.mapAttrsToList (
-          job: offers:
-          let
-            # What every machine offering a job must say alike.
-            shared =
-              field:
-              let
-                values = lib.unique (map (target: target.${field}) offers);
-              in
-              if lib.length values == 1 then
-                lib.head values
-              else
-                throw "monitoring: job `${job}` is offered with several values of `${field}`: ${
-                  lib.concatMapStringsSep ", " toString values
-                }";
+      (nixos.module (
+        { config, ... }:
 
-            interval = shared "interval";
-          in
-          {
-            job_name = job;
-            metrics_path = shared "path";
+        {
+          users = {
+            groups.${user} = { };
 
-            static_configs = map (target: {
-              targets = [
-                "${if target.address == null then target.host else target.address}:${toString target.port}"
-              ];
-              labels.instance = target.host;
-            }) (lib.sort (a: b: a.host < b.host) offers);
-          }
-          // lib.optionalAttrs (interval != null) { scrape_interval = interval; }
-          // lib.optionalAttrs (input.tokens ? ${job}) {
-            authorization.credentials_file = "/run/credentials/victoriametrics.service/${job}";
-          }
-        ) (lib.groupBy (target: target.job) targets);
-
-        unknown = lib.attrNames (lib.removeAttrs input.tokens (map (job: job.job_name) jobs));
-      in
-      [
-        (nixos.module (
-          { config, ... }:
-
-          {
-            users = {
-              groups.${user} = { };
-
-              users.${user} = {
-                isSystemUser = true;
-                group = user;
-              };
+            users.${user} = {
+              isSystemUser = true;
+              group = user;
             };
+          };
 
-            services.victoriametrics = {
-              enable = true;
-              listenAddress = ":${toString ports.metrics}";
-              retentionPeriod = input.retention;
+          services.victoriametrics = {
+            enable = true;
+            listenAddress = ":${toString ports.metrics}";
+            retentionPeriod = input.retention;
 
-              # The check reads the token files, which exist only on the
-              # machine.
-              checkConfig = input.tokens == { };
+            # Its caches take 60% of memory if it finds a use for them,
+            # and it shares these machines.
+            extraOptions = [ "-memory.allowedBytes=512MiB" ];
+          };
 
-              # Its caches take 60% of memory if it finds a use for them,
-              # and it shares these machines.
-              extraOptions = [
-                "-memory.allowedBytes=512MiB"
+          systemd.services.victoriametrics.serviceConfig = {
+            # A user that stays the same, so the history can be on a
+            # volume that outlives the machine's state.
+            DynamicUser = lib.mkForce false;
+            User = user;
+            Group = user;
 
-                # A target that is down would be logged at every scrape. The
-                # alert says so once.
-                "-promscrape.suppressScrapeErrors"
-              ];
-
-              prometheusConfig = {
-                global = {
-                  scrape_interval = "15s";
-                  scrape_timeout = "10s";
-                };
-
-                scrape_configs =
-                  lib.throwIf (unknown != [ ])
-                    "monitoring: a token was given for ${lib.concatStringsSep ", " unknown}, which nothing offers"
-                    jobs;
-              };
-            };
-
-            systemd.services.victoriametrics.serviceConfig = {
-              # A user that stays the same, so the history can be on a
-              # volume that outlives the machine's state.
-              DynamicUser = lib.mkForce false;
-              User = user;
-              Group = user;
-
-              # The module only keeps data under `/var/lib`, so the
-              # directory is put there for it.
-              BindPaths = [ "${input.data-dir}:/var/lib/${config.services.victoriametrics.stateDir}" ];
-
-              LoadCredential = lib.mapAttrsToList (
-                job: secret: "${job}:${config.age.secrets.${secret}.path}"
-              ) input.tokens;
-            };
-          }
-        ))
-      ];
+            # The module only keeps data under `/var/lib`, so the
+            # directory is put there for it.
+            BindPaths = [ "${input.data-dir}:/var/lib/${config.services.victoriametrics.stateDir}" ];
+          };
+        }
+      ))
+    ];
   });
 
   # Checks the alerts, and tells the notifications server.
@@ -426,7 +359,6 @@ in
       # Each as the component it is passed to describes it.
       data-dir = t.str;
       retention = t.default t.str "1y";
-      tokens = t.default (t.attrs-of t.str) { };
       topic = t.str;
       archive-dir = t.str;
     };
@@ -435,7 +367,7 @@ in
       monitoring.offers
 
       (monitoring.store {
-        inherit (input) data-dir retention tokens;
+        inherit (input) data-dir retention;
       })
 
       (monitoring.alerting { inherit (input) topic; })

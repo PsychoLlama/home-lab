@@ -13,16 +13,22 @@ let
     datacenter
     ingress
     metrics
+    secrets
     ;
   inherit (host) nixos;
   inherit (platform.services) vpn;
-  inherit (home-automation.vars) port;
+  inherit (home-automation.vars) port token;
 in
 
 {
-  vars.port = 8123;
+  vars = {
+    port = 8123;
 
-  unit = define.component {
+    # The name the token its metrics are scraped with is decrypted under.
+    token = "ha-prometheus-token";
+  };
+
+  main = define.component {
     uses = {
       inherit (datacenter) zone timezone;
       inherit (host) name;
@@ -64,7 +70,7 @@ in
           job = "home-assistant";
           path = "/api/prometheus";
           host = name;
-          inherit port;
+          inherit port token;
         })
 
         (nixos.module (
@@ -159,5 +165,18 @@ in
           }
         ))
       ];
+  };
+
+  unit = define.group {
+    includes = [
+      # Home Assistant long-lived access token, for scraping it.
+      # Create at: HA Profile → Long-Lived Access Tokens
+      (secrets.use {
+        name = token;
+        file = ./ha-prometheus-token.age;
+      })
+
+      home-automation.main
+    ];
   };
 }

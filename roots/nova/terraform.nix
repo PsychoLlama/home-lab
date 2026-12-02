@@ -16,9 +16,8 @@ let
   inherit (platform)
     datacenter
     ingress
-    metrics
     ;
-  inherit (platform.services) dns vpn;
+  inherit (platform.services) dns ingest vpn;
 in
 
 {
@@ -32,7 +31,7 @@ in
       inherit (dns) authority;
       inherit (ingress) private public;
       nodes = vpn.node;
-      targets = metrics.scrape;
+      telemetry = ingest.server;
     };
 
     provides =
@@ -42,7 +41,7 @@ in
         private,
         public,
         nodes,
-        targets,
+        telemetry,
       }:
       [
         (terraform.network {
@@ -71,13 +70,10 @@ in
             );
           };
 
-          # Machine to ports. Monitoring is granted these, and nothing else.
-          # What isn't on the tailnet needs no grant.
-          monitoring.grants = lib.mapAttrs (_: group: lib.unique (map (target: target.port) group)) (
-            lib.groupBy (target: target.host) (
-              lib.filter (target: lib.elem target.host (map (node: node.name) nodes)) targets
-            )
-          );
+          # Where every machine sends its metrics.
+          telemetry = lib.throwIf (
+            telemetry == null
+          ) "terraform: nothing takes in the lab's telemetry" telemetry;
         })
       ];
   };
