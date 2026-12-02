@@ -1,14 +1,15 @@
-{
-  inputs,
-  lib,
-  rhizome,
-}:
+inputs:
 
 /**
   The lab's roots, each a directory here loaded with `rhizome.lib.load`.
   Later ones build on earlier ones, and all of them on the roots rhizome
   ships.
 */
+let
+  inherit (inputs.nixpkgs) lib;
+  inherit (inputs) rhizome;
+in
+
 rec {
   # What a machine can be given, knowing nothing of this lab.
   platform = rhizome.lib.load { name = "home-lab/platform"; } ./platform {

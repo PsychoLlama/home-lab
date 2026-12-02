@@ -31,11 +31,5 @@
     };
   };
 
-  outputs =
-    { nixpkgs, rhizome, ... }@inputs:
-
-    (import ./roots {
-      inherit inputs rhizome;
-      inherit (nixpkgs) lib;
-    }).flake.vars.outputs;
+  outputs = inputs: (import ./roots inputs).flake.vars.outputs;
 }

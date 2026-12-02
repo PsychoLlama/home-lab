@@ -47,14 +47,15 @@ Stop and discuss if a change would break any of these invariants.
 
 - One file per Grafana dashboard. Not beside the service it watches.
 - A tree of its own, evaluated only for `terraform/observability`. A deploy never pays for it.
-- Reads what it needs of the lab from unscoped facts in `roots/nova`, restated in `flake.nix`.
+- Reads what it needs of the lab from unscoped facts in `roots/nova`, restated in `roots/flake/rhizome.nix`.
 - `_lib/`: the DSL boards are written in, exposed as `dashboards.lib`.
 
 ### `roots/flake`
 
 - Thin: owns nix flake outputs and integration with other tools, e.g. agenix.
 - Builds on the other roots.
-- `roots/default.nix` loads every root. The flake publishes them as `rhizome.roots`.
+- `roots/default.nix` loads every root from `inputs`. `flake.nix` returns `roots.flake.vars.outputs`.
+- `rhizome.nix` owns the `rhizome` output: `rhizome.roots`, and each `rhizome.eval` as `rhizome.evaluations`.
 
 ### `terraform/`
 
