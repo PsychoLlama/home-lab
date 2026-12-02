@@ -1,0 +1,26 @@
+# The lab's dashboards, a file each. They are written here and not beside
+# what they watch: a dashboard is about what I want to see, which is often
+# several services at once, or none.
+{ root, define, ... }:
+
+let
+  inherit (root.dashboards)
+    caddy
+    etcd
+    kea-dhcp
+    ntfy
+    syncthing
+    ;
+in
+
+{
+  unit = define.group {
+    includes = [
+      caddy.unit
+      etcd.unit
+      kea-dhcp.unit
+      ntfy.unit
+      syncthing.unit
+    ];
+  };
+}

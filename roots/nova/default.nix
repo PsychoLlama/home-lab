@@ -9,7 +9,12 @@
 
 let
   inherit (platform) datacenter;
-  inherit (root) devices hosts terraform;
+  inherit (root)
+    dashboards
+    devices
+    hosts
+    terraform
+    ;
 
   inherit (platform.network.lib) v4;
   inherit (root.lib) network;
@@ -97,6 +102,7 @@ in
       }
       [
         terraform.unit
+        dashboards.unit
 
         # Machines on one system share its package set.
         (nixpkgs.instance

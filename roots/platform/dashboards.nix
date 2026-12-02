@@ -1,6 +1,5 @@
-# Dashboards: what the lab looks like from the outside. Whoever serves
-# metrics knows which of them are worth looking at, so it says so here,
-# beside its scrape job and its alerts.
+# Dashboards: what a datacenter looks like from the outside. This is how
+# one is written down. Which to have is for the datacenter to say.
 #
 # They are managed apart from the machines, so changing one needs no
 # deploy. A board says what to show and never where: panels fill rows
@@ -85,10 +84,6 @@ in
     type = {
       url = t.str;
 
-      # The folder boards are filed under, by title, unless they name
-      # another.
-      folder = t.str;
-
       # The `uid` of each datasource panels read from.
       datasources.metrics = t.str;
     };
@@ -104,9 +99,8 @@ in
 
       title = t.str;
 
-      # The folder it is filed under, by title, when `server.folder`
-      # isn't where it belongs.
-      folder = t.optional t.str;
+      # The folder it is filed under, by title.
+      folder = t.str;
 
       # How far back it looks when opened, and how often it looks again.
       period = t.default t.str "6h";
@@ -121,8 +115,6 @@ in
       };
     };
 
-    # A unit on several machines states its board on each.
-    combine = entries: lib.unique (map (entry: entry.value) entries);
   };
 
   lib = {

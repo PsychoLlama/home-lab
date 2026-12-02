@@ -61,7 +61,7 @@ in
               map (
                 board:
                 lib.nameValuePair board.name {
-                  folder = if board.folder == null then server.folder else board.folder;
+                  inherit (board) folder;
                   json = dashboards.lib.render server.datasources board;
                 }
               ) board
