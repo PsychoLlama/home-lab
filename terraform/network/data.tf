@@ -1,5 +1,5 @@
 locals {
-  config = jsondecode(file("${path.module}/config.json"))
+  config = jsondecode(file("${path.module}/../config.json"))
 
   # Client device tags (not managed by NixOS, but referenced in grants)
   client_tags = ["laptop", "mobile"]

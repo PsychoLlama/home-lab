@@ -127,7 +127,7 @@ Stop and discuss if a change would break any of these invariants.
 - Eval: `colmena eval -E '{ nodes, lib, ... }: ...'`
 - Build: `colmena build [--on <host>]`
 - Deploy: `colmena apply <test|switch> --verbose [--on <host>]`
-- Tofu: `just terraform <plan|apply>`
+- Tofu: `just terraform <plan|apply> <root>`. Roots are the directories under `terraform/`.
 - SSH: **Nushell**, the default shell on each host.
 - `doggo`: instead of `dig`.
 
