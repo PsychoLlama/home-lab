@@ -76,6 +76,11 @@ in
             (map (mount: "${utils.escapeSystemdPath mount.name}.mount"))
           ];
 
+          # "tank/library" is a dataset of the pool "tank".
+          pools = lib.unique (
+            map (dataset: lib.head (lib.splitString "/" dataset)) (lib.attrValues input.mounts)
+          );
+
           hostId = lib.pipe config.networking.hostName [
             # Convert to a 32-bit hex string.
             (builtins.hashString "md5")
@@ -127,6 +132,14 @@ in
               zfs unload-key -a
             '')
           ];
+
+          # The unit that imports a pool names every mount of it, so a
+          # dataset added or removed changes the unit. Restarting it stops
+          # all of them, and whatever runs from them, until someone mounts
+          # them again by hand. The pool is already imported: leave it be.
+          systemd.services = lib.genAttrs (map (pool: "zfs-import-${pool}") pools) (_: {
+            restartIfChanged = false;
+          });
 
           fileSystems = lib.mapAttrs (mountpoint: dataset: {
             device = dataset;
