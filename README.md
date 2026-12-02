@@ -49,7 +49,8 @@ Split-horizon DNS over my `selfhosted.city` domain. Internal services are only a
 - `nova`: This lab, built from the platform.
   - `hosts`, `devices`: The datacenter's machines, and the devices on its network.
   - `stacks`: The roles a machine plays.
-- `terraform`: Cloud resources, configured from the same description.
+- `dashboards`: What the lab looks like in Grafana, a file for each board.
+- `terraform`: Cloud resources and dashboards, configured from the same description.
 
 ## Inspiration
 

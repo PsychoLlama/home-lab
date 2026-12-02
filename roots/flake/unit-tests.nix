@@ -5,6 +5,7 @@
   flake,
   platform,
   nova,
+  dashboards,
   root,
   define,
   ...
@@ -44,6 +45,7 @@
         (flake.output {
           libTests = lib.listToAttrs (
             tests-in ../platform { root = platform; }
+            ++ tests-in ../dashboards { root = dashboards; }
             ++ tests-in ../nova {
               inherit platform;
               root = nova;

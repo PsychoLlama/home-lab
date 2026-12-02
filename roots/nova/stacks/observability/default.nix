@@ -12,7 +12,6 @@ let
   t = types;
   observability = self;
   inherit (platform)
-    dashboards
     datacenter
     host
     ingress
@@ -63,6 +62,17 @@ in
     topic = "99944418-60ba-4914-96cb-3744d8fd7de0";
   };
 
+  # Where Grafana is and what it reads from. Dashboards are written
+  # outside the datacenter, and find it by this.
+  grafana = define.fact {
+    type = {
+      url = t.str;
+
+      # The `uid` of each datasource panels read from.
+      datasources.metrics = t.str;
+    };
+  };
+
   main = define.component (input: {
     type = volume;
 
@@ -87,7 +97,7 @@ in
           };
         })
 
-        (dashboards.server {
+        (observability.grafana {
           url = "https://grafana.${zone.domain}";
           datasources = { inherit (datasources) metrics; };
         })

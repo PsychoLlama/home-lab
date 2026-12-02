@@ -2,7 +2,7 @@ locals {
   # Dashboards are written in Nix, under `roots/nova/dashboards`. Each
   # arrives here as the JSON Grafana stores, with the folder it goes in:
   # `Nova`, or `Nova/Services` for one inside another.
-  boards = local.config.dashboards.boards
+  boards = local.config.boards
 
   # Every folder a board names, and the one each of those is inside.
   folders = toset(flatten([

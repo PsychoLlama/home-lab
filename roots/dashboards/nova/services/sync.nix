@@ -1,8 +1,8 @@
 # Syncthing: which devices are connected, and whether folders are in step.
-{ platform, define, ... }:
+{ root, define, ... }:
 
 let
-  inherit (platform) dashboards;
+  dashboards = root;
   inherit (dashboards.lib) stat table timeseries;
 
   # A PromQL expression for each folder, named as its settings name it.

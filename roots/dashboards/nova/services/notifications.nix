@@ -1,8 +1,8 @@
 # Notifications: who is listening, and what is being published.
-{ platform, define, ... }:
+{ root, define, ... }:
 
 let
-  inherit (platform) dashboards;
+  dashboards = root;
   inherit (dashboards.lib) stat timeseries;
 in
 

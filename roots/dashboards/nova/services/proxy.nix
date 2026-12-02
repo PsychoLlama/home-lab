@@ -1,9 +1,9 @@
 # The reverse proxy: whether its configuration loaded, and whether what
 # it forwards to is answering.
-{ platform, define, ... }:
+{ root, define, ... }:
 
 let
-  inherit (platform) dashboards;
+  dashboards = root;
   inherit (dashboards.lib) stat table;
 in
 

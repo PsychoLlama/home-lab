@@ -1,9 +1,9 @@
 # Home Assistant: whether it is up, what it costs to run, and which of the
 # things it knows have gone quiet.
-{ platform, define, ... }:
+{ root, define, ... }:
 
 let
-  inherit (platform) dashboards;
+  dashboards = root;
   inherit (dashboards.lib)
     bars
     stat

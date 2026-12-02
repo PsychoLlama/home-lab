@@ -1,17 +1,16 @@
 # One machine alone, chosen at the top of the board from those that
 # report.
 {
-  platform,
   root,
   define,
   ...
 }:
 
 let
-  inherit (platform) dashboards;
+  dashboards = root;
   inherit (dashboards.lib) stat timeseries;
-  inherit (root.dashboards.nova.hosts.lib) measures;
-  inherit (root.dashboards.nova.hosts.vars) crowded hot;
+  inherit (root.nova.hosts.lib) measures;
+  inherit (root.nova.hosts.vars) crowded hot;
 
   host = measures { where = ''instance="$host"''; };
 in

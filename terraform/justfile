@@ -3,14 +3,14 @@
 default:
     @just --list
 
-# Generate Terraform data from Nix. Every root reads the same file.
-build-inputs:
-    @nix build "..#terraform-config" -o config.json
+# Generate a root's data from Nix. Each reads only its own.
+build-inputs root:
+    @nix build "..#terraform-{{ root }}" -o {{ root }}/config.json
 
 # Show planned changes to a root: `just terraform plan network`.
-plan root: build-inputs
+plan root: (build-inputs root)
     tofu -chdir={{ root }} plan
 
 # Apply changes to a root (runs plan first).
-apply root: build-inputs
+apply root: (build-inputs root)
     tofu -chdir={{ root }} apply

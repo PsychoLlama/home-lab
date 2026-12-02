@@ -10,7 +10,6 @@
 let
   inherit (platform) datacenter;
   inherit (root)
-    dashboards
     devices
     hosts
     terraform
@@ -102,7 +101,6 @@ in
       }
       [
         terraform.unit
-        dashboards.unit
 
         # Machines on one system share its package set.
         (nixpkgs.instance

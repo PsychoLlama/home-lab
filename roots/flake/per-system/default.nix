@@ -6,7 +6,6 @@ let
     checks
     dev-shell
     graph
-    packages
     ;
 in
 
@@ -16,7 +15,7 @@ in
       checks.unit
       dev-shell.unit
       graph.unit
-      packages.unit
+      root.terraform.unit
     ];
   };
 }

@@ -1,10 +1,10 @@
 # Storage: the ZFS pool, what is filling it, and the drives under it.
 # What the kernel reports and no more. Scrubs, checksum errors and drive
 # wear are not measured.
-{ platform, define, ... }:
+{ root, define, ... }:
 
 let
-  inherit (platform) dashboards;
+  dashboards = root;
   inherit (dashboards.lib) stat timeseries;
 
   # What each dataset holds. They share the pool's free space, so the

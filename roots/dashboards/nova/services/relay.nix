@@ -1,9 +1,9 @@
 # The iroh relay: who is connecting through it, and how much it carries
 # for them.
-{ platform, define, ... }:
+{ root, define, ... }:
 
 let
-  inherit (platform) dashboards;
+  dashboards = root;
   inherit (dashboards.lib) stat timeseries;
 in
 

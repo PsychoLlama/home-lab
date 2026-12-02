@@ -8,7 +8,7 @@ terraform {
 }
 
 provider "grafana" {
-  url  = local.config.dashboards.url
+  url  = local.config.url
   auth = var.grafana_token
 }
 
@@ -19,5 +19,5 @@ variable "grafana_token" {
 }
 
 locals {
-  config = jsondecode(file("${path.module}/../config.json"))
+  config = jsondecode(file("${path.module}/config.json"))
 }

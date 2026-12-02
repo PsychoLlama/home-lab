@@ -2,21 +2,21 @@
 # each room, and light and motion from the one in the hallway.
 {
   lib,
-  platform,
+  nova,
   root,
   define,
   ...
 }:
 
 let
-  inherit (platform) dashboards;
+  dashboards = root;
   inherit (dashboards.lib)
     bars
     stat
     table
     timeseries
     ;
-  inherit (root.devices) sensors;
+  inherit (nova.devices) sensors;
 
   # A room keeps its colour on every panel, in the order rooms are given.
   palette = [

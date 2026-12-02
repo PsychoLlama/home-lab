@@ -1,8 +1,8 @@
 # Service discovery: the etcd that holds the lab's DNS records.
-{ platform, define, ... }:
+{ root, define, ... }:
 
 let
-  inherit (platform) dashboards;
+  dashboards = root;
   inherit (dashboards.lib) stat timeseries;
 in
 

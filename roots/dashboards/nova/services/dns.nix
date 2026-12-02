@@ -1,9 +1,9 @@
 # DNS: what CoreDNS is asked, how fast it answers, and whether the
 # resolvers it forwards to are keeping up.
-{ platform, define, ... }:
+{ root, define, ... }:
 
 let
-  inherit (platform) dashboards;
+  dashboards = root;
   inherit (dashboards.lib) stat timeseries;
 
   # A latency for each of the usual quantiles, from a histogram's buckets

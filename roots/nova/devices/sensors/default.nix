@@ -16,9 +16,9 @@ let
 in
 
 {
-  # Where each sensor is, for whoever shows what it reads.
+  # Where each sensor is, for whoever shows what it reads. Dashboards
+  # do, from outside the datacenter.
   location = define.collection {
-    scope = datacenter.scope;
 
     type = {
       name = host.name.type;

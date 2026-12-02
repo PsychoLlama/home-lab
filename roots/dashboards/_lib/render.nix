@@ -1,0 +1,398 @@
+# A board as Grafana stores it.
+{ lib, layout }:
+
+let
+  # What Grafana calls each query on a panel, in order.
+  letters = lib.stringToCharacters "ABCDEFGH";
+
+  # The version of Grafana's dashboard JSON this writes.
+  schema = 42;
+
+  withoutNulls = lib.filterAttrs (_: value: value != null);
+in
+
+/**
+  A board as the JSON Grafana stores, reading from the datasources
+  given by `uid`.
+
+  # Type
+
+  ```
+  render :: { metrics :: String } -> Board -> Attrs
+  ```
+*/
+datasources: board:
+let
+  metrics = {
+    type = "prometheus";
+    uid = datasources.metrics;
+  };
+
+  # A query for each expression, named as Grafana names them.
+  queries =
+    extra: exprs:
+    lib.imap0 (
+      index: expr:
+      {
+        datasource = metrics;
+        inherit expr;
+        refId = lib.elemAt letters index;
+      }
+      // extra
+    ) exprs;
+
+  # A query for each series, under its legend.
+  targets =
+    extra: all:
+    lib.zipListsWith (query: series: query // withoutNulls { legendFormat = series.legend; }) (queries
+      extra
+      (map (series: series.expr) all)
+    ) all;
+
+  # Only the latest value is wanted, not its history.
+  latest = targets { instant = true; };
+
+  # What a panel of numbers shows: its `expr`, or its `series`.
+  shown =
+    panel:
+    lib.throwIf ((panel.expr == null) == (panel.series == [ ]))
+      "dashboards: ${panel.title} takes `expr` or `series`, one of them"
+      (
+        if panel.expr == null then
+          panel.series
+        else
+          [
+            {
+              inherit (panel) expr;
+              legend = panel.label or null;
+              color = null;
+            }
+          ]
+      );
+
+  # The colour of each series that chose one. Grafana knows a
+  # series by what its legend came to.
+  colors =
+    all:
+    map (series: {
+      matcher = {
+        id = "byName";
+        options = series.legend;
+      };
+
+      properties = [
+        {
+          id = "color";
+
+          value = {
+            mode = "fixed";
+            fixedColor = series.color;
+          };
+        }
+      ];
+    }) (lib.filter (series: series.color != null) all);
+
+  # Thresholds as Grafana takes them: the colour to begin with, then
+  # each one after.
+  steps = base: thresholds: {
+    mode = "absolute";
+
+    steps = [
+      {
+        color = base;
+        value = null;
+      }
+    ]
+    ++ map (step: {
+      inherit (step) color;
+      value = step.above;
+    }) thresholds;
+  };
+
+  # What a number looks like, for the panels that show one. Steps
+  # are always stated: left out, Grafana turns everything red at 80.
+  look =
+    panel:
+    withoutNulls { inherit (panel) unit decimals; }
+    // (
+      if panel.color != null && panel.thresholds == [ ] then
+        {
+          color = {
+            mode = "fixed";
+            fixedColor = panel.color;
+          };
+        }
+      else
+        {
+          color.mode = "thresholds";
+
+          thresholds = steps (if panel.color == null then "green" else panel.color) panel.thresholds;
+        }
+    );
+
+  kinds = {
+    heading = panel: {
+      type = "row";
+      collapsed = false;
+      panels = [ ];
+    };
+
+    stat = panel: {
+      type = "stat";
+      datasource = metrics;
+      targets = (if panel.trend then targets { } else latest) (shown panel);
+
+      fieldConfig = {
+        overrides = lib.optionals (panel.thresholds == [ ]) (colors (shown panel));
+
+        defaults =
+          look panel
+          // lib.optionalAttrs (panel.values != { }) {
+            mappings = [
+              {
+                type = "value";
+                options = lib.mapAttrs (_: withoutNulls) panel.values;
+              }
+            ];
+          };
+      };
+
+      options = {
+        # Colour the number only when something chose a colour.
+        colorMode =
+          if
+            panel.color != null
+            || panel.thresholds != [ ]
+            || lib.any (series: series.color != null) (shown panel)
+            || lib.any (value: value.color != null) (lib.attrValues panel.values)
+          then
+            "value"
+          else
+            "none";
+
+        graphMode = if panel.trend then "area" else "none";
+
+        # Several numbers need their names. One has the title.
+        textMode =
+          if panel.label != null then
+            "name"
+          else if panel.expr == null then
+            "value_and_name"
+          else
+            "value";
+
+        reduceOptions.calcs = [ "lastNotNull" ];
+      };
+    };
+
+    gauge = panel: {
+      type = "gauge";
+      datasource = metrics;
+      targets = latest (shown panel);
+
+      fieldConfig = {
+        overrides = lib.optionals (panel.thresholds == [ ]) (colors (shown panel));
+        defaults = look panel // {
+          inherit (panel) min max;
+        };
+      };
+
+      options.reduceOptions.calcs = [ "lastNotNull" ];
+    };
+
+    bars = panel: {
+      type = "bargauge";
+      datasource = metrics;
+      targets = latest (shown panel);
+
+      fieldConfig = {
+        overrides = lib.optionals (panel.thresholds == [ ]) (colors (shown panel));
+        defaults = look panel // withoutNulls { inherit (panel) min max; };
+      };
+
+      options = {
+        orientation = "horizontal";
+        displayMode = "gradient";
+        reduceOptions.calcs = [ "lastNotNull" ];
+      };
+    };
+
+    timeseries = panel: {
+      type = "timeseries";
+      datasource = metrics;
+      targets = targets { } panel.series;
+
+      fieldConfig = {
+        overrides = colors panel.series;
+
+        defaults =
+          withoutNulls {
+            inherit (panel)
+              unit
+              decimals
+              min
+              max
+              ;
+          }
+          // lib.optionalAttrs (panel.thresholds != [ ]) {
+            thresholds = steps "transparent" panel.thresholds;
+          }
+          // {
+            custom =
+              lib.optionalAttrs panel.stacked {
+                drawStyle = "bars";
+                fillOpacity = 80;
+                stacking.mode = "normal";
+              }
+              // lib.optionalAttrs (panel.thresholds != [ ]) {
+                thresholdsStyle.mode = "dashed";
+              };
+          };
+      };
+
+      options = {
+        tooltip.mode = "multi";
+
+        # History first, and what it has come to beside it.
+        legend = {
+          displayMode = "list";
+          placement = "bottom";
+          calcs = [ "lastNotNull" ];
+        };
+      };
+    };
+
+    table =
+      panel:
+      let
+        # Grafana calls a lone number `Value`, and several by the
+        # query each came from.
+        fields =
+          if lib.length panel.values == 1 then
+            [ "Value" ]
+          else
+            lib.imap0 (index: _: "Value #${lib.elemAt letters index}") panel.values;
+
+        shown =
+          map (label: {
+            field = label.name;
+            inherit (label) title;
+          }) panel.labels
+          ++ lib.zipListsWith (field: value: {
+            inherit field;
+            inherit (value) title;
+          }) fields panel.values;
+      in
+      {
+        type = "table";
+        datasource = metrics;
+        targets = queries {
+          instant = true;
+          format = "table";
+        } (map (value: value.expr) panel.values);
+
+        # A column is known by its title once it has been renamed.
+        fieldConfig = {
+          defaults = { };
+
+          overrides =
+            map (value: {
+              matcher = {
+                id = "byName";
+                options = value.title;
+              };
+
+              properties = [
+                {
+                  id = "unit";
+                  value = value.unit;
+                }
+              ];
+            }) (lib.filter (value: value.unit != null) panel.values)
+            ++ map (label: {
+              matcher = {
+                id = "byName";
+                options = label.title;
+              };
+
+              properties = [
+                {
+                  id = "links";
+
+                  value = [
+                    {
+                      title = "Open \${__value.text}";
+                      url = "/d/${label.opens.board}?var-${label.opens.variable}=\${__value.raw}&\${__url_time_range}";
+                    }
+                  ];
+                }
+              ];
+            }) (lib.filter (label: label.opens != null) panel.labels);
+        };
+
+        # Grafana wants the columns said twice: which to keep, then
+        # how to arrange them.
+        transformations =
+          lib.optional (lib.length panel.values > 1) {
+            id = "merge";
+            options = { };
+          }
+          ++ [
+            {
+              id = "filterFieldsByName";
+              options.include.names = map (column: column.field) shown;
+            }
+
+            {
+              id = "organize";
+
+              options = {
+                indexByName = lib.listToAttrs (
+                  lib.imap0 (index: column: lib.nameValuePair column.field index) shown
+                );
+
+                renameByName = lib.listToAttrs (map (column: lib.nameValuePair column.field column.title) shown);
+              };
+            }
+
+            {
+              id = "sortBy";
+              options.sort = [ { field = (lib.head shown).title; } ];
+            }
+          ];
+      };
+  };
+in
+{
+  uid = board.name;
+  inherit (board) title refresh;
+  schemaVersion = schema;
+
+  time = {
+    from = "now-${board.period}";
+    to = "now";
+  };
+
+  templating.list = map (variable: rec {
+    type = "query";
+    inherit (variable) name;
+    label = variable.title;
+    datasource = metrics;
+    query = "label_values(${variable.metric}, ${variable.label})";
+    definition = query;
+
+    # Look again whenever the board is opened, and list in order.
+    refresh = 1;
+    sort = 1;
+  }) board.variables;
+
+  panels = lib.imap1 (
+    id: panel:
+    kinds.${panel.kind} panel
+    // {
+      inherit id;
+      inherit (panel) title;
+      gridPos = panel.place;
+    }
+  ) (layout board.rows);
+}

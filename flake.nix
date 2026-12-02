@@ -42,37 +42,19 @@
     let
       inherit (nixpkgs) lib;
 
-      # Each directory of `roots/`. Later ones build on earlier ones, and
-      # all of them on the roots rhizome ships.
-      roots = {
-        # What a machine can be given, knowing nothing of this lab.
-        platform = rhizome.lib.load { name = "home-lab/platform"; } ./roots/platform {
-          inherit inputs lib;
-          inherit (rhizome.roots) flake nixpkgs;
-          rhizome = rhizome.lib;
-        };
-
-        # This lab, built from the platform.
-        nova = rhizome.lib.load { name = "home-lab/nova"; } ./roots/nova {
-          inherit inputs lib;
-          inherit (rhizome.roots) flake nixpkgs;
-          inherit (roots) platform;
-          rhizome = rhizome.lib;
-        };
-
-        # What the flake returns, read from the lab.
-        flake = rhizome.lib.load { name = "home-lab/flake"; } ./roots/flake {
-          inherit lib;
-          inherit (rhizome.roots) flake nixpkgs;
-          inherit (roots) platform nova;
-        };
+      roots = import ./roots {
+        inherit inputs lib rhizome;
       };
+
+      inherit (roots.nova.devices) sensors;
+      inherit (roots.nova.stacks.observability) grafana;
 
       # The datacenter and every output, evaluated once.
       flake = rhizome.lib.eval { name = "home-lab"; } [
         (rhizome.roots.flake.inputs inputs)
         (rhizome.roots.flake.root roots)
         (roots.flake.per-system.graph.routes flake.routes)
+        (roots.flake.terraform.observability (dashboards.collect roots.dashboards.terraform.config))
 
         rhizome.roots.flake.unit
         roots.flake.unit
@@ -85,6 +67,15 @@
             inherit system;
           } [ roots.flake.per-system.unit ]
         ) (import systems))
+      ];
+
+      # The dashboards, told what they need of the lab. Nothing reads
+      # this but Terraform's file, so a deploy never evaluates it.
+      dashboards = rhizome.lib.eval { name = "home-lab/dashboards"; } [
+        (grafana (flake.collect grafana))
+        (sensors.location.each (flake.collect sensors.location))
+
+        roots.dashboards.unit
       ];
     in
 

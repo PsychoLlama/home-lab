@@ -42,17 +42,24 @@ Stop and discuss if a change would break any of these invariants.
 - Owns business logic. Composes over `roots/platform`.
 - Owns secrets and provides them to the platform.
 - Rarely tested in VMs, as it often assumes too much. Uses `assertions` when pragmatic.
-- `dashboards/`: one file per Grafana dashboard. Not beside the service it watches.
+
+### `roots/dashboards`
+
+- One file per Grafana dashboard. Not beside the service it watches.
+- A tree of its own, evaluated only for `terraform/observability`. A deploy never pays for it.
+- Reads what it needs of the lab from unscoped facts in `roots/nova`, restated in `flake.nix`.
+- `_lib/`: the DSL boards are written in, exposed as `dashboards.lib`.
 
 ### `roots/flake`
 
 - Thin: owns nix flake outputs and integration with other tools, e.g. agenix.
-- Builds on `roots/nova`.
+- Builds on the other roots.
+- `roots/default.nix` loads every root. The flake publishes them as `rhizome.roots`.
 
 ### `terraform/`
 
 - Manages services outside Nix's control using OpenTofu (`tofu`).
-- No duplication: Shared concerns live in Nix, emitted by Rhizome to a JSON file.
+- No duplication: Shared concerns live in Nix. Each root reads its own JSON file, built from `packages.terraform-<root>`.
 - Credentials come from `TF_VAR_*` env vars (see `.env.example`).
 - One root per blast radius: `network` (tailnet), `observability` (Grafana folders and dashboards).
 

@@ -1,9 +1,9 @@
 # Health: what the Withings scale, cuff and sleep mat report, by way of
 # Home Assistant. Only queries live here. The numbers stay in the lab.
-{ platform, define, ... }:
+{ root, define, ... }:
 
 let
-  inherit (platform) dashboards;
+  dashboards = root;
   inherit (dashboards.lib) stat timeseries;
 
   # What Home Assistant exports for one Withings sensor.

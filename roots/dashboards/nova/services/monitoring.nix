@@ -1,9 +1,9 @@
 # Monitoring, watched: whether everything that should be scraped is, what
 # is firing, and how much the metrics and logs kept are costing.
-{ platform, define, ... }:
+{ root, define, ... }:
 
 let
-  inherit (platform) dashboards;
+  dashboards = root;
   inherit (dashboards.lib) stat table timeseries;
 
   firing = ''ALERTS{alertstate="firing"}'';

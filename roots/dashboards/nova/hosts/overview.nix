@@ -1,16 +1,15 @@
 # Every machine side by side: which one is the odd one out.
 {
-  platform,
   root,
   define,
   ...
 }:
 
 let
-  inherit (platform) dashboards;
+  dashboards = root;
   inherit (dashboards.lib) stat table timeseries;
-  inherit (root.dashboards.nova.hosts.lib) measures;
-  inherit (root.dashboards.nova.hosts.vars) crowded hot;
+  inherit (root.nova.hosts.lib) measures;
+  inherit (root.nova.hosts.vars) crowded hot;
 
   all = measures { };
   each = measures { by = "instance"; };

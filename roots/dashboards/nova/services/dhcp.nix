@@ -1,8 +1,8 @@
 # DHCP: how full each network's pool is, and what Kea is being asked.
-{ platform, define, ... }:
+{ root, define, ... }:
 
 let
-  inherit (platform) dashboards;
+  dashboards = root;
   inherit (dashboards.lib)
     gauge
     stat

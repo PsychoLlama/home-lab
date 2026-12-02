@@ -10,7 +10,6 @@ let
   inherit (root)
     colmena
     secrets
-    terraform
     unit-tests
     ;
 in
@@ -32,7 +31,6 @@ in
     includes = [
       colmena.unit
       secrets.unit
-      terraform.unit
       unit-tests.unit
     ];
   };

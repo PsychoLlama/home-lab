@@ -1,0 +1,187 @@
+# The panels a board is made of, each a constructor that checks what it
+# is given.
+{ types }:
+
+let
+  t = types;
+
+  # What every panel takes.
+  common = {
+    title = t.str;
+
+    # Columns it takes, of the row's 24. Panels that don't say share
+    # what is left of the row.
+    width = t.optional t.int;
+  };
+
+  # One PromQL expression on a panel. `legend` names what it returns from
+  # the labels, `{{code}}`, and `color` is the colour of a series so named.
+  series = {
+    expr = t.str;
+    legend = t.optional t.str;
+    color = t.optional t.str;
+  };
+
+  # What a panel showing numbers takes: `expr` for one, or `series` for
+  # several, each under its legend. `unit` is one of Grafana's: `bytes`,
+  # `reqps`, `percent`.
+  number = {
+    expr = t.optional t.str;
+    series = t.default (t.list series) [ ];
+
+    unit = t.optional t.str;
+    decimals = t.optional t.int;
+
+    # The colour of a number, and the colours it takes instead once it
+    # is above each of `thresholds`. Without either it is plain. With
+    # `thresholds`, a series' own colour is only for its line elsewhere.
+    color = t.optional t.str;
+
+    thresholds = t.default (t.list threshold) [ ];
+  };
+
+  # A value above which things are a different colour.
+  threshold = {
+    above = t.int;
+    color = t.str;
+  };
+
+  /**
+    A constructor for one kind of panel: checks what it is given against
+    `type`, and marks the result with its kind.
+
+    # Type
+
+    ```
+    panel :: String -> Record -> Attrs -> Panel
+    ```
+  */
+  panel =
+    kind: type: input:
+    t.validate "dashboards.lib.${kind}" (t.from (common // type)) input // { inherit kind; };
+in
+
+{
+  /**
+    A panel showing numbers, large: the latest value of `expr`, or of
+    each of `series` beside its legend.
+
+    `values` says what to show instead of a number, and in what colour:
+    `{ "0" = { text = "Down"; color = "red"; }; }`. `label` shows the
+    series' name instead, as a legend: `{{version}}`. `trend` draws the
+    number's history behind it.
+
+    # Type
+
+    ```
+    stat :: { title :: String, expr? :: String, series? :: [Series], width? :: Int, unit? :: String, decimals? :: Int, color? :: String, thresholds? :: [{ above :: Int, color :: String }], values? :: { [String] :: { text :: String, color? :: String } }, label? :: String, trend? :: Bool } -> Panel
+    ```
+  */
+  stat = panel "stat" (
+    number
+    // {
+      label = t.optional t.str;
+      trend = t.default t.bool false;
+
+      values = t.default (t.attrs-of {
+        text = t.str;
+        color = t.optional t.str;
+      }) { };
+    }
+  );
+
+  /**
+    A panel showing numbers as a share of a range, `min` to `max`.
+
+    # Type
+
+    ```
+    gauge :: { title :: String, expr? :: String, series? :: [Series], min :: Int, max :: Int, width? :: Int, unit? :: String, decimals? :: Int, color? :: String, thresholds? :: [{ above :: Int, color :: String }] } -> Panel
+    ```
+  */
+  gauge = panel "gauge" (
+    number
+    // {
+      min = t.int;
+      max = t.int;
+    }
+  );
+
+  /**
+    A panel comparing numbers: a bar for each series, as long as its
+    latest value.
+
+    # Type
+
+    ```
+    bars :: { title :: String, expr? :: String, series? :: [Series], width? :: Int, unit? :: String, decimals? :: Int, min? :: Int, max? :: Int, color? :: String, thresholds? :: [{ above :: Int, color :: String }] } -> Panel
+    ```
+  */
+  bars = panel "bars" (
+    number
+    // {
+      min = t.optional t.int;
+      max = t.optional t.int;
+    }
+  );
+
+  /**
+    A panel drawing PromQL expressions over time, a line for each series
+    they return, with its latest value beside its name. `stacked` draws
+    bars instead, one on another: for what is counted, not measured.
+    `min` and `max` hold the axis still, for what has known ends.
+    `thresholds` draws a line across at each value, in its colour: where
+    it starts to matter.
+
+    # Type
+
+    ```
+    timeseries :: { title :: String, series :: [Series], width? :: Int, unit? :: String, decimals? :: Int, min? :: Int, max? :: Int, stacked? :: Bool, thresholds? :: [{ above :: Int, color :: String }] } -> Panel
+    ```
+  */
+  timeseries = panel "timeseries" {
+    unit = t.optional t.str;
+    decimals = t.optional t.int;
+    min = t.optional t.int;
+    max = t.optional t.int;
+    stacked = t.default t.bool false;
+    thresholds = t.default (t.list threshold) [ ];
+    series = t.list series;
+  };
+
+  /**
+    A panel listing what PromQL expressions return, a row for each set
+    of labels. `labels` are the labels shown, and `values` the numbers
+    beside them, each from an expression. Rows are sorted by the first
+    column.
+
+    Expressions must return the same labels to share a row: `sum by`
+    the ones shown.
+
+    A label with `opens` is a link: to another board, with the label's
+    value chosen for one of that board's variables.
+
+    # Type
+
+    ```
+    table :: { title :: String, labels :: [{ name :: String, title :: String, opens? :: { board :: String, variable :: String } }], values :: [{ expr :: String, title :: String, unit? :: String }], width? :: Int } -> Panel
+    ```
+  */
+  table = panel "table" {
+    labels = t.list {
+      name = t.str;
+      title = t.str;
+
+      opens = t.optional {
+        board = t.str;
+        variable = t.str;
+      };
+    };
+
+    values = t.list {
+      expr = t.str;
+      title = t.str;
+      unit = t.optional t.str;
+    };
+  };
+}
