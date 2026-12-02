@@ -8,7 +8,7 @@ terraform {
 }
 
 provider "grafana" {
-  url  = local.config.dashboards.server.url
+  url  = local.config.dashboards.url
   auth = var.grafana_token
 }
 

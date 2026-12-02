@@ -25,7 +25,12 @@ let
     volumes
     vpn
     ;
-  inherit (observability.vars) port token topic;
+  inherit (observability.vars)
+    datasources
+    port
+    token
+    topic
+    ;
 
   # The mounts of the encrypted volumes holding the metrics, the logs and
   # the archive. What writes to one runs only while it is mounted.
@@ -40,6 +45,14 @@ in
   vars = {
     # Where Grafana listens.
     port = 3000;
+
+    # What Grafana reads from, by `uid`. Dashboards point at these, so
+    # they are written down: Grafana would otherwise derive each from a
+    # name, and no name could change again.
+    datasources = {
+      metrics = "metrics";
+      logs = "logs";
+    };
 
     # The name Home Assistant's token is decrypted under.
     token = "ha-prometheus-token";
@@ -74,7 +87,10 @@ in
           };
         })
 
-        (dashboards.server { url = "https://grafana.${zone.domain}"; })
+        (dashboards.server {
+          url = "https://grafana.${zone.domain}";
+          datasources = { inherit (datasources) metrics; };
+        })
 
         (nixos.module (volumes.lib.bind input.data-dir monitoring.vars.systemd))
         (nixos.module (volumes.lib.bind input.logs-dir logs.vars.systemd))
@@ -114,13 +130,11 @@ in
                   # Drop what is no longer listed here.
                   prune = true;
 
-                  # Dashboards point at these by `uid`, so it is written
-                  # down: Grafana would otherwise derive one from the name.
                   datasources = [
                     {
                       # VictoriaMetrics, which answers as Prometheus does.
                       name = "Metrics";
-                      uid = "metrics";
+                      uid = datasources.metrics;
                       type = "prometheus";
                       access = "proxy";
                       url = "http://localhost:${toString monitoring.vars.ports.metrics}";
@@ -128,7 +142,7 @@ in
 
                     {
                       name = "Logs";
-                      uid = "logs";
+                      uid = datasources.logs;
                       type = "victoriametrics-logs-datasource";
                       access = "proxy";
                       url = "http://localhost:${toString logs.vars.port}";

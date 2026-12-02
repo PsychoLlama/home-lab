@@ -6,6 +6,7 @@
 
 let
   inherit (root)
+    dashboards
     ingress
     metrics
     nixos
@@ -21,6 +22,7 @@ in
 {
   tree = test.datacenter { } [
     (rhizome.discard metrics.scrape)
+    (rhizome.discard dashboards.board)
 
     (ingress.private {
       name = "private.example.com";

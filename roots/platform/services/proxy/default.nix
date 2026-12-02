@@ -18,6 +18,7 @@ let
   t = types;
   proxy = self;
   inherit (root)
+    dashboards
     datacenter
     firewall
     host
@@ -37,6 +38,8 @@ let
     not-found
     input-type
     ;
+
+  inherit (dashboards.lib) stat table;
 
   inherit (proxy.lib)
     withoutNulls
@@ -177,6 +180,74 @@ in
           job = "caddy";
           host = name;
           port = metrics-port;
+        })
+
+        (dashboards.board {
+          name = "caddy";
+          title = "Caddy";
+          folder = "Lab";
+
+          rows = [
+            {
+              panels = [
+                (stat {
+                  title = "Config Reload";
+                  expr = "caddy_config_last_reload_successful";
+
+                  values = {
+                    "0" = {
+                      text = "Failed";
+                      color = "red";
+                    };
+
+                    "1" = {
+                      text = "OK";
+                      color = "green";
+                    };
+                  };
+                })
+
+                (stat {
+                  title = "Last Reload";
+                  expr = "caddy_config_last_reload_success_timestamp_seconds * 1000";
+                  unit = "dateTimeFromNow";
+                })
+
+                (stat {
+                  title = "Healthy Upstreams";
+                  expr = "sum(caddy_reverse_proxy_upstreams_healthy)";
+                  decimals = 0;
+                  color = "green";
+                })
+              ];
+            }
+
+            {
+              panels = [
+                (table {
+                  title = "Upstream Health";
+                  expr = "caddy_reverse_proxy_upstreams_healthy";
+
+                  columns = [
+                    {
+                      field = "upstream";
+                      title = "Upstream";
+                    }
+
+                    {
+                      field = "instance";
+                      title = "Instance";
+                    }
+
+                    {
+                      field = "Value";
+                      title = "Healthy";
+                    }
+                  ];
+                })
+              ];
+            }
+          ];
         })
 
         (nixos.module (

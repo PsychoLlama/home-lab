@@ -30,7 +30,7 @@ in
 
   unit = define.component {
     uses = {
-      inherit (dashboards) server;
+      inherit (dashboards) board server;
       inherit (datacenter) zone;
       inherit (dns) authority;
       inherit (ingress) private public;
@@ -40,6 +40,7 @@ in
 
     provides =
       {
+        board,
         server,
         zone,
         authority,
@@ -52,7 +53,20 @@ in
         (terraform.config {
           lab = { inherit (zone) domain datacenter; };
 
-          dashboards = { inherit server; };
+          dashboards = {
+            inherit (server) url;
+
+            # Each board as Grafana stores it, by the name in its link.
+            boards = lib.listToAttrs (
+              map (
+                board:
+                lib.nameValuePair board.name {
+                  inherit (board) folder;
+                  json = dashboards.lib.render server.datasources board;
+                }
+              ) board
+            );
+          };
 
           router = {
             hostName = authority.host;
