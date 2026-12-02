@@ -30,7 +30,7 @@ in
         (flake.per-system.package {
           terraform-network = json "network" network;
           terraform-observability = json "observability" (
-            root.trees.vars.dashboards.collect dashboards.terraform.config
+            root.rhizome.vars.evaluations.dashboards.collect dashboards.terraform.config
           );
         })
       ];

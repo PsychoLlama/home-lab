@@ -57,7 +57,7 @@ in
       [
         (flake.per-system.package {
           graph = stable.callPackage inputs.rhizome.lib.render.dot {
-            inherit (root.trees.vars.lab) routes;
+            inherit (root.rhizome.vars.evaluations.flake) routes;
             inherit display;
             format = "svg";
           };

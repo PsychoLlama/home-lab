@@ -34,12 +34,8 @@
   outputs =
     { nixpkgs, rhizome, ... }@inputs:
 
-    let
-      roots = import ./roots {
-        inherit inputs rhizome;
-        inherit (nixpkgs) lib;
-      };
-    in
-
-    roots.flake.trees.vars.lab.collect rhizome.roots.flake.output;
+    (import ./roots {
+      inherit inputs rhizome;
+      inherit (nixpkgs) lib;
+    }).flake.vars.outputs;
 }

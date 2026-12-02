@@ -3,9 +3,7 @@
   inputs,
   lib,
   flake,
-  platform,
   nova,
-  dashboards,
   root,
   define,
   ...
@@ -15,8 +13,8 @@ let
   inherit (root)
     colmena
     per-system
+    rhizome
     secrets
-    trees
     unit-tests
     ;
 in
@@ -34,22 +32,20 @@ in
   */
   lib.from-repo = file: lib.removePrefix "./" (lib.path.removePrefix ../.. file);
 
-  # Everything the flake returns.
+  # What the flake returns: `outputs = inputs: roots.flake.vars.outputs`.
+  vars.outputs = rhizome.vars.evaluations.flake.collect flake.output;
+
+  # Everything stated to get there.
   unit = define.group {
     includes = [
       (flake.inputs inputs)
-
-      (flake.root {
-        inherit platform nova dashboards;
-        flake = root;
-      })
 
       flake.unit
       nova.unit
 
       colmena.unit
+      rhizome.unit
       secrets.unit
-      trees.unit
       unit-tests.unit
 
       (map (
