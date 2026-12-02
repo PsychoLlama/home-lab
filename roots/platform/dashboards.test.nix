@@ -115,6 +115,33 @@ in
   };
 
   /**
+    Five into twenty-four leaves four over. They go to the first four, so
+    no gap is left at the end of the row.
+  */
+  testSpreadsWhatDoesNotDivide = {
+    expr = map (place: place.w) (places [
+      {
+        title = null;
+        panels = map number [
+          "a"
+          "b"
+          "c"
+          "d"
+          "e"
+        ];
+      }
+    ]);
+
+    expected = [
+      5
+      5
+      5
+      5
+      4
+    ];
+  };
+
+  /**
     Rows stack by the height of their tallest panel, and a heading takes a
     line of its own above the row it names.
   */

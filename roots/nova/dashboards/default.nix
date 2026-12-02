@@ -7,6 +7,9 @@ let
   inherit (root.dashboards)
     caddy
     etcd
+    health
+    home
+    home-assistant
     kea-dhcp
     ntfy
     syncthing
@@ -18,6 +21,9 @@ in
     includes = [
       caddy.unit
       etcd.unit
+      health.unit
+      home.unit
+      home-assistant.unit
       kea-dhcp.unit
       ntfy.unit
       syncthing.unit

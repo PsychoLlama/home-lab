@@ -34,17 +34,27 @@ let
     width = t.optional t.int;
   };
 
-  # What a panel showing one number takes. `unit` is one of Grafana's:
-  # `bytes`, `reqps`, `percent`.
-  number = {
-    # PromQL.
+  # One PromQL expression on a panel. `legend` names what it returns from
+  # the labels, `{{code}}`, and `color` is the colour of a series so named.
+  series = {
     expr = t.str;
+    legend = t.optional t.str;
+    color = t.optional t.str;
+  };
+
+  # What a panel showing numbers takes: `expr` for one, or `series` for
+  # several, each under its legend. `unit` is one of Grafana's: `bytes`,
+  # `reqps`, `percent`.
+  number = {
+    expr = t.optional t.str;
+    series = t.default (t.list series) [ ];
 
     unit = t.optional t.str;
     decimals = t.optional t.int;
 
-    # The colour of the number, and the colours it takes instead once it
-    # is above each of `thresholds`. Without either it is plain.
+    # The colour of a number, and the colours it takes instead once it
+    # is above each of `thresholds`. Without either it is plain. With
+    # `thresholds`, a series' own colour is only for its line elsewhere.
     color = t.optional t.str;
 
     thresholds = t.default (t.list {
@@ -65,6 +75,7 @@ in
     heights = {
       stat = 4;
       gauge = 4;
+      bars = 8;
       table = 8;
       timeseries = 8;
     };
@@ -119,7 +130,8 @@ in
 
   lib = {
     /**
-      A panel showing one number: the latest value of a PromQL expression.
+      A panel showing numbers, large: the latest value of `expr`, or of
+      each of `series` beside its legend.
 
       `values` says what to show instead of a number, and in what colour:
       `{ "0" = { text = "Down"; color = "red"; }; }`. `label` shows the
@@ -129,7 +141,7 @@ in
       # Type
 
       ```
-      stat :: { title :: String, expr :: String, width? :: Int, unit? :: String, decimals? :: Int, color? :: String, thresholds? :: [{ above :: Int, color :: String }], values? :: { [String] :: { text :: String, color? :: String } }, label? :: String, trend? :: Bool } -> Panel
+      stat :: { title :: String, expr? :: String, series? :: [Series], width? :: Int, unit? :: String, decimals? :: Int, color? :: String, thresholds? :: [{ above :: Int, color :: String }], values? :: { [String] :: { text :: String, color? :: String } }, label? :: String, trend? :: Bool } -> Panel
       ```
     */
     stat = panel "stat" (
@@ -146,12 +158,12 @@ in
     );
 
     /**
-      A panel showing one number as a share of a range, `min` to `max`.
+      A panel showing numbers as a share of a range, `min` to `max`.
 
       # Type
 
       ```
-      gauge :: { title :: String, expr :: String, min :: Int, max :: Int, width? :: Int, unit? :: String, decimals? :: Int, color? :: String, thresholds? :: [{ above :: Int, color :: String }] } -> Panel
+      gauge :: { title :: String, expr? :: String, series? :: [Series], min :: Int, max :: Int, width? :: Int, unit? :: String, decimals? :: Int, color? :: String, thresholds? :: [{ above :: Int, color :: String }] } -> Panel
       ```
     */
     gauge = panel "gauge" (
@@ -163,23 +175,39 @@ in
     );
 
     /**
-      A panel drawing PromQL expressions over time, a line for each series
-      they return. `legend` names a series from its labels: `{{code}}`.
+      A panel comparing numbers: a bar for each series, as long as its
+      latest value.
 
       # Type
 
       ```
-      timeseries :: { title :: String, series :: [{ expr :: String, legend? :: String }], width? :: Int, unit? :: String, decimals? :: Int } -> Panel
+      bars :: { title :: String, expr? :: String, series? :: [Series], width? :: Int, unit? :: String, decimals? :: Int, min? :: Int, max? :: Int, color? :: String, thresholds? :: [{ above :: Int, color :: String }] } -> Panel
+      ```
+    */
+    bars = panel "bars" (
+      number
+      // {
+        min = t.optional t.int;
+        max = t.optional t.int;
+      }
+    );
+
+    /**
+      A panel drawing PromQL expressions over time, a line for each series
+      they return. `stacked` draws bars instead, one on another: for what
+      is counted, not measured.
+
+      # Type
+
+      ```
+      timeseries :: { title :: String, series :: [Series], width? :: Int, unit? :: String, decimals? :: Int, stacked? :: Bool } -> Panel
       ```
     */
     timeseries = panel "timeseries" {
       unit = t.optional t.str;
       decimals = t.optional t.int;
-
-      series = t.list {
-        expr = t.str;
-        legend = t.optional t.str;
-      };
+      stacked = t.default t.bool false;
+      series = t.list series;
     };
 
     /**
@@ -227,7 +255,7 @@ in
     /**
       Where everything on a board goes, top to bottom. Each row's panels
       are placed left to right, those without a `width` sharing what the
-      others leave. A row with a `title` gets a heading above it.
+      others leave, to the row's end. A row with a `title` gets a heading above it.
 
       Headings come back as `{ kind = "heading"; title; place; }`, and
       panels as themselves with a `place`. Throws when a row is too wide.
@@ -250,6 +278,10 @@ in
             sharing = lib.count (panel: panel.width == null) row.panels;
             share = if sharing == 0 then 0 else (columns - claimed) / sharing;
 
+            # What doesn't divide evenly goes to the first few, a column
+            # each, so the row is filled to its end.
+            spare = if sharing == 0 then 0 else lib.mod (columns - claimed) sharing;
+
             top = state.y + (if row.title == null then 0 else 1);
             height = lib.foldl' lib.max 0 (map (panel: heights.${panel.kind}) row.panels);
 
@@ -270,10 +302,17 @@ in
                 (
                   across: panel:
                   let
-                    w = if panel.width == null then share else panel.width;
+                    w =
+                      if panel.width != null then
+                        panel.width
+                      else if across.spare > 0 then
+                        share + 1
+                      else
+                        share;
                   in
                   {
                     x = across.x + w;
+                    spare = across.spare - (if panel.width == null then 1 else 0);
 
                     panels = across.panels ++ [
                       (
@@ -292,6 +331,7 @@ in
                 )
                 {
                   x = 0;
+                  inherit spare;
                   panels = [ ];
                 }
                 row.panels
@@ -344,8 +384,56 @@ in
             // extra
           ) exprs;
 
+        # A query for each series, under its legend.
+        targets =
+          extra: all:
+          lib.zipListsWith (query: series: query // withoutNulls { legendFormat = series.legend; }) (queries
+            extra
+            (map (series: series.expr) all)
+          ) all;
+
         # Only the latest value is wanted, not its history.
-        latest = queries { instant = true; };
+        latest = targets { instant = true; };
+
+        # What a panel of numbers shows: its `expr`, or its `series`.
+        shown =
+          panel:
+          lib.throwIf ((panel.expr == null) == (panel.series == [ ]))
+            "dashboards: ${panel.title} takes `expr` or `series`, one of them"
+            (
+              if panel.expr == null then
+                panel.series
+              else
+                [
+                  {
+                    inherit (panel) expr;
+                    legend = panel.label or null;
+                    color = null;
+                  }
+                ]
+            );
+
+        # The colour of each series that chose one. Grafana knows a
+        # series by what its legend came to.
+        colors =
+          all:
+          map (series: {
+            matcher = {
+              id = "byName";
+              options = series.legend;
+            };
+
+            properties = [
+              {
+                id = "color";
+
+                value = {
+                  mode = "fixed";
+                  fixedColor = series.color;
+                };
+              }
+            ];
+          }) (lib.filter (series: series.color != null) all);
 
         # What a number looks like, for the panels that show one. Steps
         # are always stated: left out, Grafana turns everything red at 80.
@@ -391,18 +479,10 @@ in
           stat = panel: {
             type = "stat";
             datasource = metrics;
-
-            targets =
-              if panel.trend then
-                queries (withoutNulls { legendFormat = panel.label; }) [ panel.expr ]
-              else
-                queries (withoutNulls {
-                  instant = true;
-                  legendFormat = panel.label;
-                }) [ panel.expr ];
+            targets = (if panel.trend then targets { } else latest) (shown panel);
 
             fieldConfig = {
-              overrides = [ ];
+              overrides = lib.optionals (panel.thresholds == [ ]) (colors (shown panel));
 
               defaults =
                 look panel
@@ -422,6 +502,7 @@ in
                 if
                   panel.color != null
                   || panel.thresholds != [ ]
+                  || lib.any (series: series.color != null) (shown panel)
                   || lib.any (value: value.color != null) (lib.attrValues panel.values)
                 then
                   "value"
@@ -429,7 +510,16 @@ in
                   "none";
 
               graphMode = if panel.trend then "area" else "none";
-              textMode = if panel.label == null then "value" else "name";
+
+              # Several numbers need their names. One has the title.
+              textMode =
+                if panel.label != null then
+                  "name"
+                else if panel.expr == null then
+                  "value_and_name"
+                else
+                  "value";
+
               reduceOptions.calcs = [ "lastNotNull" ];
             };
           };
@@ -437,10 +527,10 @@ in
           gauge = panel: {
             type = "gauge";
             datasource = metrics;
-            targets = latest [ panel.expr ];
+            targets = latest (shown panel);
 
             fieldConfig = {
-              overrides = [ ];
+              overrides = lib.optionals (panel.thresholds == [ ]) (colors (shown panel));
               defaults = look panel // {
                 inherit (panel) min max;
               };
@@ -449,17 +539,40 @@ in
             options.reduceOptions.calcs = [ "lastNotNull" ];
           };
 
+          bars = panel: {
+            type = "bargauge";
+            datasource = metrics;
+            targets = latest (shown panel);
+
+            fieldConfig = {
+              overrides = lib.optionals (panel.thresholds == [ ]) (colors (shown panel));
+              defaults = look panel // withoutNulls { inherit (panel) min max; };
+            };
+
+            options = {
+              orientation = "horizontal";
+              displayMode = "gradient";
+              reduceOptions.calcs = [ "lastNotNull" ];
+            };
+          };
+
           timeseries = panel: {
             type = "timeseries";
             datasource = metrics;
-
-            targets = lib.zipListsWith (
-              query: series: query // withoutNulls { legendFormat = series.legend; }
-            ) (queries { } (map (series: series.expr) panel.series)) panel.series;
+            targets = targets { } panel.series;
 
             fieldConfig = {
-              overrides = [ ];
-              defaults = withoutNulls { inherit (panel) unit decimals; };
+              overrides = colors panel.series;
+
+              defaults =
+                withoutNulls { inherit (panel) unit decimals; }
+                // lib.optionalAttrs panel.stacked {
+                  custom = {
+                    drawStyle = "bars";
+                    fillOpacity = 80;
+                    stacking.mode = "normal";
+                  };
+                };
             };
 
             options.tooltip.mode = "multi";
