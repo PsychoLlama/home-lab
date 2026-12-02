@@ -15,7 +15,7 @@ in
 {
   unit = define.component {
     uses = {
-      inherit (nixpkgs) system;
+      system = nixpkgs.host-platform;
       inherit (flake) inputs;
       inherit unstable;
     };
@@ -27,7 +27,7 @@ in
         unstable,
       }:
       [
-        (flake.per-system.dev-shell {
+        (flake.export.dev-shells {
           default = unstable.mkShell {
             packages = [
               inputs.agenix.packages.${system}.default

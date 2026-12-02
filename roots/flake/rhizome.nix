@@ -39,12 +39,12 @@ in
 
   unit = define.component {
     provides = [
-      (flake.root {
+      (flake.export.rhizome.roots {
         inherit platform nova dashboards;
         flake = root;
       })
 
-      (flake.output { rhizome = { inherit evaluations; }; })
+      (flake.export.rhizome.evaluations evaluations)
     ];
   };
 }

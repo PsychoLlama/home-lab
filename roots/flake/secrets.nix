@@ -21,7 +21,7 @@ in
     provides =
       { recipients }:
       [
-        (flake.output {
+        (flake.export.outputs {
           secrets = lib.mapAttrs (
             # A file may be read by several units of one machine.
             _: entries: lib.unique ([ keys.admin ] ++ lib.concatMap (entry: entry.keys) entries)

@@ -106,7 +106,7 @@ in
         (nixpkgs.instance
           {
             source = inputs.nixpkgs;
-            system = "aarch64-linux";
+            host-platform = "aarch64-linux";
           }
           [
             hosts.nas-001.unit

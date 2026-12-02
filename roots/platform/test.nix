@@ -117,11 +117,11 @@ in
             (nixpkgs.pkgs pkgs)
 
             # What `nixpkgs.options` reads, for sets built to match `pkgs`.
-            (nixpkgs.system pkgs.stdenv.hostPlatform.system)
+            (nixpkgs.host-platform pkgs.stdenv.hostPlatform.system)
 
             # Few units read them.
             (rhizome.discard nixpkgs.pkgs)
-            (rhizome.discard nixpkgs.system)
+            (rhizome.discard nixpkgs.host-platform)
 
             tree
           ];

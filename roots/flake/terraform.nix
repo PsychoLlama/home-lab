@@ -27,7 +27,7 @@ in
         json = name: (stable.formats.json { }).generate "terraform-${name}.json";
       in
       [
-        (flake.per-system.package {
+        (flake.export.packages {
           terraform-network = json "network" network;
           terraform-observability = json "observability" (
             root.rhizome.vars.evaluations.dashboards.collect dashboards.terraform.config

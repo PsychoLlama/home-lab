@@ -33,14 +33,13 @@ in
   lib.from-repo = file: lib.removePrefix "./" (lib.path.removePrefix ../.. file);
 
   # What the flake returns: `outputs = inputs: roots.flake.vars.outputs`.
-  vars.outputs = rhizome.vars.evaluations.flake.collect flake.output;
+  vars.outputs = rhizome.vars.evaluations.flake.collect flake.outputs;
 
   # Everything stated to get there.
   unit = define.group {
     includes = [
       (flake.inputs inputs)
 
-      flake.unit
       nova.unit
 
       colmena.unit

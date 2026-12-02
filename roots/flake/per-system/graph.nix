@@ -12,7 +12,7 @@
 let
   # The name without what is the same everywhere. `hosts.instance[nas-001]`
   # is `hosts[nas-001]`, and `services.dns.unit` is `services.dns`. What
-  # isn't the platform's or nova's leads with its root: `rhizome/nixpkgs:set`.
+  # isn't the platform's or nova's leads with its root: `rhizome/nixpkgs:pkgs`.
   display =
     { address, label }:
     let
@@ -55,7 +55,7 @@ in
         inputs,
       }:
       [
-        (flake.per-system.package {
+        (flake.export.packages {
           graph = stable.callPackage inputs.rhizome.lib.render.dot {
             inherit (root.rhizome.vars.evaluations.flake) routes;
             inherit display;

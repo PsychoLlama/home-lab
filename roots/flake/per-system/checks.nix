@@ -3,7 +3,6 @@
 # holding it: `roots/platform/services/dhcp`.
 {
   lib,
-  nixpkgs,
   flake,
   platform,
   root,
@@ -19,22 +18,17 @@ in
 {
   unit = define.component {
     uses = {
-      inherit (nixpkgs) system;
       inherit stable;
       tests = test.vm;
     };
 
     provides =
-      {
-        system,
-        stable,
-        tests,
-      }:
+      { stable, tests }:
       [
-        (flake.output {
-          # A unit on several machines states its test on every one, so
-          # each is taken once.
-          checks.${system} = lib.listToAttrs (
+        # A unit on several machines states its test on every one, so
+        # each is taken once.
+        (flake.export.checks (
+          lib.listToAttrs (
             map (
               file:
               let
@@ -42,8 +36,8 @@ in
               in
               lib.nameValuePair name (stable.testers.runNixOSTest (test.lib.check stable name file))
             ) (lib.unique tests)
-          );
-        })
+          )
+        ))
       ];
   };
 }

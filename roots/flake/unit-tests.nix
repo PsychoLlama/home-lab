@@ -42,7 +42,7 @@
             );
       in
       [
-        (flake.output {
+        (flake.export.outputs {
           libTests = lib.listToAttrs (
             tests-in ../platform { root = platform; }
             ++ tests-in ../dashboards { root = dashboards; }

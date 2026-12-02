@@ -44,7 +44,7 @@ in
         };
       in
       [
-        (flake.output {
+        (flake.export.outputs {
           colmena = hive;
 
           # Workaround for unlocked inputs in pure evaluations using newer
