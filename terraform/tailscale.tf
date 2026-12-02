@@ -33,6 +33,13 @@ locals {
       ip  = ["443"]
     },
 
+    # Every machine in the lab -> wherever logs are kept
+    {
+      src = ["tag:lab"]
+      dst = ["tag:logs"]
+      ip  = ["9428"]
+    },
+
     # Devices managed outside the home lab.
     {
       src = ["tag:laptop"]

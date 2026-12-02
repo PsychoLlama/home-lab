@@ -31,6 +31,7 @@ in
     datasets = lib.genAttrs [
       # Kept for good, as files: what must outlive whatever reads it.
       "archive"
+      "logs"
       "metrics"
       "restic"
       "syncthing"

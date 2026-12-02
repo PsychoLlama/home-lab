@@ -1,5 +1,5 @@
-# Monitoring and Grafana. The history is kept on a volume the host
-# provides, and so are the files of what is archived for good.
+# Monitoring, logs and Grafana. Metrics and logs are each kept on a volume
+# the host provides, and so are the files of what is archived for good.
 {
   platform,
   types,
@@ -18,13 +18,19 @@ let
     nixos
     secrets
     ;
-  inherit (platform.services) monitoring volumes vpn;
+  inherit (platform.services)
+    logs
+    monitoring
+    volumes
+    vpn
+    ;
   inherit (observability.vars) port token topic;
 
-  # The mounts of the encrypted volumes holding the history and the
-  # archive. What writes to one runs only while it is mounted.
+  # The mounts of the encrypted volumes holding the metrics, the logs and
+  # the archive. What writes to one runs only while it is mounted.
   volume = {
     data-dir = t.str;
+    logs-dir = t.str;
     archive-dir = t.str;
   };
 in
@@ -56,6 +62,9 @@ in
       [
         (vpn.tag "monitoring")
 
+        # Every machine in the lab may send its logs to whoever has this.
+        (vpn.tag "logs")
+
         (ingress.private {
           name = "grafana.${zone.domain}";
           backend = {
@@ -65,14 +74,21 @@ in
         })
 
         (nixos.module (volumes.lib.bind input.data-dir monitoring.vars.systemd))
+        (nixos.module (volumes.lib.bind input.logs-dir logs.vars.systemd))
         (nixos.module (volumes.lib.bind input.archive-dir monitoring.vars.archive.systemd))
 
         (nixos.module (
-          { config, ... }:
+          { config, pkgs, ... }:
 
           {
             services.grafana = {
               enable = true;
+
+              # All of them: plugins can no longer be installed by hand.
+              declarativePlugins = [
+                pkgs.grafanaPlugins.victoriametrics-logs-datasource
+                pkgs.grafanaPlugins.grafana-metricsdrilldown-app
+              ];
 
               settings = {
                 server = {
@@ -82,6 +98,10 @@ in
 
                 # 26.05 removed the default; read it from the agenix secret.
                 security.secret_key = "$__file{${config.age.secrets.grafana-secret-key.path}}";
+
+                # Grafana fetches a few apps of its own as it starts, into a
+                # directory it can no longer write to.
+                plugins.preinstall_disabled = true;
               };
 
               provision = {
@@ -95,6 +115,13 @@ in
                     type = "prometheus";
                     access = "proxy";
                     url = "http://localhost:${toString monitoring.vars.ports.metrics}";
+                  }
+
+                  {
+                    name = "Logs";
+                    type = "victoriametrics-logs-datasource";
+                    access = "proxy";
+                    url = "http://localhost:${toString logs.vars.port}";
                   }
                 ];
               };
@@ -133,7 +160,9 @@ in
         inherit topic;
       })
 
-      (observability.main { inherit (input) data-dir archive-dir; })
+      (logs.store { data-dir = input.logs-dir; })
+
+      (observability.main { inherit (input) data-dir logs-dir archive-dir; })
     ];
   });
 }

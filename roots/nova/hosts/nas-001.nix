@@ -1,4 +1,4 @@
-# Storage, and monitoring: its history and archive are kept on the pool.
+# Storage, monitoring and logs: all of it is kept on the pool.
 { platform, root, ... }:
 
 let
@@ -19,6 +19,7 @@ in
         stacks.storage.unit
         (stacks.observability.unit {
           data-dir = datasets.metrics;
+          logs-dir = datasets.logs;
           archive-dir = datasets.archive;
         })
 

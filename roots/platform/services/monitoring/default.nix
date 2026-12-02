@@ -24,7 +24,7 @@ let
     python
     test
     ;
-  inherit (root.services) notifications;
+  inherit (root.services) logs notifications;
   inherit (monitoring.vars) ports user;
 
   # Where VictoriaMetrics answers, for what runs beside it.
@@ -37,8 +37,9 @@ in
       # VictoriaMetrics: queries, and its own UI at `/vmui`.
       metrics = 8428;
 
-      # vmalert, to this machine only.
+      # vmalert, to this machine only: one for metrics, one for logs.
       rules = 8880;
+      log-rules = 8881;
 
       # Alertmanager: what is firing, and silencing it.
       alerts = 9093;
@@ -218,30 +219,47 @@ in
     uses = {
       inherit (notifications) server;
       alerts = metrics.alert;
+      log-server = logs.server;
+      log-alerts = logs.alert;
     };
 
     provides =
-      { server, alerts }:
+      {
+        server,
+        alerts,
+        log-server,
+        log-alerts,
+      }:
       let
         topic = lib.throwIf (
           server == null
         ) "monitoring: the datacenter has nowhere to send notifications" "${server.url}/${input.topic}";
-      in
-      [
-        (nixos.module {
-          services.vmalert.instances."" = {
+
+        # A vmalert checking `rules` against `datasource`, and telling
+        # Alertmanager.
+        checks =
+          {
+            rules,
+            datasource,
+            port,
+            type ? "prometheus",
+            settings ? { },
+          }:
+          {
             enable = true;
 
             settings = {
-              "datasource.url" = url;
+              "datasource.url" = datasource;
+              "rule.defaultRuleType" = type;
               "notifier.url" = [ "http://localhost:${toString ports.alerts}" ];
-              "httpListenAddr" = "127.0.0.1:${toString ports.rules}";
+              "httpListenAddr" = "127.0.0.1:${toString port}";
 
               # How long each alert has been pending is kept with the
               # history, and survives a restart.
               "remoteWrite.url" = url;
               "remoteRead.url" = url;
-            };
+            }
+            // settings;
 
             rules.groups = [
               {
@@ -251,9 +269,41 @@ in
                   inherit (alert) expr "for";
                   alert = alert.name;
                   annotations.summary = alert.summary;
-                }) alerts;
+                }) rules;
               }
             ];
+          };
+      in
+      [
+        (nixos.module {
+          services.vmalert.instances = {
+            "" = checks {
+              rules = alerts;
+              datasource = url;
+              port = ports.rules;
+            };
+
+            # The same, asked of the logs. A vmalert has one place to
+            # ask, so there are two.
+            logs = lib.mkIf (log-server != null) (checks {
+              rules = log-alerts;
+              datasource = "http://${log-server.host}:${toString log-server.port}";
+              port = ports.log-rules;
+              type = "vlogs";
+
+              # Rules are checked against a moment slightly in the past,
+              # to let what was scraped settle. Logs can be searched as
+              # soon as they arrive.
+              settings."rule.evalDelay" = "5s";
+            });
+          };
+
+          # Alongside the first, which is held back until the history is
+          # there to be written to.
+          systemd.services.vmalert-logs = lib.mkIf (log-server != null) {
+            bindsTo = [ "vmalert.service" ];
+            after = [ "vmalert.service" ];
+            wantedBy = lib.mkForce [ "vmalert.service" ];
           };
 
           services.prometheus.alertmanager = {

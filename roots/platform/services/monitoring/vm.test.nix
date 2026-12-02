@@ -2,10 +2,16 @@
 
 let
   inherit (root) metrics nixos test;
-  inherit (root.services) host-metrics monitoring notifications;
+  inherit (root.services)
+    host-metrics
+    logs
+    monitoring
+    notifications
+    ;
   inherit (monitoring.vars) ports user;
 
   data-dir = "/srv/metrics";
+  logs-dir = "/srv/logs";
   # Not there until the first run: only its parent is.
   archive-dir = "/srv/archive/metrics";
   topic = "alerts";
@@ -22,6 +28,10 @@ in
     (test.host { name = "monitor"; } [
       (monitoring.unit { inherit data-dir archive-dir topic; })
       (notifications.server { url = ntfy; })
+
+      # The logs, for the alerts that are read from them.
+      (logs.store { data-dir = logs-dir; })
+      logs.ship
 
       # Wrong from the start, so the test needn't wait.
       (metrics.alert {
@@ -43,11 +53,18 @@ in
       (nixos.module {
         services.ntfy-sh = {
           enable = true;
-          settings.base-url = ntfy;
+          settings = {
+            base-url = ntfy;
+
+            # The test asks every second whether an alert has arrived,
+            # which ntfy would soon refuse, and Alertmanager with it.
+            visitor-request-limit-exempt-hosts = "127.0.0.1,::1";
+          };
         };
 
         systemd.tmpfiles.rules = [
           "d ${data-dir} 0700 ${user} ${user}"
+          "d ${logs-dir} 0700 ${logs.vars.user} ${logs.vars.user}"
           "d ${dirOf archive-dir} 0755 root root"
         ];
       })
@@ -90,6 +107,13 @@ in
         monitor.wait_until_succeeds(
           "curl --fail --silent ${rules}/api/v1/alerts | grep scrape-failing | grep -q nowhere",
           timeout=180,
+        )
+
+      with subtest("tells it what the logs say is wrong"):
+        monitor.succeed("echo 'Out of memory: Killed process 1 (pretend)' > /dev/kmsg")
+        monitor.wait_until_succeeds(
+          "curl --fail --silent '${ntfy}/${topic}/json?poll=1' | grep --count 'killed a process on monitor'",
+          timeout=300,
         )
 
       with subtest("archives a day once it is over"):

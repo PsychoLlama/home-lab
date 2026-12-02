@@ -191,6 +191,7 @@ in
       })
 
       services.host-metrics.unit
+      services.logs.ship
       programs.tmux.unit
 
       (user.instance { name = "root"; } [
