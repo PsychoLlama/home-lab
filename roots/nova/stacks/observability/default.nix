@@ -89,6 +89,7 @@ in
 
         (dashboards.server {
           url = "https://grafana.${zone.domain}";
+          folder = "Lab";
           datasources = { inherit (datasources) metrics; };
         })
 

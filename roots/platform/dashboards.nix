@@ -56,6 +56,10 @@ in
     type = {
       url = t.str;
 
+      # The folder boards are filed under, by title, unless they name
+      # another.
+      folder = t.str;
+
       # The `uid` of each datasource panels read from.
       datasources.metrics = t.str;
     };
@@ -71,8 +75,9 @@ in
 
       title = t.str;
 
-      # The folder it is filed under, by title.
-      folder = t.str;
+      # The folder it is filed under, by title, when `server.folder`
+      # isn't where it belongs.
+      folder = t.optional t.str;
 
       # How far back it looks when opened, and how often it looks again.
       period = t.default t.str "6h";

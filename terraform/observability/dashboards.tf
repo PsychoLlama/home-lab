@@ -1,10 +1,9 @@
 locals {
   # Dashboards still kept as the JSON Grafana exported. Each is a file, in
-  # a directory named for its folder. Those beside the directories are in
-  # no folder.
+  # a directory named for its folder.
   exported = {
-    for name in fileset("${path.module}/dashboards", "**/*.json") : trimsuffix(name, ".json") => {
-      folder = dirname(name) == "." ? null : title(dirname(name))
+    for name in fileset("${path.module}/dashboards", "*/*.json") : trimsuffix(name, ".json") => {
+      folder = title(dirname(name))
       json   = file("${path.module}/dashboards/${name}")
     }
   }
@@ -19,7 +18,7 @@ locals {
 
   dashboards = merge(local.exported, local.boards)
 
-  folders = toset(compact([for dashboard in local.dashboards : dashboard.folder]))
+  folders = toset([for dashboard in local.dashboards : dashboard.folder])
 }
 
 resource "grafana_folder" "folder" {
@@ -29,6 +28,6 @@ resource "grafana_folder" "folder" {
 
 resource "grafana_dashboard" "dashboard" {
   for_each    = local.dashboards
-  folder      = each.value.folder == null ? null : grafana_folder.folder[each.value.folder].uid
+  folder      = grafana_folder.folder[each.value.folder].uid
   config_json = each.value.json
 }
