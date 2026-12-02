@@ -17,7 +17,7 @@ in
       (dashboards.board {
         name = "sync";
         title = "File Sync";
-        folder = "Lab/Services";
+        folder = "Nova/Services";
 
         rows = [
           {

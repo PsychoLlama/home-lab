@@ -12,7 +12,7 @@ in
       (dashboards.board {
         name = "notifications";
         title = "Notifications";
-        folder = "Lab/Services";
+        folder = "Nova/Services";
 
         rows = [
           {

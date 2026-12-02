@@ -9,8 +9,8 @@
 let
   inherit (platform) dashboards;
   inherit (dashboards.lib) stat table timeseries;
-  inherit (root.dashboards.lab.hosts.lib) measures;
-  inherit (root.dashboards.lab.hosts.vars) crowded hot;
+  inherit (root.dashboards.nova.hosts.lib) measures;
+  inherit (root.dashboards.nova.hosts.vars) crowded hot;
 
   all = measures { };
   each = measures { by = "instance"; };
@@ -29,8 +29,8 @@ in
     provides = [
       (dashboards.board {
         name = "hosts";
-        title = "Hosts";
-        folder = "Lab/Hosts";
+        title = "Overview";
+        folder = "Nova/Hosts";
 
         rows = [
           {

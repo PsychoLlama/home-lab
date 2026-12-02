@@ -13,7 +13,7 @@ in
       (dashboards.board {
         name = "proxy";
         title = "Proxy";
-        folder = "Lab/Services";
+        folder = "Nova/Services";
 
         rows = [
           {

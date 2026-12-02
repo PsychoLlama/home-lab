@@ -114,8 +114,8 @@ in
       title = t.str;
 
       # The folder it is filed under, by title, and the folders that one
-      # is inside: `Lab/Services`.
-      folder = t.str;
+      # is inside: `Nova/Services`. Without one it is filed under nothing.
+      folder = t.optional t.str;
 
       # How far back it looks when opened, and how often it looks again.
       period = t.default t.str "6h";

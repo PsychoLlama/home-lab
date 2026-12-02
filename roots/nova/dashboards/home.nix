@@ -68,7 +68,6 @@ in
         (dashboards.board {
           name = "home";
           title = "Home";
-          folder = "Home";
           period = "24h";
           refresh = "1m";
 

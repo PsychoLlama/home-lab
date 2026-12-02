@@ -37,7 +37,7 @@ in
       (dashboards.board {
         name = "dns";
         title = "DNS";
-        folder = "Lab/Services";
+        folder = "Nova/Services";
 
         rows = [
           {

@@ -1,31 +1,33 @@
 # The lab's dashboards, a file each, laid out as Grafana's folders are:
-# `lab/services/caddy.nix` is filed under Lab/Services. They are written
+# `nova/services/dns.nix` is filed under Nova/Services, and `home.nix`
+# under nothing. They are written
 # here and not beside what they watch: a dashboard is about what I want
 # to see, which is often several services at once, or none.
 { root, define, ... }:
 
 let
-  inherit (root.dashboards) health home lab;
+  inherit (root.dashboards) health home nova;
 in
 
 {
   unit = define.group {
     includes = [
-      health.health.unit
-      home.home.unit
+      health.unit
+      home.unit
 
-      lab.hosts.host.unit
-      lab.hosts.overview.unit
+      nova.hosts.host.unit
+      nova.hosts.overview.unit
 
-      lab.services.dhcp.unit
-      lab.services.discovery.unit
-      lab.services.dns.unit
-      lab.services.home-automation.unit
-      lab.services.monitoring.unit
-      lab.services.notifications.unit
-      lab.services.proxy.unit
-      lab.services.relay.unit
-      lab.services.sync.unit
+      nova.services.dhcp.unit
+      nova.services.discovery.unit
+      nova.services.dns.unit
+      nova.services.home-automation.unit
+      nova.services.monitoring.unit
+      nova.services.notifications.unit
+      nova.services.proxy.unit
+      nova.services.relay.unit
+      nova.services.storage.unit
+      nova.services.sync.unit
     ];
   };
 }

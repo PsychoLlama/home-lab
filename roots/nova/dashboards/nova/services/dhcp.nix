@@ -17,7 +17,7 @@ in
       (dashboards.board {
         name = "dhcp";
         title = "DHCP";
-        folder = "Lab/Services";
+        folder = "Nova/Services";
 
         rows = [
           {

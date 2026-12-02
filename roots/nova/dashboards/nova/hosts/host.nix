@@ -10,8 +10,8 @@
 let
   inherit (platform) dashboards;
   inherit (dashboards.lib) stat timeseries;
-  inherit (root.dashboards.lab.hosts.lib) measures;
-  inherit (root.dashboards.lab.hosts.vars) crowded hot;
+  inherit (root.dashboards.nova.hosts.lib) measures;
+  inherit (root.dashboards.nova.hosts.vars) crowded hot;
 
   host = measures { where = ''instance="$host"''; };
 in
@@ -22,7 +22,7 @@ in
       (dashboards.board {
         name = "host";
         title = "Host";
-        folder = "Lab/Hosts";
+        folder = "Nova/Hosts";
 
         variables = [
           {
@@ -249,8 +249,12 @@ in
                 thresholds = hot;
                 series = [
                   {
-                    expr = host.temperatures;
-                    legend = "{{type}}";
+                    expr = host.temperature;
+                    legend = "Processor";
+                  }
+                  {
+                    expr = host.drives.temperature;
+                    legend = "{{chip}}";
                   }
                 ];
               })

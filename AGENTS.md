@@ -43,7 +43,8 @@ Stop and discuss if a change would break any of these invariants.
 - Owns secrets and provides them to the platform.
 - Rarely tested in VMs, as it often assumes too much. Uses `assertions` when pragmatic.
 - `dashboards/`: one file per Grafana dashboard, written with `platform.dashboards.lib`. Not beside the service it watches.
-- Dashboard paths mirror Grafana folders by convention: `dashboards/lab/services/caddy.nix` states `folder = "Lab/Services"`.
+- Dashboard paths mirror Grafana folders by convention: `dashboards/nova/services/dns.nix` states `folder = "Nova/Services"`. Top-level files state none.
+- Dashboards are named for the role, not the implementation: `dns.nix`, not `coredns.nix`.
 - `devices/`: one file per device, owning everything about it. `devices/default.nix` lists them.
 
 ### `roots/flake`

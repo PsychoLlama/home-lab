@@ -67,6 +67,10 @@
       # Disks that hold something: not memory, and not the boot partition.
       disks = ''fstype!~"tmpfs|ramfs|overlay|squashfs|vfat"'';
 
+      # The processor as a whole. Some machines report every cluster of
+      # cores, the GPU and more besides, all within a degree of it.
+      processor = ''type=~"cpu-thermal|package-thermal"'';
+
       # Whole drives. A partition's bytes are its drive's too, and would
       # be counted twice.
       drives = ''device=~"nvme[0-9]+n[0-9]+|mmcblk[0-9]+|sd[a-z]+"'';
@@ -106,8 +110,8 @@
       traffic = over "sum" "8 * (rate(${of "node_network_receive_bytes_total" interfaces}[5m]) + rate(${of "node_network_transmit_bytes_total" interfaces}[5m]))";
 
       # The kernel reports Celsius.
-      temperatures = "${of "node_thermal_zone_temp" ""} * 9/5 + 32";
-      temperature = "${over "max" (of "node_thermal_zone_temp" "")} * 9/5 + 32";
+      temperature = "${over "max" (of "node_thermal_zone_temp" processor)} * 9/5 + 32";
+      drives.temperature = "${of "node_hwmon_temp_celsius" ''chip=~"nvme.*", sensor="temp1"''} * 9/5 + 32";
 
       failed = "${over "count" "${of "node_systemd_unit_state" ''state="failed"''} == 1"}";
     };

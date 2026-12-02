@@ -1,12 +1,12 @@
 locals {
   # Dashboards are written in Nix, under `roots/nova/dashboards`. Each
   # arrives here as the JSON Grafana stores, with the folder it goes in:
-  # `Lab`, or `Lab/Services` for one inside another.
+  # `Nova`, or `Nova/Services` for one inside another.
   boards = local.config.dashboards.boards
 
   # Every folder a board names, and the one each of those is inside.
   folders = toset(flatten([
-    for board in local.boards : [board.folder, dirname(board.folder)]
+    for board in local.boards : [board.folder, dirname(board.folder)] if board.folder != null
   ]))
 }
 
@@ -25,6 +25,6 @@ resource "grafana_folder" "subfolder" {
 
 resource "grafana_dashboard" "dashboard" {
   for_each    = local.boards
-  folder      = merge(grafana_folder.folder, grafana_folder.subfolder)[each.value.folder].uid
+  folder      = each.value.folder == null ? null : merge(grafana_folder.folder, grafana_folder.subfolder)[each.value.folder].uid
   config_json = jsonencode(each.value.json)
 }

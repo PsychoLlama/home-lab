@@ -34,7 +34,6 @@ in
       (dashboards.board {
         name = "health";
         title = "Health";
-        folder = "Health";
 
         # Measured a few times a day at most.
         period = "30d";

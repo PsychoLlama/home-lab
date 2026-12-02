@@ -22,7 +22,7 @@ in
       (dashboards.board {
         name = "monitoring";
         title = "Monitoring";
-        folder = "Lab/Services";
+        folder = "Nova/Services";
 
         rows = [
           {

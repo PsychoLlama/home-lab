@@ -18,7 +18,7 @@ in
       (dashboards.board {
         name = "home-automation";
         title = "Home Automation";
-        folder = "Lab/Services";
+        folder = "Nova/Services";
 
         rows = [
           {
