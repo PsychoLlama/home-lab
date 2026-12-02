@@ -365,7 +365,7 @@ in
       data-dir = t.str;
       retention = t.default t.str "1y";
       tokens = t.default (t.attrs-of t.str) { };
-      topic = t.default t.str "alerts";
+      topic = t.str;
       archive-dir = t.str;
     };
 

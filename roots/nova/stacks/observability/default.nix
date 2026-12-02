@@ -19,7 +19,7 @@ let
     secrets
     ;
   inherit (platform.services) monitoring volumes vpn;
-  inherit (observability.vars) port token;
+  inherit (observability.vars) port token topic;
 
   # The mounts of the encrypted volumes holding the history and the
   # archive. What writes to one runs only while it is mounted.
@@ -36,6 +36,11 @@ in
 
     # The name Home Assistant's token is decrypted under.
     token = "ha-prometheus-token";
+
+    # The ntfy topic alerts are posted to. Topics here are UUIDs, shown
+    # under a readable name by whoever subscribes: not secret, only sure
+    # to be nobody else's.
+    topic = "99944418-60ba-4914-96cb-3744d8fd7de0";
   };
 
   main = define.component (input: {
@@ -125,6 +130,7 @@ in
         inherit (input) data-dir;
         archive-dir = "${input.archive-dir}/metrics";
         tokens.home-assistant = token;
+        inherit topic;
       })
 
       (observability.main { inherit (input) data-dir archive-dir; })
