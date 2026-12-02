@@ -11,7 +11,7 @@ is only written once it is over. A job with no files starts at yesterday.
 arrived late.
 
 A day with nothing recorded gets no file. A file is whole or absent: it is
-written beside its place and moved in.
+written elsewhere in the archive and moved in.
 
 Only the standard library is used, so the interpreter is all it needs.
 """
@@ -55,8 +55,11 @@ def export(job: str, day: datetime.date) -> bool:
     )
 
     file = DIRECTORY / job / str(day.year) / f"{day}.jsonl"
-    partial = file.with_suffix(".partial")
-    file.parent.mkdir(parents=True, exist_ok=True)
+
+    # Beside the jobs until it is known to hold anything, so a year with
+    # nothing recorded gets no directory either.
+    partial = DIRECTORY / f"{job}-{day}.partial"
+    DIRECTORY.mkdir(parents=True, exist_ok=True)
 
     with urllib.request.urlopen(f"{URL}/api/v1/export?{query}") as response:
         with partial.open("wb") as output:
@@ -66,6 +69,7 @@ def export(job: str, day: datetime.date) -> bool:
         partial.unlink()
         return False
 
+    file.parent.mkdir(parents=True, exist_ok=True)
     partial.replace(file)
     return True
 
