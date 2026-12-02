@@ -5,6 +5,32 @@
 { ... }:
 
 {
+  vars = {
+    # High, then too high, for what is a share of something.
+    crowded = [
+      {
+        above = 80;
+        color = "yellow";
+      }
+      {
+        above = 90;
+        color = "red";
+      }
+    ];
+
+    # Warm, then throttling, in Fahrenheit: 70 and 80 Celsius.
+    hot = [
+      {
+        above = 158;
+        color = "yellow";
+      }
+      {
+        above = 176;
+        color = "red";
+      }
+    ];
+  };
+
   /**
     PromQL for what is worth knowing about a machine, from the node
     exporter. `where` narrows it to some machines, as label matchers:
@@ -79,8 +105,9 @@
       sent = "8 * rate(${of "node_network_transmit_bytes_total" interfaces}[5m])";
       traffic = over "sum" "8 * (rate(${of "node_network_receive_bytes_total" interfaces}[5m]) + rate(${of "node_network_transmit_bytes_total" interfaces}[5m]))";
 
-      temperatures = of "node_thermal_zone_temp" "";
-      temperature = over "max" (of "node_thermal_zone_temp" "");
+      # The kernel reports Celsius.
+      temperatures = "${of "node_thermal_zone_temp" ""} * 9/5 + 32";
+      temperature = "${over "max" (of "node_thermal_zone_temp" "")} * 9/5 + 32";
 
       failed = "${over "count" "${of "node_systemd_unit_state" ''state="failed"''} == 1"}";
     };

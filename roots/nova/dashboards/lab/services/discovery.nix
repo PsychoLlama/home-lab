@@ -10,8 +10,8 @@ in
   unit = define.component {
     provides = [
       (dashboards.board {
-        name = "etcd";
-        title = "etcd";
+        name = "discovery";
+        title = "Service Discovery";
         folder = "Lab/Services";
 
         rows = [

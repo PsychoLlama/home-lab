@@ -17,15 +17,15 @@ in
       lab.hosts.host.unit
       lab.hosts.overview.unit
 
-      lab.services.caddy.unit
-      lab.services.coredns.unit
-      lab.services.etcd.unit
-      lab.services.home-assistant.unit
-      lab.services.kea-dhcp.unit
+      lab.services.dhcp.unit
+      lab.services.discovery.unit
+      lab.services.dns.unit
+      lab.services.home-automation.unit
       lab.services.monitoring.unit
-      lab.services.ntfy.unit
+      lab.services.notifications.unit
+      lab.services.proxy.unit
       lab.services.relay.unit
-      lab.services.syncthing.unit
+      lab.services.sync.unit
     ];
   };
 }

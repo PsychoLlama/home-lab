@@ -11,8 +11,8 @@ in
   unit = define.component {
     provides = [
       (dashboards.board {
-        name = "caddy";
-        title = "Caddy";
+        name = "proxy";
+        title = "Proxy";
         folder = "Lab/Services";
 
         rows = [

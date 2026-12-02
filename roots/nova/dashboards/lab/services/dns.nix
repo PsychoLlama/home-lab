@@ -35,8 +35,8 @@ in
   unit = define.component {
     provides = [
       (dashboards.board {
-        name = "coredns";
-        title = "CoreDNS";
+        name = "dns";
+        title = "DNS";
         folder = "Lab/Services";
 
         rows = [

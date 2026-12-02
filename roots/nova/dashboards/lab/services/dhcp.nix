@@ -15,8 +15,8 @@ in
   unit = define.component {
     provides = [
       (dashboards.board {
-        name = "kea-dhcp";
-        title = "Kea DHCP";
+        name = "dhcp";
+        title = "DHCP";
         folder = "Lab/Services";
 
         rows = [

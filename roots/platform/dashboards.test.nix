@@ -22,6 +22,7 @@ let
     title = "Board";
     refresh = "30s";
     period = "6h";
+    variables = [ ];
 
     rows = [
       {
@@ -324,5 +325,30 @@ in
         value = 1;
       }
     ];
+  };
+
+  /**
+    A variable is a dropdown of a label's values. Grafana asks for them
+    with a function of its own, not PromQL.
+  */
+  testVariableListsLabelValues = {
+    expr =
+      (lib.head
+        (render { metrics = "m"; } (
+          board [ ]
+          // {
+            variables = [
+              {
+                name = "host";
+                title = "Host";
+                metric = "up";
+                label = "instance";
+              }
+            ];
+          }
+        )).templating.list
+      ).query;
+
+    expected = "label_values(up, instance)";
   };
 }

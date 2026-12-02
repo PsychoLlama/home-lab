@@ -10,6 +10,7 @@ let
   inherit (platform) dashboards;
   inherit (dashboards.lib) stat table timeseries;
   inherit (root.dashboards.lab.hosts.lib) measures;
+  inherit (root.dashboards.lab.hosts.vars) crowded hot;
 
   all = measures { };
   each = measures { by = "instance"; };
@@ -88,7 +89,7 @@ in
                   {
                     expr = each.temperature;
                     title = "Temperature";
-                    unit = "celsius";
+                    unit = "fahrenheit";
                   }
                 ];
               })
@@ -102,6 +103,7 @@ in
                 unit = "percent";
                 min = 0;
                 max = 100;
+                thresholds = crowded;
                 series = hosts each.cpu;
               })
 
@@ -110,6 +112,7 @@ in
                 unit = "percent";
                 min = 0;
                 max = 100;
+                thresholds = crowded;
                 series = hosts each.memory;
               })
             ];
@@ -120,6 +123,12 @@ in
               (timeseries {
                 title = "Load per Core";
                 decimals = 2;
+                thresholds = [
+                  {
+                    above = 1;
+                    color = "red";
+                  }
+                ];
                 series = hosts each.load;
               })
 
@@ -138,6 +147,7 @@ in
                 unit = "percent";
                 min = 0;
                 max = 100;
+                thresholds = crowded;
                 series = hosts each.disk;
               })
 
@@ -153,7 +163,8 @@ in
             panels = [
               (timeseries {
                 title = "Temperature";
-                unit = "celsius";
+                unit = "fahrenheit";
+                thresholds = hot;
                 series = hosts each.temperature;
               })
             ];

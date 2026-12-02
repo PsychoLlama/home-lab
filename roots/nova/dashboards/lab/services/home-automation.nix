@@ -16,8 +16,8 @@ in
   unit = define.component {
     provides = [
       (dashboards.board {
-        name = "home-assistant";
-        title = "Home Assistant";
+        name = "home-automation";
+        title = "Home Automation";
         folder = "Lab/Services";
 
         rows = [

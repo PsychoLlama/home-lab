@@ -57,10 +57,13 @@ let
     # `thresholds`, a series' own colour is only for its line elsewhere.
     color = t.optional t.str;
 
-    thresholds = t.default (t.list {
-      above = t.int;
-      color = t.str;
-    }) [ ];
+    thresholds = t.default (t.list threshold) [ ];
+  };
+
+  # A value above which things are a different colour.
+  threshold = {
+    above = t.int;
+    color = t.str;
   };
 
   withoutNulls = lib.filterAttrs (_: value: value != null);
@@ -117,6 +120,15 @@ in
       # How far back it looks when opened, and how often it looks again.
       period = t.default t.str "6h";
       refresh = t.default t.str "30s";
+
+      # Choices at the top of the board, each a dropdown of every value
+      # `label` has on `metric`. Queries say `$name` for what is chosen.
+      variables = t.default (t.list {
+        name = t.str;
+        title = t.str;
+        metric = t.str;
+        label = t.str;
+      }) [ ];
 
       rows = t.list {
         # A heading above the row.
@@ -198,11 +210,13 @@ in
       they return, with its latest value beside its name. `stacked` draws
       bars instead, one on another: for what is counted, not measured.
       `min` and `max` hold the axis still, for what has known ends.
+      `thresholds` draws a line across at each value, in its colour: where
+      it starts to matter.
 
       # Type
 
       ```
-      timeseries :: { title :: String, series :: [Series], width? :: Int, unit? :: String, decimals? :: Int, min? :: Int, max? :: Int, stacked? :: Bool } -> Panel
+      timeseries :: { title :: String, series :: [Series], width? :: Int, unit? :: String, decimals? :: Int, min? :: Int, max? :: Int, stacked? :: Bool, thresholds? :: [{ above :: Int, color :: String }] } -> Panel
       ```
     */
     timeseries = panel "timeseries" {
@@ -211,6 +225,7 @@ in
       min = t.optional t.int;
       max = t.optional t.int;
       stacked = t.default t.bool false;
+      thresholds = t.default (t.list threshold) [ ];
       series = t.list series;
     };
 
@@ -439,6 +454,23 @@ in
             ];
           }) (lib.filter (series: series.color != null) all);
 
+        # Thresholds as Grafana takes them: the colour to begin with, then
+        # each one after.
+        steps = base: thresholds: {
+          mode = "absolute";
+
+          steps = [
+            {
+              color = base;
+              value = null;
+            }
+          ]
+          ++ map (step: {
+            inherit (step) color;
+            value = step.above;
+          }) thresholds;
+        };
+
         # What a number looks like, for the panels that show one. Steps
         # are always stated: left out, Grafana turns everything red at 80.
         look =
@@ -456,20 +488,7 @@ in
               {
                 color.mode = "thresholds";
 
-                thresholds = {
-                  mode = "absolute";
-
-                  steps = [
-                    {
-                      color = if panel.color == null then "green" else panel.color;
-                      value = null;
-                    }
-                  ]
-                  ++ map (step: {
-                    inherit (step) color;
-                    value = step.above;
-                  }) panel.thresholds;
-                };
+                thresholds = steps (if panel.color == null then "green" else panel.color) panel.thresholds;
               }
           );
 
@@ -577,12 +596,19 @@ in
                     max
                     ;
                 }
-                // lib.optionalAttrs panel.stacked {
-                  custom = {
-                    drawStyle = "bars";
-                    fillOpacity = 80;
-                    stacking.mode = "normal";
-                  };
+                // lib.optionalAttrs (panel.thresholds != [ ]) {
+                  thresholds = steps "transparent" panel.thresholds;
+                }
+                // {
+                  custom =
+                    lib.optionalAttrs panel.stacked {
+                      drawStyle = "bars";
+                      fillOpacity = 80;
+                      stacking.mode = "normal";
+                    }
+                    // lib.optionalAttrs (panel.thresholds != [ ]) {
+                      thresholdsStyle.mode = "dashed";
+                    };
                 };
             };
 
@@ -688,6 +714,19 @@ in
           from = "now-${board.period}";
           to = "now";
         };
+
+        templating.list = map (variable: rec {
+          type = "query";
+          inherit (variable) name;
+          label = variable.title;
+          datasource = metrics;
+          query = "label_values(${variable.metric}, ${variable.label})";
+          definition = query;
+
+          # Look again whenever the board is opened, and list in order.
+          refresh = 1;
+          sort = 1;
+        }) board.variables;
 
         panels = lib.imap1 (
           id: panel:
