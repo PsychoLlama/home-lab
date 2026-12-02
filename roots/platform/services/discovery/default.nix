@@ -119,12 +119,6 @@ in
             services.etcd = {
               enable = true;
               package = pkgs.etcd;
-              extraConf = {
-                # Every address, for whoever scrapes its metrics. etcd asks
-                # nobody who they are, so the firewall stays shut: only what
-                # the machine already trusts gets in.
-                LISTEN_CLIENT_URLS = "http://0.0.0.0:${toString port}";
-              };
             };
 
             # Add static records as soon as the service is ready. Old ones are
