@@ -32,12 +32,7 @@
   };
 
   outputs =
-    {
-      nixpkgs,
-      rhizome,
-      systems,
-      ...
-    }@inputs:
+    { nixpkgs, rhizome, ... }@inputs:
 
     let
       inherit (nixpkgs) lib;
@@ -49,24 +44,12 @@
       inherit (roots.nova.devices) sensors;
       inherit (roots.nova.stacks.observability) grafana;
 
-      # The datacenter and every output, evaluated once.
+      # The datacenter and every output, evaluated once. Only what ties
+      # one tree to another is said here. The rest is `roots/flake`.
       flake = rhizome.lib.eval { name = "home-lab"; } [
-        (rhizome.roots.flake.inputs inputs)
-        (rhizome.roots.flake.root roots)
+        (roots.flake.unit { inherit inputs; })
         (roots.flake.per-system.graph.routes flake.routes)
         (roots.flake.terraform.observability (dashboards.collect roots.dashboards.terraform.config))
-
-        rhizome.roots.flake.unit
-        roots.flake.unit
-        roots.nova.unit
-
-        (map (
-          system:
-          rhizome.roots.flake.per-system.instance {
-            source = nixpkgs;
-            inherit system;
-          } [ roots.flake.per-system.unit ]
-        ) (import systems))
       ];
 
       # The dashboards, told what they need of the lab. Nothing reads
