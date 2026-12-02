@@ -62,6 +62,11 @@ in
                   {
                     name = "instance";
                     title = "Host";
+
+                    opens = {
+                      board = "host";
+                      variable = "host";
+                    };
                   }
                 ];
 

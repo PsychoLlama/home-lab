@@ -44,6 +44,7 @@ let
             {
               name = "job";
               title = "Job";
+              opens = null;
             }
           ];
 
@@ -350,5 +351,50 @@ in
       ).query;
 
     expected = "label_values(up, instance)";
+  };
+
+  /**
+    A label that opens a board is a link on its column, carrying the
+    row's value to that board's variable.
+  */
+  testTableLabelOpensBoard = {
+    expr =
+      (lib.head
+        (lib.head
+          (lib.head
+            (render { metrics = "m"; } (board [
+              (table {
+                title = "t";
+
+                labels = [
+                  {
+                    name = "instance";
+                    title = "Host";
+
+                    opens = {
+                      board = "host";
+                      variable = "host";
+                    };
+                  }
+                ];
+
+                values = [
+                  {
+                    expr = "up";
+                    title = "Up";
+                  }
+                ];
+              })
+            ])).panels
+          ).fieldConfig.overrides
+        ).properties
+      ).value;
+
+    expected = [
+      {
+        title = "Open \${__value.text}";
+        url = "/d/host?var-host=\${__value.raw}&\${__url_time_range}";
+      }
+    ];
   };
 }

@@ -238,16 +238,24 @@ in
       Expressions must return the same labels to share a row: `sum by`
       the ones shown.
 
+      A label with `opens` is a link: to another board, with the label's
+      value chosen for one of that board's variables.
+
       # Type
 
       ```
-      table :: { title :: String, labels :: [{ name :: String, title :: String }], values :: [{ expr :: String, title :: String, unit? :: String }], width? :: Int } -> Panel
+      table :: { title :: String, labels :: [{ name :: String, title :: String, opens? :: { board :: String, variable :: String } }], values :: [{ expr :: String, title :: String, unit? :: String }], width? :: Int } -> Panel
       ```
     */
     table = panel "table" {
       labels = t.list {
         name = t.str;
         title = t.str;
+
+        opens = t.optional {
+          board = t.str;
+          variable = t.str;
+        };
       };
 
       values = t.list {
@@ -657,19 +665,39 @@ in
               fieldConfig = {
                 defaults = { };
 
-                overrides = map (value: {
-                  matcher = {
-                    id = "byName";
-                    options = value.title;
-                  };
+                overrides =
+                  map (value: {
+                    matcher = {
+                      id = "byName";
+                      options = value.title;
+                    };
 
-                  properties = [
-                    {
-                      id = "unit";
-                      value = value.unit;
-                    }
-                  ];
-                }) (lib.filter (value: value.unit != null) panel.values);
+                    properties = [
+                      {
+                        id = "unit";
+                        value = value.unit;
+                      }
+                    ];
+                  }) (lib.filter (value: value.unit != null) panel.values)
+                  ++ map (label: {
+                    matcher = {
+                      id = "byName";
+                      options = label.title;
+                    };
+
+                    properties = [
+                      {
+                        id = "links";
+
+                        value = [
+                          {
+                            title = "Open \${__value.text}";
+                            url = "/d/${label.opens.board}?var-${label.opens.variable}=\${__value.raw}&\${__url_time_range}";
+                          }
+                        ];
+                      }
+                    ];
+                  }) (lib.filter (label: label.opens != null) panel.labels);
               };
 
               # Grafana wants the columns said twice: which to keep, then
