@@ -1,7 +1,8 @@
 # Pool Setup
 
 The storage stack keeps everything on one encrypted ZFS pool, with a
-dataset each for Syncthing folders, restic backups and Prometheus history.
+dataset each for Syncthing folders, restic backups, metrics history and
+the archive.
 
 ## Initial Setup
 
@@ -34,15 +35,28 @@ zfs set com.sun:auto-snapshot=true pool0/syncthing
 zfs create pool0/restic
 zfs set com.sun:auto-snapshot=true pool0/restic
 
-zfs create pool0/prometheus
-zfs set com.sun:auto-snapshot=true pool0/prometheus
+zfs create pool0/metrics
+zfs set com.sun:auto-snapshot=true pool0/metrics
+
+zfs create pool0/archive
+zfs set com.sun:auto-snapshot=true pool0/archive
 ```
 
-Prometheus writes to the root of its dataset. Once it is mounted:
+VictoriaMetrics writes to the root of its dataset. Once it is mounted:
 
 ```sh
-chown prometheus:prometheus /mnt/pool0/prometheus
+chown victoriametrics:victoriametrics /mnt/pool0/metrics
 ```
+
+## The Archive
+
+`pool0/archive` holds what is kept for good, as plain files: data that
+must outlive whatever database reads it. Nothing in it is edited or
+deleted. Each source has a directory, and says how it lays out its own:
+
+- `metrics/<job>/<year>/<date>.jsonl`: every sample a scrape job reported
+  in a UTC day, a series to a line, as VictoriaMetrics exports and imports
+  them. Written each night for the jobs that state `archive = true`.
 
 ## Daily Operations
 

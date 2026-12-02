@@ -27,6 +27,14 @@ in
     metrics-port = 9095;
   };
 
+  # Where to post a notification: `${url}/<topic>`. Null when the
+  # datacenter has no server for them.
+  server = define.fact {
+    scope = datacenter.scope;
+    default = null;
+    type = t.optional { url = t.str; };
+  };
+
   unit = define.component (input: {
     type = {
       # The subdomain of the lab's domain it is served under.
@@ -47,6 +55,8 @@ in
         address = "${input.subdomain}.${zone.domain}";
       in
       [
+        (notifications.server { url = "https://${address}"; })
+
         (ingress.private {
           name = address;
           backend = {

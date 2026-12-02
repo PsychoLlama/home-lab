@@ -1,4 +1,4 @@
-# Storage, and monitoring: Prometheus keeps its history on the pool.
+# Storage, and monitoring: its history and archive are kept on the pool.
 { platform, root, ... }:
 
 let
@@ -17,7 +17,10 @@ in
       [
         hardware.cm3588.unit
         stacks.storage.unit
-        (stacks.observability.unit { data-dir = datasets.prometheus; })
+        (stacks.observability.unit {
+          data-dir = datasets.metrics;
+          archive-dir = datasets.archive;
+        })
 
         (nixos.module {
           system.stateVersion = "25.05";

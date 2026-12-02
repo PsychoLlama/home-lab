@@ -172,7 +172,7 @@ in
             "guest"
           ];
 
-          # Home Assistant drives what is on it, and Prometheus scrapes
+          # Home Assistant drives what is on it, and monitoring scrapes
           # the sensors.
           datacenter = [ "iot" ];
 

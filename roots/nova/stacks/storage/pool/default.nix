@@ -28,7 +28,13 @@ in
 
     # Where each dataset is mounted, by name. Whatever keeps its data on
     # one binds itself to that mount: nothing runs until `zfs-attach`.
-    datasets = lib.genAttrs [ "prometheus" "restic" "syncthing" ] (dataset: "${path}/${dataset}");
+    datasets = lib.genAttrs [
+      # Kept for good, as files: what must outlive whatever reads it.
+      "archive"
+      "metrics"
+      "restic"
+      "syncthing"
+    ] (dataset: "${path}/${dataset}");
   };
 
   unit = define.group {

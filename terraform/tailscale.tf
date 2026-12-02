@@ -26,6 +26,13 @@ locals {
       ip  = ["443"]
     },
 
+    # Monitoring -> ingress for ntfy-sh alerts
+    {
+      src = ["tag:monitoring"]
+      dst = ["tag:ingress"]
+      ip  = ["443"]
+    },
+
     # Devices managed outside the home lab.
     {
       src = ["tag:laptop"]

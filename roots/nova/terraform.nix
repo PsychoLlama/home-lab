@@ -71,7 +71,7 @@ in
             );
           };
 
-          # Machine to ports. Prometheus is granted these, and nothing else.
+          # Machine to ports. Monitoring is granted these, and nothing else.
           # What isn't on the tailnet needs no grant.
           monitoring.grants = lib.mapAttrs (_: group: lib.unique (map (target: target.port) group)) (
             lib.groupBy (target: target.host) (

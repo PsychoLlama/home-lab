@@ -30,6 +30,11 @@ in
           host = name;
           address = "${name}.${host-domain}";
           port = 80;
+          interval = "30s";
+
+          # A year or two back is when these are worth the most: what the
+          # apartment was like last summer.
+          archive = true;
         }
       ) sensors.vars.names;
   };
