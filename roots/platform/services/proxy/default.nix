@@ -41,7 +41,6 @@ let
 
   inherit (proxy.lib)
     withoutNulls
-    forward
     private-route
     public-route
     ;
@@ -84,15 +83,31 @@ in
   lib = {
     withoutNulls = lib.filterAttrsRecursive (_: value: value != null);
 
-    # Sends a request to where a route's backend listens.
+    /**
+      Where a backend is dialed from the machine named. One on the machine
+      itself is reached over loopback: its name leads through the tailnet,
+      and what the tailnet itself is served by could never be reached.
+
+      # Type
+
+      ```
+      dial :: String -> { host :: String, port :: Int } -> String
+      ```
+    */
+    dial =
+      name: backend:
+      "${if backend.host == name then "localhost" else backend.host}:${toString backend.port}";
+
+    # Sends a request to where a route's backend listens, from the machine
+    # named.
     forward =
-      route:
+      name: route:
       let
         tls = route.tls-verify != null;
       in
       withoutNulls {
         handler = "reverse_proxy";
-        upstreams = [ { dial = "${route.backend.host}:${toString route.backend.port}"; } ];
+        upstreams = [ { dial = proxy.lib.dial name route.backend; } ];
         flush_interval = if route.streaming then -1 else null;
 
         # Strip Origin/Referer so backends don't reject proxied
@@ -120,14 +135,15 @@ in
             null;
       };
 
-    # A Caddy route for one private name.
-    private-route = route: {
+    # A Caddy route for one private name, on the machine named.
+    private-route = name: route: {
       match = [ { host = [ route.name ]; } ];
-      handle = [ (forward route) ];
+      handle = [ (proxy.lib.forward name route) ];
     };
 
-    # A Caddy route for one public name, and only the paths it asked for.
-    public-route = route: {
+    # A Caddy route for one public name, on the machine named, and only
+    # the paths it asked for.
+    public-route = name: route: {
       match = [
         (withoutNulls {
           host = [ route.name ];
@@ -138,7 +154,7 @@ in
       handle = [
         {
           handler = "reverse_proxy";
-          upstreams = [ { dial = "${route.backend.host}:${toString route.backend.port}"; } ];
+          upstreams = [ { dial = proxy.lib.dial name route.backend; } ];
         }
       ];
     };
@@ -231,13 +247,13 @@ in
                     # for metrics, asked every few seconds, doesn't.
                     main = {
                       listen = [ ":${toString port}" ];
-                      routes = map private-route (by-name private);
+                      routes = map (private-route name) (by-name private);
                       logs = { };
                     };
 
                     public = {
                       listen = [ ":${toString public-port}" ];
-                      routes = map public-route (by-name public) ++ [ not-found ];
+                      routes = map (public-route name) (by-name public) ++ [ not-found ];
                       logs = { };
                     };
 
