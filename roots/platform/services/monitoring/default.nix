@@ -240,6 +240,13 @@ in
       in
       [
         (nixos.module {
+          # VictoriaMetrics answers for the rules as Prometheus would, so
+          # Grafana lists them. It can ask one vmalert: the logs' rules
+          # are only seen once they fire.
+          services.victoriametrics.extraOptions = [
+            "-vmalert.proxyURL=http://localhost:${toString ports.rules}"
+          ];
+
           services.vmalert.instances = {
             "" = checks {
               rules = alerts;

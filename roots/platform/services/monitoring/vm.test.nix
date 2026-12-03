@@ -124,6 +124,9 @@ in
           timeout=180,
         )
 
+      with subtest("answers for the rules, as Grafana asks for them"):
+        monitor.succeed("curl --fail --silent ${api}/api/v1/rules | grep -q scrape-failing")
+
       with subtest("tells it what the logs say is wrong"):
         monitor.succeed("echo 'Out of memory: Killed process 1 (pretend)' > /dev/kmsg")
         monitor.wait_until_succeeds(
