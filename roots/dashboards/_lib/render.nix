@@ -18,7 +18,7 @@ in
   # Type
 
   ```
-  render :: { metrics :: String } -> Board -> Attrs
+  render :: { metrics :: String, logs :: String } -> Board -> Attrs
   ```
 */
 datasources: board:
@@ -26,6 +26,11 @@ let
   metrics = {
     type = "prometheus";
     uid = datasources.metrics;
+  };
+
+  logs = {
+    type = "victoriametrics-logs-datasource";
+    uid = datasources.logs;
   };
 
   # A query for each expression, named as Grafana names them.
@@ -220,7 +225,7 @@ let
     timeseries = panel: {
       type = "timeseries";
       datasource = metrics;
-      targets = targets { } panel.series;
+      targets = targets (withoutNulls { interval = panel.step; }) panel.series;
 
       fieldConfig = {
         overrides = colors panel.series;
@@ -261,6 +266,150 @@ let
         };
       };
     };
+
+    heatmap = panel: {
+      type = "heatmap";
+      datasource = metrics;
+      targets = queries { } [ panel.expr ];
+
+      # Looked at every `step`, however long the board looks back, so
+      # that a cell counts the same thing. Grafana asks Prometheus for
+      # 11,000 points at most, and looks less often past that.
+      interval = panel.step;
+      maxDataPoints = 11000;
+
+      options = {
+        calculate = true;
+
+        calculation = {
+          xBuckets = {
+            mode = "size";
+            value = panel.column;
+          };
+
+          yBuckets = {
+            mode = "size";
+            value = "1";
+          };
+        };
+
+        color = {
+          mode = "scheme";
+          scheme = "Oranges";
+          steps = 64;
+        };
+
+        cellGap = 2;
+        yAxis = withoutNulls { inherit (panel) unit; };
+        legend.show = true;
+      };
+    };
+
+    "logs.lines" = panel: {
+      type = "logs";
+      datasource = logs;
+
+      targets = [
+        {
+          datasource = logs;
+          expr = panel.query;
+          queryType = "instant";
+          maxLines = panel.limit;
+          refId = "A";
+        }
+      ];
+
+      # A line each, however long: opening one shows the rest.
+      options = {
+        showTime = true;
+        wrapLogMessage = false;
+        enableLogDetails = true;
+        sortOrder = "Descending";
+      };
+    };
+
+    "logs.table" =
+      panel:
+      let
+        shown = panel.labels ++ panel.values;
+      in
+      {
+        type = "table";
+        datasource = logs;
+
+        targets = [
+          {
+            datasource = logs;
+            expr = panel.query;
+            queryType = "stats";
+            refId = "A";
+          }
+        ];
+
+        fieldConfig = {
+          defaults = { };
+
+          # A column is known by its title once it has been renamed.
+          # Numbers are short, and leave the width to what they count.
+          overrides = map (value: {
+            matcher = {
+              id = "byName";
+              options = value.title;
+            };
+
+            properties = lib.mapAttrsToList (id: value: { inherit id value; }) (
+              withoutNulls { inherit (value) unit decimals; } // { "custom.width" = 120; }
+            );
+          }) panel.values;
+        };
+
+        # Every number arrives as a series of its own, named for what
+        # it counts and labelled with the fields it is by. A column for
+        # each of those, then the series side by side.
+        transformations = [
+          {
+            id = "labelsToFields";
+
+            options = {
+              mode = "columns";
+              valueLabel = "__name__";
+            };
+          }
+
+          {
+            id = "merge";
+            options = { };
+          }
+
+          {
+            id = "filterFieldsByName";
+            options.include.names = map (column: column.name) shown;
+          }
+
+          {
+            id = "organize";
+
+            options = {
+              indexByName = lib.listToAttrs (
+                lib.imap0 (index: column: lib.nameValuePair column.name index) shown
+              );
+
+              renameByName = lib.listToAttrs (map (column: lib.nameValuePair column.name column.title) shown);
+            };
+          }
+
+          {
+            id = "sortBy";
+
+            options.sort = [
+              {
+                field = (lib.head panel.values).title;
+                desc = true;
+              }
+            ];
+          }
+        ];
+      };
 
     table =
       panel:

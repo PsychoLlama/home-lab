@@ -131,15 +131,17 @@ in
     bars instead, one on another: for what is counted, not measured.
     `min` and `max` hold the axis still, for what has known ends.
     `thresholds` draws a line across at each value, in its colour: where
-    it starts to matter.
+    it starts to matter. `step` is the least time between two points,
+    `1h`, for what is summed over `$__interval`: a bar for each.
 
     # Type
 
     ```
-    timeseries :: { title :: String, series :: [Series], width? :: Int, unit? :: String, decimals? :: Int, min? :: Int, max? :: Int, stacked? :: Bool, thresholds? :: [{ above :: Int, color :: String }] } -> Panel
+    timeseries :: { title :: String, series :: [Series], width? :: Int, unit? :: String, decimals? :: Int, min? :: Int, max? :: Int, stacked? :: Bool, step? :: String, thresholds? :: [{ above :: Int, color :: String }] } -> Panel
     ```
   */
   timeseries = panel "timeseries" {
+    step = t.optional t.str;
     unit = t.optional t.str;
     decimals = t.optional t.int;
     min = t.optional t.int;
@@ -182,6 +184,72 @@ in
       expr = t.str;
       title = t.str;
       unit = t.optional t.str;
+    };
+  };
+
+  /**
+    A panel counting how often a PromQL expression has each value: a
+    cell for each whole number, in each `column` of time, darker the
+    more often `expr` was that number when looked at every `step`. For
+    what happens at some hours and not others, `expr` being the hour.
+
+    # Type
+
+    ```
+    heatmap :: { title :: String, expr :: String, step :: String, column :: String, width? :: Int, unit? :: String } -> Panel
+    ```
+  */
+  heatmap = panel "heatmap" {
+    expr = t.str;
+    step = t.str;
+    column = t.str;
+    unit = t.optional t.str;
+  };
+
+  logs = {
+    /**
+      A panel listing what a LogsQL query finds, newest first, a line
+      for each `_msg`: at most `limit` of them. A line opens to show
+      every field the query kept.
+
+      # Type
+
+      ```
+      logs.lines :: { title :: String, query :: String, limit? :: Int, width? :: Int } -> Panel
+      ```
+    */
+    lines = panel "logs.lines" {
+      query = t.str;
+      limit = t.default t.int 100;
+    };
+
+    /**
+      A panel listing what a LogsQL query counts: one ending in `stats
+      by`, a row for each set of the fields it is by. `labels` are the
+      fields shown, and `values` the numbers beside them, each named as
+      `stats` names it. Rows are sorted by the first number, largest
+      first.
+
+      # Type
+
+      ```
+      logs.table :: { title :: String, query :: String, labels :: [{ name :: String, title :: String }], values :: [{ name :: String, title :: String, unit? :: String, decimals? :: Int }], width? :: Int } -> Panel
+      ```
+    */
+    table = panel "logs.table" {
+      query = t.str;
+
+      labels = t.list {
+        name = t.str;
+        title = t.str;
+      };
+
+      values = t.list {
+        name = t.str;
+        title = t.str;
+        unit = t.optional t.str;
+        decimals = t.optional t.int;
+      };
     };
   };
 }

@@ -1,7 +1,12 @@
 { lib, root, ... }:
 
 let
-  inherit (root.lib) render stat table;
+  inherit (root.lib)
+    logs
+    render
+    stat
+    table
+    ;
 
   board = panels: {
     name = "board";
@@ -22,21 +27,27 @@ let
   transformations =
     values:
     (lib.head
-      (render { metrics = "m"; } (board [
-        (table {
-          title = "t";
+      (render
+        {
+          metrics = "m";
+          logs = "l";
+        }
+        (board [
+          (table {
+            title = "t";
 
-          labels = [
-            {
-              name = "job";
-              title = "Job";
-              opens = null;
-            }
-          ];
+            labels = [
+              {
+                name = "job";
+                title = "Job";
+                opens = null;
+              }
+            ];
 
-          inherit values;
-        })
-      ])).panels
+            inherit values;
+          })
+        ])
+      ).panels
     ).transformations;
 in
 
@@ -119,20 +130,26 @@ in
   testThresholdsStartFromPanelColor = {
     expr =
       (lib.head
-        (render { metrics = "m"; } (board [
-          (stat {
-            title = "s";
-            expr = "up";
-            color = "blue";
+        (render
+          {
+            metrics = "m";
+            logs = "l";
+          }
+          (board [
+            (stat {
+              title = "s";
+              expr = "up";
+              color = "blue";
 
-            thresholds = [
-              {
-                above = 1;
-                color = "red";
-              }
-            ];
-          })
-        ])).panels
+              thresholds = [
+                {
+                  above = 1;
+                  color = "red";
+                }
+              ];
+            })
+          ])
+        ).panels
       ).fieldConfig.defaults.thresholds.steps;
 
     expected = [
@@ -154,19 +171,25 @@ in
   testVariableListsLabelValues = {
     expr =
       (lib.head
-        (render { metrics = "m"; } (
-          board [ ]
-          // {
-            variables = [
-              {
-                name = "host";
-                title = "Host";
-                metric = "up";
-                label = "instance";
-              }
-            ];
+        (render
+          {
+            metrics = "m";
+            logs = "l";
           }
-        )).templating.list
+          (
+            board [ ]
+            // {
+              variables = [
+                {
+                  name = "host";
+                  title = "Host";
+                  metric = "up";
+                  label = "instance";
+                }
+              ];
+            }
+          )
+        ).templating.list
       ).query;
 
     expected = "label_values(up, instance)";
@@ -181,30 +204,36 @@ in
       (lib.head
         (lib.head
           (lib.head
-            (render { metrics = "m"; } (board [
-              (table {
-                title = "t";
+            (render
+              {
+                metrics = "m";
+                logs = "l";
+              }
+              (board [
+                (table {
+                  title = "t";
 
-                labels = [
-                  {
-                    name = "instance";
-                    title = "Host";
+                  labels = [
+                    {
+                      name = "instance";
+                      title = "Host";
 
-                    opens = {
-                      board = "host";
-                      variable = "host";
-                    };
-                  }
-                ];
+                      opens = {
+                        board = "host";
+                        variable = "host";
+                      };
+                    }
+                  ];
 
-                values = [
-                  {
-                    expr = "up";
-                    title = "Up";
-                  }
-                ];
-              })
-            ])).panels
+                  values = [
+                    {
+                      expr = "up";
+                      title = "Up";
+                    }
+                  ];
+                })
+              ])
+            ).panels
           ).fieldConfig.overrides
         ).properties
       ).value;
@@ -215,5 +244,79 @@ in
         url = "/d/host?var-host=\${__value.raw}&\${__url_time_range}";
       }
     ];
+  };
+
+  /**
+    A table of what the logs count names its columns as the query does:
+    the fields it is by, then each number, the largest of the first on
+    top.
+  */
+  testLogsTableShowsLabelsThenNumbers = {
+    expr =
+      let
+        panel =
+          lib.head
+            (render
+              {
+                metrics = "m";
+                logs = "l";
+              }
+              (board [
+                (logs.table {
+                  title = "t";
+                  query = "* | stats by (tool) count() calls, count() if (failed:*) failed";
+
+                  labels = [
+                    {
+                      name = "tool";
+                      title = "Tool";
+                    }
+                  ];
+
+                  values = [
+                    {
+                      name = "calls";
+                      title = "Calls";
+                    }
+                    {
+                      name = "failed";
+                      title = "Failed";
+                    }
+                  ];
+                })
+              ])
+            ).panels;
+
+        named = id: (lib.findFirst (step: step.id == id) null panel.transformations).options;
+      in
+      {
+        inherit (panel.datasource) uid;
+        kept = (named "filterFieldsByName").include.names;
+        titles = (named "organize").renameByName;
+        sort = (named "sortBy").sort;
+      };
+
+    expected = {
+      uid = "l";
+
+      kept = [
+        "tool"
+        "calls"
+        "failed"
+      ];
+
+      titles = {
+        tool = "Tool";
+        calls = "Calls";
+        failed = "Failed";
+      };
+
+      sort = [
+        {
+          field = "Calls";
+          desc = true;
+        }
+      ];
+    };
   };
 }

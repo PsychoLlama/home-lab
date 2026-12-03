@@ -68,7 +68,10 @@ in
       url = t.str;
 
       # The `uid` of each datasource panels read from.
-      datasources.metrics = t.str;
+      datasources = {
+        metrics = t.str;
+        logs = t.str;
+      };
     };
   };
 
@@ -98,7 +101,7 @@ in
 
         (observability.grafana {
           url = "https://grafana.${zone.domain}";
-          datasources = { inherit (datasources) metrics; };
+          inherit datasources;
         })
 
         (nixos.module (volumes.lib.bind input.data-dir monitoring.vars.systemd))

@@ -17,6 +17,7 @@ let
   dashboards = root;
 
   inherit (dashboards)
+    claude
     health
     home
     nova
@@ -66,6 +67,7 @@ in
     includes = [
       terraform.unit
 
+      claude.unit
       health.unit
       home.unit
 
