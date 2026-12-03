@@ -17,6 +17,7 @@ let
   t = rhizome.types;
   test = self;
   inherit (root) datacenter firewall network;
+  inherit (root.services) logs;
   inherit (host) nixos;
 in
 
@@ -72,6 +73,9 @@ in
       (network.address input.address)
       firewall.unit
       test.collect
+
+      # Few tests ship what a unit says of its log lines.
+      (rhizome.discard logs.parse)
     ];
   });
 
