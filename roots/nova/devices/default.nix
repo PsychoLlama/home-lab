@@ -5,6 +5,7 @@
 let
   inherit (root.devices)
     access-point
+    hue-bridge
     sensors
     withings
     xbox
@@ -15,6 +16,7 @@ in
   unit = define.group {
     includes = [
       access-point.unit
+      hue-bridge.unit
       xbox.unit
 
       sensors.esp-001.unit
