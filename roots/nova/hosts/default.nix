@@ -61,7 +61,7 @@ in
           {
             imports = [ inputs.agenix.nixosModules.default ];
 
-            # Deploy over Tailscale (MagicDNS resolves short hostnames)
+            # Deployed to over the tailnet, where MagicDNS answers a bare name.
             deployment.targetHost = config.networking.hostName;
 
             # Build on each host rather than trying to build locally.

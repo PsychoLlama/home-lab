@@ -7,7 +7,7 @@ default:
 build-inputs root:
     @nix build "..#terraform-{{ root }}" -o {{ root }}/config.json
 
-# Show planned changes to a root: `just terraform plan network`.
+# Show planned changes to a root: `just terraform plan observability`.
 plan root: (build-inputs root)
     tofu -chdir={{ root }} plan
 

@@ -91,8 +91,8 @@ in
               };
 
               # Use public resolvers for ACME propagation checks.
-              # The default system resolver (Tailscale MagicDNS)
-              # follows CNAMEs into .ts.net which returns NOTIMP.
+              # The system resolver is MagicDNS, which follows the
+              # CNAMEs here into the tailnet.
               resolvers = [ "1.1.1.1" ];
             };
           }

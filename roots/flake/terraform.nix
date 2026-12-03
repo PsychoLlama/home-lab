@@ -1,9 +1,8 @@
-# What Terraform reads, a file for each of its roots: `terraform/network`
-# builds `packages.terraform-network`.
+# What Terraform reads, a file for each of its roots:
+# `terraform/observability` builds `packages.terraform-observability`.
 {
   platform,
   flake,
-  nova,
   dashboards,
   root,
   define,
@@ -16,19 +15,15 @@ in
 
 {
   unit = define.component {
-    uses = {
-      inherit (nova.terraform) network;
-      inherit stable;
-    };
+    uses = { inherit stable; };
 
     provides =
-      { network, stable }:
+      { stable }:
       let
         json = name: (stable.formats.json { }).generate "terraform-${name}.json";
       in
       [
         (flake.export.packages {
-          terraform-network = json "network" network;
           terraform-observability = json "observability" (
             root.rhizome.vars.evaluations.dashboards.collect dashboards.terraform.config
           );

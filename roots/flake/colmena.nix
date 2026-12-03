@@ -3,7 +3,6 @@
   lib,
   flake,
   platform,
-  nova,
   define,
   ...
 }:
@@ -16,14 +15,12 @@ in
   unit = define.component {
     uses = {
       inherit (flake) inputs;
-      inherit (nova.terraform) network;
       machines = deploy.machine;
     };
 
     provides =
       {
         inputs,
-        network,
         machines,
       }:
       let
@@ -31,8 +28,6 @@ in
 
         hive = lib.mapAttrs (_: machine: { imports = machine.modules; }) named // {
           meta = {
-            description = network.lab.domain;
-
             # This value is required, but I want host to specify it instead.
             # By selecting an intentionally wrong value they are forced to
             # override it; Bad things will happen if they do not.

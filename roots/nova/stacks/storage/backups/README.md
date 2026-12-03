@@ -1,6 +1,6 @@
 # Restic Backups
 
-Backup server at `restic.selfhosted.city` (Tailscale only, append-only).
+Backup server at `restic.selfhosted.city` (tailnet only, append-only).
 
 ## Naming
 

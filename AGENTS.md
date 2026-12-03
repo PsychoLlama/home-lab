@@ -63,7 +63,7 @@ Stop and discuss if a change would break any of these invariants.
 - Manages services outside Nix's control using OpenTofu (`tofu`).
 - No duplication: Shared concerns live in Nix. Each root reads its own JSON file, built from `packages.terraform-<root>`.
 - Credentials come from `TF_VAR_*` env vars (see `.env.example`).
-- One root per blast radius: `network` (tailnet), `observability` (Grafana folders and dashboards).
+- One root per blast radius. Today there is one: `observability` (Grafana folders and dashboards).
 
 ## Style
 
@@ -146,7 +146,9 @@ Stop and discuss if a change would break any of these invariants.
 
 - See nixpkgs/repo git revision a lab runs with `lab version`.
 - Use `test` activations unless given approval to `switch`.
-- SSH happens through Tailscale. SSH is also bound to the LAN IPv4 for redundancy.
+- SSH happens through the tailnet. SSH is also bound to the LAN IPv4 for redundancy.
+- The tailnet is the lab's own: Headscale, on the host with the tailnet stack. Its policy is compiled from `vpn.server.grant`, and a host joins with a key of its own (see `platform.services.vpn`).
+- A bad change to that host can take the tailnet down for every host that restarts. Reach hosts by `<name>.host.nova.selfhosted.city` from the LAN to recover.
 - The host with the router stack manages internet access. A bad change can take it down. Use rollback timers for dangerous changes:
   ```sh
   ssh root@rpi4-001 "bash -c 'systemd-run --on-active=10m --unit=deploy-rollback systemctl reboot'"

@@ -13,7 +13,6 @@ let
     client
     devices
     hosts
-    terraform
     ;
 
   inherit (platform.network.lib) v4;
@@ -106,7 +105,6 @@ in
         };
       }
       [
-        terraform.unit
         client.unit
 
         # Machines on one system share its package set.
