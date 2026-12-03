@@ -266,8 +266,10 @@ in
 
           {
             panels = [
+              # Empty when the tailnet is as declared. Otherwise, what the
+              # count above is counting.
               (logs.lines {
-                title = "Not as Declared";
+                title = "What the Audit Found";
                 query = ''{_SYSTEMD_UNIT="vpn-audit.service"} _COMM:vpn-audit'';
               })
             ];

@@ -168,11 +168,16 @@ in
         (firewall.udp { port = relay-port; })
 
         # Nothing joins without a key, and a key is good for as long as
-        # the lab is. One being used is worth hearing about, whoever it
-        # was: for an hour after, and then it is old news.
+        # the lab is. One being used to make a machine the tailnet had
+        # not seen is worth hearing about, whoever it was. A machine
+        # coming back after a while away is the one it already was, and
+        # is not.
+        #
+        # It is said once: the alert is over before whatever else joined
+        # that hour can change the group and have it all said again.
         (metrics.alert {
           name = "vpn-joined";
-          expr = "time() - vpn_node_created_timestamp_seconds < 3600";
+          expr = "time() - vpn_node_created_timestamp_seconds < 600";
           "for" = "0m";
           summary = "{{ $labels.name }} joined the tailnet as {{ $labels.tag }}";
         })
