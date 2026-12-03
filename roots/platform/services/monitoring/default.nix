@@ -229,11 +229,15 @@ in
               {
                 name = "alerts";
 
-                rules = map (alert: {
-                  inherit (alert) expr "for";
-                  alert = alert.name;
-                  annotations.summary = alert.summary;
-                }) rules;
+                rules = map (
+                  alert:
+                  {
+                    inherit (alert) expr "for";
+                    alert = alert.name;
+                    annotations.summary = alert.summary;
+                  }
+                  // lib.optionalAttrs (alert.event or false) { labels.event = "true"; }
+                ) rules;
               }
             ];
           };
@@ -291,20 +295,38 @@ in
 
                 # Still wrong a day later: say so again.
                 repeat_interval = "1d";
+
+                routes = [
+                  {
+                    matchers = [ ''event="true"'' ];
+                    receiver = "events";
+                  }
+                ];
               };
 
-              receivers = [
-                {
-                  name = "notifications";
+              # ntfy words what Alertmanager sends, from these.
+              receivers =
+                let
+                  url = "${topic}?template=yes&title=${lib.escapeURL notification.title}&message=${lib.escapeURL notification.message}";
+                in
+                [
+                  {
+                    name = "notifications";
+                    webhook_configs = [ { inherit url; } ];
+                  }
 
-                  # ntfy words what Alertmanager sends, from these.
-                  webhook_configs = [
-                    {
-                      url = "${topic}?template=yes&title=${lib.escapeURL notification.title}&message=${lib.escapeURL notification.message}";
-                    }
-                  ];
-                }
-              ];
+                  # What happened is not put right, so nothing says it was.
+                  {
+                    name = "events";
+
+                    webhook_configs = [
+                      {
+                        inherit url;
+                        send_resolved = false;
+                      }
+                    ];
+                  }
+                ];
             };
           };
         })

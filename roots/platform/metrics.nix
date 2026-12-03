@@ -63,6 +63,10 @@ in
       # What the notification says. `{{ $labels.instance }}` and
       # `{{ $value }}` are filled in from the series.
       summary = t.str;
+
+      # Something that happened, not something wrong. It is said when it
+      # happens, and nothing is said when it is over.
+      event = t.default t.bool false;
     };
 
     # A unit on several machines states its alerts on each.

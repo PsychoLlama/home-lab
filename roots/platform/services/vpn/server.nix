@@ -180,6 +180,7 @@ in
           expr = "time() - vpn_node_created_timestamp_seconds < 600";
           "for" = "0m";
           summary = "{{ $labels.name }} joined the tailnet as {{ $labels.tag }}";
+          event = true;
         })
 
         # Headscale writes JSON. A request says who made it and how it
