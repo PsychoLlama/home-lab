@@ -27,6 +27,8 @@ in
     provides =
       { zone, name }:
       [
+        (backup.url "https://restic.${zone.domain}")
+
         (ingress.private {
           name = "restic.${zone.domain}";
           backend = {

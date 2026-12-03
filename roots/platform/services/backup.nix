@@ -12,7 +12,7 @@
 let
   t = types;
   backup = self;
-  inherit (root) secrets;
+  inherit (root) datacenter secrets;
   inherit (host) nixos;
 
   # Directory where backups are stored.
@@ -33,6 +33,12 @@ in
       services = [ "restic-rest-server" ];
       sockets = [ "restic-rest-server" ];
     };
+  };
+
+  # Where backups are sent, as a URL, for whoever sends them.
+  url = define.fact {
+    scope = datacenter.scope;
+    type = t.str;
   };
 
   server = define.component (input: {

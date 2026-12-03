@@ -16,6 +16,7 @@ let
   client = self;
   inherit (platform) datacenter secrets;
   inherit (platform.services)
+    backup
     ingest
     logs
     monitoring
@@ -45,6 +46,9 @@ in
       # Each machine's SSH host keys, by its name.
       hosts = t.attrs-of secrets.keys.type;
 
+      # Where backups are sent: a restic REST server.
+      backups = backup.url.type;
+
       # Where the tailnet's server is reached, for whoever joins.
       vpn = vpn.server.url.type;
 
@@ -61,6 +65,7 @@ in
       inherit (datacenter) host-domain;
       inherit (ingest) server;
       inherit (vpn.server) url;
+      backups = backup.url;
       hosts = client.host;
     };
 
@@ -69,6 +74,7 @@ in
         host-domain,
         server,
         url,
+        backups,
         hosts,
       }:
       let
@@ -78,7 +84,7 @@ in
       in
       [
         (client.lab {
-          inherit host-domain;
+          inherit host-domain backups;
           vpn = url;
           hosts = lib.listToAttrs (map (machine: lib.nameValuePair machine.name machine.keys) hosts);
 
