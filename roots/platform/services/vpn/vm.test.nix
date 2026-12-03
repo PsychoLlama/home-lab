@@ -69,6 +69,7 @@ in
 {
   tree = test.datacenter { inherit tailnet; } [
     (rhizome.discard metrics.scrape)
+    (rhizome.discard metrics.alert)
     (rhizome.discard dns.record)
 
     (dns.authority {
@@ -119,6 +120,12 @@ in
     }))
 
     (test.host { name = "server"; } [
+      # Where the audit leaves its metrics, without the exporter that
+      # serves them.
+      (nixos.module {
+        systemd.tmpfiles.rules = [ "d /run/metrics 0755 root root" ];
+      })
+
       (vpn.server.unit {
         subdomain = "vpn";
 
@@ -186,7 +193,7 @@ in
         peer.succeed(f"cat > ${authority} <<'END'\n{certificate}END")
         peer.succeed("systemctl restart tailscaled.service")
         peer.wait_for_unit("tailscaled.service")
-        peer.wait_until_succeeds("curl --silent --fail --cacert ${authority} https://${name}/health")
+        peer.wait_until_succeeds("curl --silent --fail --cacert ${authority} https://${name}/key?v=130")
 
       def nodes():
         return json.loads(server.succeed("headscale nodes list --output json"))
@@ -256,6 +263,10 @@ in
       with subtest("the tailnet is as declared"):
         server.succeed("systemctl start vpn-audit.service")
 
+        served = server.succeed("cat /run/metrics/vpn-audit.prom")
+        assert 'vpn_node_online{name="nas",tag="tag:host.nas",address="' in served, served
+        assert "vpn_audit_findings 0" in served, served
+
       with subtest("a machine that joins again is noticed"):
         nas.succeed(
           "systemctl stop tailscaled.service",
@@ -267,6 +278,14 @@ in
         server.fail("systemctl start vpn-audit.service")
         journal = server.succeed("journalctl --unit vpn-audit.service --no-pager")
         assert "are both tag:host.nas: one of them is stale" in journal, journal
+        assert "vpn_audit_findings 1" in server.succeed("cat /run/metrics/vpn-audit.prom")
+
+      with subtest("the internet finds only what a machine asks for"):
+        for path in ["/", "/health", "/register/anything", "/auth/anything", "/api/v1/node", "/swagger", "/windows", "/verify"]:
+          status = laptop.succeed(
+            f"curl --silent --cacert ${authority} --output /dev/null --write-out '%{{http_code}}' https://${name}{path}"
+          )
+          assert status == "404", f"{path}: {status}"
 
       with subtest("the policy is the file, and nothing else"):
         server.succeed("echo '{}' > /tmp/policy.json")

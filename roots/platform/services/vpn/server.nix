@@ -30,7 +30,7 @@ let
     test
     ;
   inherit (host) nixos;
-  inherit (root.services) dns;
+  inherit (root.services) dns host-metrics logs;
   inherit (root.services.vpn) node policy;
 
   inherit (vpn.server.vars)
@@ -106,8 +106,13 @@ in
       [
         (vpn.server.url "https://${input.subdomain}.${zone.domain}")
 
+        # Only what a machine asks of it: its key, the control connection
+        # and the relay. The rest is for registering by hand, and for an
+        # API nothing here uses: pages and endpoints the internet has no
+        # business finding.
         (ingress.public {
           name = "${input.subdomain}.${zone.domain}";
+          path = "/key|/ts2021|/derp(/probe|/latency-check)?|/bootstrap-dns";
           backend = {
             host = name;
             inherit port;
@@ -161,6 +166,33 @@ in
 
         (firewall.udp { port = relay-port; })
 
+        # Nothing joins without a key, and a key is good for as long as
+        # the lab is. One being used is worth hearing about, whoever it
+        # was: for an hour after, and then it is old news.
+        (metrics.alert {
+          name = "vpn-joined";
+          expr = "time() - vpn_node_created_timestamp_seconds < 3600";
+          "for" = "0m";
+          summary = "{{ $labels.name }} joined the tailnet as {{ $labels.tag }}";
+        })
+
+        # Headscale writes JSON. A request says who made it and how it
+        # was answered, and what happens to a machine names it.
+        (logs.parse {
+          unit = "headscale.service";
+          format = "json";
+
+          fields = {
+            level = "level";
+            "http.method" = "method";
+            "http.uri" = "path";
+            "http.client" = "remote";
+            "http.status" = "status";
+            "vpn.node" = "\"node.name\"";
+            "vpn.event" = "message";
+          };
+        })
+
         (nixos.module (
           { config, pkgs, ... }:
           let
@@ -188,9 +220,24 @@ in
                 pkgs.jq
               ];
 
+              # What it found is served with the machine's metrics
+              # either way: who is on the tailnet, and what is wrong.
               text = ''
-                headscale nodes list --output json | jq --exit-status --raw-output \
-                  --slurpfile expected ${expected} --from-file ${./audit.jq}
+                nodes=$(headscale nodes list --output json)
+                metrics=${host-metrics.vars.textfiles}/vpn-audit.prom
+
+                jq -L ${./jq} --raw-output --slurpfile expected ${expected} \
+                  --from-file ${./jq}/metrics.jq <<< "$nodes" > "$metrics.next"
+
+                mv "$metrics.next" "$metrics"
+
+                findings=$(jq -L ${./jq} --raw-output --slurpfile expected ${expected} \
+                  --from-file ${./jq}/findings.jq <<< "$nodes")
+
+                if [ -n "$findings" ]; then
+                  echo "$findings"
+                  exit 1
+                fi
               '';
             };
           in
@@ -207,7 +254,6 @@ in
               serviceConfig = {
                 Type = "oneshot";
                 ExecStart = lib.getExe audit;
-                User = config.services.headscale.user;
               };
             };
 
@@ -215,8 +261,8 @@ in
               wantedBy = [ "timers.target" ];
 
               timerConfig = {
-                OnBootSec = "5m";
-                OnUnitActiveSec = "15m";
+                OnBootSec = "2m";
+                OnUnitActiveSec = "1m";
               };
             };
 
@@ -228,6 +274,15 @@ in
               settings = {
                 server_url = url;
                 metrics_listen_addr = "127.0.0.1:${toString metrics-port}";
+
+                # The proxy says who is asking. Without this every request
+                # is logged as coming from this machine.
+                trusted_proxies = [
+                  "127.0.0.1/32"
+                  "::1/128"
+                ];
+
+                log.format = "json";
 
                 policy = {
                   mode = "file";
@@ -249,6 +304,11 @@ in
                     region_code = zone.datacenter;
                     region_name = zone.datacenter;
                     stun_listen_addr = "[::]:${toString relay-port}";
+
+                    # The relay is reached over IPv4 alone. From inside its
+                    # name has no IPv6 address, and every machine said so
+                    # in its log several times a minute.
+                    ipv6 = "none";
                   };
                 };
 

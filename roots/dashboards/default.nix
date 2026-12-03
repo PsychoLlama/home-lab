@@ -83,6 +83,7 @@ in
       nova.services.relay.unit
       nova.services.storage.unit
       nova.services.sync.unit
+      nova.services.vpn.unit
     ];
   };
 }
