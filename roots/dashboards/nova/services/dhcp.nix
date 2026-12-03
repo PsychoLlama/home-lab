@@ -137,6 +137,22 @@ in
             title = "Leases";
 
             panels = [
+              (logs.records {
+                title = "Latest";
+                query = ''{_SYSTEMD_UNIT="kea-dhcp4-server.service"} dhcp.event:=DHCP4_LEASE_ALLOC'';
+
+                fields = [
+                  {
+                    name = "dhcp.mac";
+                    title = "MAC";
+                  }
+                  {
+                    name = "dhcp.address";
+                    title = "Address";
+                  }
+                ];
+              })
+
               (logs.table {
                 title = "Given";
 

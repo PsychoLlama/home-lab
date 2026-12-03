@@ -116,9 +116,69 @@ in
 
           {
             panels = [
-              (logs.lines {
+              (logs.records {
+                title = "Latest";
+                query = ''{_SYSTEMD_UNIT="caddy.service"} http.host:*'';
+                limit = 500;
+
+                fields = [
+                  {
+                    name = "http.status";
+                    title = "Status";
+                  }
+                  {
+                    name = "http.method";
+                    title = "Method";
+                  }
+                  {
+                    name = "http.host";
+                    title = "Name";
+                  }
+                  {
+                    name = "http.uri";
+                    title = "Path";
+                  }
+                  {
+                    name = "http.client";
+                    title = "Client";
+                  }
+                  {
+                    name = "http.duration";
+                    title = "Seconds";
+                  }
+                ];
+              })
+            ];
+          }
+
+          {
+            panels = [
+              (logs.records {
                 title = "Failed";
-                query = ''{_SYSTEMD_UNIT="caddy.service"} http.status:>=400 | format "<http.status> <http.method> <http.host><http.uri>" as _msg'';
+                query = ''{_SYSTEMD_UNIT="caddy.service"} http.status:>=400'';
+
+                fields = [
+                  {
+                    name = "http.status";
+                    title = "Status";
+                  }
+                  {
+                    name = "http.method";
+                    title = "Method";
+                  }
+                  {
+                    name = "http.host";
+                    title = "Name";
+                  }
+                  {
+                    name = "http.uri";
+                    title = "Path";
+                  }
+                  {
+                    name = "http.client";
+                    title = "Client";
+                  }
+                ];
               })
             ];
           }

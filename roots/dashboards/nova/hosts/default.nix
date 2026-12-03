@@ -71,6 +71,10 @@
       # cores, the GPU and more besides, all within a degree of it.
       processor = ''type=~"cpu-thermal|package-thermal"'';
 
+      # The same, on a machine whose thermal zones are named for its
+      # firmware's tables and say nothing of which is the processor.
+      package = ''chip=~"platform_coretemp.*", sensor="temp1"'';
+
       # Whole drives. A partition's bytes are its drive's too, and would
       # be counted twice.
       drives = ''device=~"nvme[0-9]+n[0-9]+|mmcblk[0-9]+|sd[a-z]+"'';
@@ -110,7 +114,7 @@
       traffic = over "sum" "8 * (rate(${of "node_network_receive_bytes_total" interfaces}[5m]) + rate(${of "node_network_transmit_bytes_total" interfaces}[5m]))";
 
       # The kernel reports Celsius.
-      temperature = "${over "max" (of "node_thermal_zone_temp" processor)} * 9/5 + 32";
+      temperature = "(${over "max" (of "node_thermal_zone_temp" processor)} or ${over "max" (of "node_hwmon_temp_celsius" package)}) * 9/5 + 32";
       drives.temperature = "${of "node_hwmon_temp_celsius" ''chip=~"nvme.*", sensor="temp1"''} * 9/5 + 32";
 
       failed = "${over "count" "${of "node_systemd_unit_state" ''state="failed"''} == 1"}";
