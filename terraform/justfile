@@ -1,16 +1,14 @@
-# List the recipes.
-[private]
-default:
-    @just --list
+set indentation := "  "
+set default-list
 
 # Generate what OpenTofu reads from Nix.
 build-inputs:
-    @nix build "..#terraform" -o config.json
+  @nix build "..#terraform" -o config.json
 
 # Show planned changes: `just terraform plan`.
 plan: build-inputs
-    tofu plan
+  tofu plan
 
 # Apply changes (runs plan first).
 apply: build-inputs
-    tofu apply
+  tofu apply
