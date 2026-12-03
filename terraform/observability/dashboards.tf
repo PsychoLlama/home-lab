@@ -28,3 +28,8 @@ resource "grafana_dashboard" "dashboard" {
   folder      = each.value.folder == null ? null : merge(grafana_folder.folder, grafana_folder.subfolder)[each.value.folder].uid
   config_json = jsonencode(each.value.json)
 }
+
+# What Grafana opens to.
+resource "grafana_organization_preferences" "preferences" {
+  home_dashboard_uid = grafana_dashboard.dashboard["hosts"].uid
+}
