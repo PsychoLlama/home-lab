@@ -281,7 +281,7 @@ in
         assert "vpn_audit_findings 1" in server.succeed("cat /run/metrics/vpn-audit.prom")
 
       with subtest("the internet finds only what a machine asks for"):
-        for path in ["/", "/health", "/register/anything", "/auth/anything", "/api/v1/node", "/swagger", "/windows", "/verify"]:
+        for path in ["/", "/health", "/register/anything", "/auth/anything", "/api/v1/node", "/swagger", "/windows", "/verify", "/bootstrap-dns"]:
           status = laptop.succeed(
             f"curl --silent --cacert ${authority} --output /dev/null --write-out '%{{http_code}}' https://${name}{path}"
           )

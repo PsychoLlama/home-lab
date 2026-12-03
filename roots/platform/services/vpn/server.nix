@@ -109,10 +109,11 @@ in
         # Only what a machine asks of it: its key, the control connection
         # and the relay. The rest is for registering by hand, and for an
         # API nothing here uses: pages and endpoints the internet has no
-        # business finding.
+        # business finding. Nor `/bootstrap-dns`, which answers with the
+        # name as this machine resolves it: its address in the datacenter.
         (ingress.public {
           name = "${input.subdomain}.${zone.domain}";
-          path = "/key|/ts2021|/derp(/probe|/latency-check)?|/bootstrap-dns";
+          path = "/key|/ts2021|/derp(/probe|/latency-check)?";
           backend = {
             host = name;
             inherit port;
