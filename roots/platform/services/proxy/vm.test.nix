@@ -150,12 +150,15 @@ in
 
       with subtest("metrics are served without the admin API"):
         metrics = ${toString proxy.vars.metrics-port}
-        assert "caddy_" in client.succeed(f"curl --silent --fail --max-time 10 http://{trusted}:{metrics}/metrics")
+        assert "caddy_" in proxy.succeed(f"curl --silent --fail --max-time 10 http://localhost:{metrics}/metrics")
 
-        status = client.succeed(
-          f"curl --silent --max-time 10 --output /dev/null --write-out '%{{http_code}}' http://{trusted}:{metrics}/config/"
+        status = proxy.succeed(
+          f"curl --silent --max-time 10 --output /dev/null --write-out '%{{http_code}}' http://localhost:{metrics}/config/"
         )
         assert status == "404", status
+
+        # They are scraped on the machine, and served to nobody else.
+        client.fail(f"curl --silent --max-time 10 http://{trusted}:{metrics}/metrics")
 
         # The admin API is there, and answers nobody else.
         admin = ${toString proxy.vars.admin-port}

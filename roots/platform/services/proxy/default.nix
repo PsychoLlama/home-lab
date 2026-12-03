@@ -221,7 +221,7 @@ in
                     # Prometheus metrics, and nothing else of the admin
                     # API they used to be read from.
                     metrics = {
-                      listen = [ ":${toString metrics-port}" ];
+                      listen = [ "localhost:${toString metrics-port}" ];
                       automatic_https.disable = true;
 
                       routes = [

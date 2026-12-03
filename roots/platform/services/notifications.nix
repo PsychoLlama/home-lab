@@ -84,7 +84,7 @@ in
             }
             // lib.optionalAttrs input.metrics {
               enable-metrics = true;
-              metrics-listen-http = "0.0.0.0:${toString metrics-port}";
+              metrics-listen-http = "127.0.0.1:${toString metrics-port}";
             };
           };
         })

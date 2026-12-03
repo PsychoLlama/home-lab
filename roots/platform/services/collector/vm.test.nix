@@ -1,4 +1,5 @@
 {
+  lib,
   rhizome,
   host,
   root,
@@ -55,7 +56,9 @@ in
       host-metrics.unit
       collector.unit
 
+      # Served to the server too, as a device would.
       (nixos.module {
+        services.prometheus.exporters.node.listenAddress = lib.mkForce "0.0.0.0";
         networking.firewall.allowedTCPPorts = [ host-metrics.vars.port ];
       })
     ])

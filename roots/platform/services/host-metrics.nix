@@ -35,6 +35,9 @@ in
             enabledCollectors = [ "systemd" ];
             extraFlags = [ "--collector.textfile.directory=${textfiles}" ];
             inherit port;
+
+            # Whoever scrapes it is on this machine.
+            listenAddress = "127.0.0.1";
           };
 
           systemd.tmpfiles.rules = [ "d ${textfiles} 0755 root root" ];

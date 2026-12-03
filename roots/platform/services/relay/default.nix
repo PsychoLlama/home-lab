@@ -99,7 +99,7 @@ in
 
         config = (unstable.formats.toml { }).generate "iroh-relay.toml" {
           http_bind_addr = "[::1]:${toString http-port}";
-          metrics_bind_addr = "[::]:${toString metrics-port}";
+          metrics_bind_addr = "[::1]:${toString metrics-port}";
           enable_quic_addr_discovery = true;
 
           # Whoever holds the token. It is read from the environment as

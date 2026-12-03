@@ -331,7 +331,7 @@ in
                   cache ${ttl}
 
                   ${lib.optionalString input.metrics ''
-                    prometheus 0.0.0.0:${toString metrics-port}
+                    prometheus 127.0.0.1:${toString metrics-port}
                   ''}
 
                   hosts ${if hosts == null then pkgs.emptyFile else hosts} {

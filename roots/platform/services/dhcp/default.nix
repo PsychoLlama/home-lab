@@ -130,6 +130,7 @@ in
             services.prometheus.exporters.kea = lib.mkIf input.metrics {
               enable = true;
               port = metrics-port;
+              listenAddress = "127.0.0.1";
               targets = [ "http://localhost:8000" ];
             };
 
