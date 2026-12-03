@@ -57,7 +57,11 @@ in
           # Every machine also carries a tag of its own name, so access can
           # be granted to one machine: `tag:nas-001`.
           vpn.nodes = lib.listToAttrs (
-            map (node: lib.nameValuePair node.name { tags = node.tags ++ [ node.name ]; }) nodes
+            map (node: lib.nameValuePair node.name { tags = node.tags ++ [ node.name ]; }) (
+              # Terraform looks each one up by name, and a device is not
+              # known to Tailscale by the name it has here.
+              lib.filter (node: node.kind == "host") nodes
+            )
           );
 
           ingress = {

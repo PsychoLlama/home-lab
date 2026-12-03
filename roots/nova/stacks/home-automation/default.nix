@@ -16,7 +16,7 @@ let
     secrets
     ;
   inherit (host) nixos;
-  inherit (platform.services) logs vpn;
+  inherit (platform.services) logs proxy vpn;
   inherit (home-automation.vars) port token;
 in
 
@@ -46,6 +46,13 @@ in
       in
       [
         (vpn.tag "home-automation")
+
+        # It posts what it has to say to ntfy, at the proxy.
+        (vpn.server.grant {
+          from.role = "home-automation";
+          to.role = "ingress";
+          ports = [ proxy.vars.port ];
+        })
 
         (ingress.private {
           name = address;

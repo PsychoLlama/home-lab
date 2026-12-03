@@ -24,6 +24,7 @@ let
     ingest
     logs
     monitoring
+    proxy
     volumes
     vpn
     ;
@@ -91,6 +92,21 @@ in
       }:
       [
         (vpn.tag "monitoring")
+
+        # Alerts are posted to ntfy, at the proxy.
+        (vpn.server.grant {
+          from.role = "monitoring";
+          to.role = "ingress";
+          ports = [ proxy.vars.port ];
+        })
+
+        # Every machine sends its metrics and logs here: the one thing
+        # each is let in for.
+        (vpn.server.grant {
+          from.kind = "host";
+          to.node = name;
+          ports = [ ingest.vars.ports.ingest ];
+        })
 
         # The sensors can't send for themselves, and are scraped from here.
         (collector.remote true)

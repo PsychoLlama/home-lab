@@ -15,9 +15,25 @@ let
   inherit (platform) datacenter;
   inherit (platform.services) dns proxy vpn;
   inherit (ingress.private.vars) cloudflare-token;
+  inherit (ingress.private.lib) reach;
 in
 
 {
+  /**
+    The way through the tailnet from the proxy to a route's backend.
+
+    # Type
+
+    ```
+    reach :: Route -> Grant
+    ```
+  */
+  lib.reach = route: {
+    from.role = "ingress";
+    to.node = route.backend.host;
+    ports = [ route.backend.port ];
+  };
+
   # Cloudflare API token, for the zone's DNS.
   # Create at: https://dash.cloudflare.com/profile/api-tokens
   # Permissions: Zone DNS Edit + Zone Read for selfhosted.city
@@ -38,6 +54,10 @@ in
       }:
       [
         (vpn.tag "ingress")
+
+        # The proxy reaches each backend on the machine it runs on, and
+        # nowhere else.
+        (vpn.server.grant.each (map reach routes))
 
         # A CNAME for each name served, pointing at this machine's MagicDNS
         # name. A wildcard would be simpler, but it swallows the whole

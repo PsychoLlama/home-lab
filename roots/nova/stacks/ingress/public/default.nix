@@ -5,6 +5,7 @@
   lib,
   platform,
   types,
+  root,
   self,
   define,
   ...
@@ -18,6 +19,7 @@ let
     dynamic-dns
     gateway
     proxy
+    vpn
     ;
 in
 
@@ -37,11 +39,17 @@ in
       ];
   };
 
-  # Every public route is served here, so its name leads here.
+  # Every public route is served here, so its name leads here, and the
+  # proxy is let through to its backend.
   names = define.component {
     uses.routes = platform.ingress.public;
 
-    provides = { routes }: [ (dynamic-dns.name.each (lib.unique (map (route: route.name) routes))) ];
+    provides =
+      { routes }:
+      [
+        (dynamic-dns.name.each (lib.unique (map (route: route.name) routes)))
+        (vpn.server.grant.each (map root.stacks.ingress.private.lib.reach routes))
+      ];
   };
 
   unit = define.group (input: {

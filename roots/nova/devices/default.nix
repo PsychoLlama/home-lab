@@ -6,6 +6,8 @@ let
   inherit (root.devices)
     access-point
     hue-bridge
+    laptop
+    phone
     sensors
     withings
     xbox
@@ -17,6 +19,8 @@ in
     includes = [
       access-point.unit
       hue-bridge.unit
+      laptop.unit
+      phone.unit
       xbox.unit
 
       sensors.esp-001.unit

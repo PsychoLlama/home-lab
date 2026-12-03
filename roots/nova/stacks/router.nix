@@ -69,6 +69,13 @@ in
       [
         (vpn.tag "router")
 
+        # Everyone asks the router for the lab's names.
+        (vpn.server.grant {
+          from.everyone = true;
+          to.role = "router";
+          ports = [ 53 ];
+        })
+
         (ingress.private {
           name = "unifi.${zone.domain}";
           backend = {
