@@ -15,7 +15,12 @@ let
   t = types;
   client = self;
   inherit (platform) datacenter secrets;
-  inherit (platform.services) ingest logs monitoring;
+  inherit (platform.services)
+    ingest
+    logs
+    monitoring
+    vpn
+    ;
 in
 
 {
@@ -40,6 +45,9 @@ in
       # Each machine's SSH host keys, by its name.
       hosts = t.attrs-of secrets.keys.type;
 
+      # Where the tailnet's server is reached, for whoever joins.
+      vpn = vpn.server.url.type;
+
       # Where OpenTelemetry is sent, a URL for each kind.
       otlp = {
         metrics = t.str;
@@ -52,6 +60,7 @@ in
     uses = {
       inherit (datacenter) host-domain;
       inherit (ingest) server;
+      inherit (vpn.server) url;
       hosts = client.host;
     };
 
@@ -59,6 +68,7 @@ in
       {
         host-domain,
         server,
+        url,
         hosts,
       }:
       let
@@ -69,6 +79,7 @@ in
       [
         (client.lab {
           inherit host-domain;
+          vpn = url;
           hosts = lib.listToAttrs (map (machine: lib.nameValuePair machine.name machine.keys) hosts);
 
           otlp = {
