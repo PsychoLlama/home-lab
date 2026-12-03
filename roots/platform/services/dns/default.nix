@@ -59,6 +59,11 @@ in
 
       value = t.str;
       ttl = t.default t.str ttl;
+
+      # Answered to whoever asks this server, and left out of what
+      # split-horizon resolvers delegate to it: an address that only
+      # leads somewhere from inside the datacenter.
+      lan-only = t.default t.bool false;
     };
   };
 
@@ -122,7 +127,7 @@ in
 
     /**
       The names a DNS server answers for, as suffixes: one entry per
-      record, and a zone in `whole` as itself. Such a zone has no names
+      record that is not `lan-only`, and a zone in `whole` as itself. Such a zone has no names
       anywhere else for the suffix to shadow, and those it has come and
       go without the list changing.
 
@@ -137,16 +142,19 @@ in
       lib.unique (
         lib.concatLists (
           lib.mapAttrsToList (
-            zone:
-            map (
-              record:
-              # A wildcard claims the whole zone, and "@" *is* the zone. Both
-              # collapse to the zone name, which still suffix-matches.
-              if lib.elem zone whole || record.name == "*" || record.name == "@" then
-                zone
-              else
-                "${record.name}.${zone}"
-            )
+            zone: records:
+            map
+              (
+                record:
+                # A wildcard claims the whole zone, and "@" *is* the zone. Both
+                # collapse to the zone name, which still suffix-matches.
+                if lib.elem zone whole || record.name == "*" || record.name == "@" then
+                  zone
+                else
+                  "${record.name}.${zone}"
+              )
+              # A resolver elsewhere is better off with the public answer.
+              (lib.filter (record: !(record.lan-only or false)) records)
           ) zones
         )
       );

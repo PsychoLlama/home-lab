@@ -1,4 +1,4 @@
-# Ingress, private and public, and the iroh relay.
+# Ingress, private and public, the iroh relay, and the tailnet's server.
 {
   host,
   platform,
@@ -29,6 +29,7 @@ in
 
         (stacks.ingress.public.unit { interface = "end0"; })
         stacks.relay.unit
+        stacks.tailnet.unit
         stacks.dynamic-dns.unit
 
         (nixos.module {

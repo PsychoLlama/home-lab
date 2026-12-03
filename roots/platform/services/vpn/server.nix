@@ -1,0 +1,217 @@
+# The tailnet's coordination server: Headscale. It tells every machine
+# who else is on the tailnet and what each may reach, and relays for two
+# that cannot reach each other directly.
+#
+# It holds identity and nothing else: which key a machine joined with, and
+# the address it was given. Who reaches whom is a file written here, and
+# Headscale refuses to change it any other way.
+#
+# It is served from behind the proxy, under a public name. The proxy
+# reaches it over loopback: nothing on the way to it may need the tailnet.
+{
+  lib,
+  types,
+  host,
+  root,
+  self,
+  define,
+  ...
+}:
+
+let
+  t = types;
+  vpn.server = self;
+  inherit (root)
+    datacenter
+    firewall
+    ingress
+    metrics
+    network
+    test
+    ;
+  inherit (host) nixos;
+  inherit (root.services) dns;
+  inherit (root.services.vpn) node policy;
+
+  inherit (vpn.server.vars)
+    port
+    metrics-port
+    relay-port
+    input-type
+    ;
+in
+
+{
+  vars = {
+    # Where the proxy finds it, on this machine alone.
+    port = 8087;
+
+    metrics-port = 9097;
+
+    # STUN, which machines ask to learn how the internet sees them.
+    relay-port = 3478;
+
+    # What both `main` and `unit` take.
+    input-type = {
+      # The name it is reached under, inside the datacenter's domain.
+      subdomain = t.str;
+
+      # The domain machines on the tailnet are named under.
+      tailnet = t.str;
+
+      # The tailnet address of whatever answers for the lab's names.
+      resolver = t.str;
+    };
+  };
+
+  # A way through the tailnet. Nothing reaches anything without one.
+  grant = define.collection {
+    scope = datacenter.scope;
+
+    type = {
+      from = policy.vars.party;
+      to = policy.vars.party;
+
+      # Every port, left out.
+      ports = t.optional (t.list t.int);
+    };
+  };
+
+  # Who may leave for the internet through a machine that offers the way.
+  egress = define.collection {
+    scope = datacenter.scope;
+    type = policy.vars.party;
+  };
+
+  # What the server asks of the rest of the lab. Kept apart from `main`,
+  # which reads the names the lab answers for: a record stated there
+  # would be one of them.
+  offers = define.component (input: {
+    type = { inherit (input-type) subdomain; };
+
+    uses = {
+      inherit (datacenter) zone;
+      inherit (host) name;
+      inherit (network) address;
+    };
+
+    provides =
+      {
+        zone,
+        name,
+        address,
+      }:
+      [
+        (ingress.public {
+          name = "${input.subdomain}.${zone.domain}";
+          backend = {
+            host = name;
+            inherit port;
+          };
+        })
+
+        # From inside, the name leads straight to the machine. The public
+        # answer is the house's own address, which IPv4 cannot reach from
+        # within, and needs the internet to be learned at all.
+        (dns.record {
+          zone = zone.domain;
+          type = "A";
+          name = input.subdomain;
+          value = address;
+          lan-only = true;
+        })
+      ];
+  });
+
+  main = define.component (input: {
+    type = input-type;
+
+    uses = {
+      inherit (datacenter) zone;
+      inherit (host) name;
+      inherit (dns) authority;
+      nodes = node;
+      grants = vpn.server.grant;
+      egress = vpn.server.egress;
+    };
+
+    provides =
+      {
+        zone,
+        name,
+        authority,
+        nodes,
+        grants,
+        egress,
+      }:
+      [
+        (test.vm ./vm.test.nix)
+
+        (metrics.scrape {
+          job = "headscale";
+          host = name;
+          port = metrics-port;
+        })
+
+        (firewall.udp { port = relay-port; })
+
+        (nixos.module (
+          { pkgs, ... }:
+          {
+            services.headscale = {
+              enable = true;
+              address = "127.0.0.1";
+              inherit port;
+
+              settings = {
+                server_url = "https://${input.subdomain}.${zone.domain}";
+                metrics_listen_addr = "127.0.0.1:${toString metrics-port}";
+
+                policy = {
+                  mode = "file";
+
+                  path = (pkgs.formats.json { }).generate "policy.json" (
+                    policy.lib.compile { inherit nodes grants egress; }
+                  );
+                };
+
+                # The lab relays for itself. With the house offline there
+                # is nothing left to reach, so a relay elsewhere would
+                # carry nothing.
+                derp = {
+                  urls = [ ];
+
+                  server = {
+                    enabled = true;
+                    region_id = 900;
+                    region_code = zone.datacenter;
+                    region_name = zone.datacenter;
+                    stun_listen_addr = "[::]:${toString relay-port}";
+                  };
+                };
+
+                dns = {
+                  magic_dns = true;
+                  base_domain = input.tailnet;
+
+                  # A machine keeps the resolver it has, and asks the
+                  # lab's only for the names the lab answers.
+                  override_local_dns = false;
+                  nameservers.split = lib.genAttrs authority.suffixes (_: [ input.resolver ]);
+                };
+              };
+            };
+          }
+        ))
+      ];
+  });
+
+  unit = define.group (input: {
+    type = input-type;
+
+    includes = [
+      (vpn.server.main input)
+      (vpn.server.offers { inherit (input) subdomain; })
+    ];
+  });
+}

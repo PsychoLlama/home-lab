@@ -16,6 +16,12 @@ in
           { name = "@"; }
           { name = "*"; }
           { name = "ingress"; }
+
+          # Answered here, and delegated by nobody.
+          {
+            name = "inside";
+            lan-only = true;
+          }
         ];
 
         "host.services.test" = [ { name = "custom-record"; } ];
