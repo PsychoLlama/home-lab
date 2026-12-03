@@ -15,6 +15,7 @@ let
     timeseries = 8;
     heatmap = 8;
     "logs.lines" = 12;
+    "logs.records" = 10;
     "logs.table" = 8;
   };
 in

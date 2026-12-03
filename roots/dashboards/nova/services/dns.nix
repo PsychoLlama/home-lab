@@ -268,6 +268,35 @@ in
 
           {
             panels = [
+              (logs.records {
+                title = "Latest";
+                query = ''{_SYSTEMD_UNIT="coredns.service"} dns.name:*'';
+                limit = 500;
+
+                fields = [
+                  {
+                    name = "dns.type";
+                    title = "Type";
+                  }
+                  {
+                    name = "dns.name";
+                    title = "Name";
+                  }
+                  {
+                    name = "dns.client";
+                    title = "Client";
+                  }
+                  {
+                    name = "dns.rcode";
+                    title = "Code";
+                  }
+                ];
+              })
+            ];
+          }
+
+          {
+            panels = [
               (logs.lines {
                 title = "Logs";
                 query = ''{_SYSTEMD_UNIT="coredns.service"} !dns.name:*'';

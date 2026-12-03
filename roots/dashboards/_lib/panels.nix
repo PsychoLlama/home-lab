@@ -224,6 +224,28 @@ in
     };
 
     /**
+      A panel listing what a LogsQL query finds, newest first, a row
+      for each entry and a column for each of `fields`, after when it
+      was: at most `limit` of them. For entries whose fields say more
+      than their line does.
+
+      # Type
+
+      ```
+      logs.records :: { title :: String, query :: String, fields :: [{ name :: String, title :: String }], limit? :: Int, width? :: Int } -> Panel
+      ```
+    */
+    records = panel "logs.records" {
+      query = t.str;
+      limit = t.default t.int 100;
+
+      fields = t.list {
+        name = t.str;
+        title = t.str;
+      };
+    };
+
+    /**
       A panel listing what a LogsQL query counts: one ending in `stats
       by`, a row for each set of the fields it is by. `labels` are the
       fields shown, and `values` the numbers beside them, each named as

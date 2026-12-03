@@ -328,6 +328,96 @@ let
       };
     };
 
+    "logs.records" =
+      panel:
+      let
+        shown = [
+          {
+            name = "Time";
+            title = "Time";
+          }
+        ]
+        ++ panel.fields;
+      in
+      {
+        type = "table";
+        datasource = logs;
+
+        # Only the fields shown are asked for.
+        targets = [
+          {
+            datasource = logs;
+            expr = "${panel.query} | fields _time, ${
+              lib.concatMapStringsSep ", " (field: field.name) panel.fields
+            }";
+            queryType = "instant";
+            maxLines = panel.limit;
+            refId = "A";
+          }
+        ];
+
+        fieldConfig = {
+          defaults = { };
+
+          overrides = [
+            {
+              matcher = {
+                id = "byName";
+                options = "Time";
+              };
+
+              properties = [
+                {
+                  id = "custom.width";
+                  value = 180;
+                }
+              ];
+            }
+          ];
+        };
+
+        # An entry arrives as a time, a line, and its fields folded
+        # into one column. They are unfolded, a column each.
+        transformations = [
+          {
+            id = "extractFields";
+
+            options = {
+              source = "labels";
+              format = "json";
+            };
+          }
+
+          {
+            id = "filterFieldsByName";
+            options.include.names = map (column: column.name) shown;
+          }
+
+          {
+            id = "organize";
+
+            options = {
+              indexByName = lib.listToAttrs (
+                lib.imap0 (index: column: lib.nameValuePair column.name index) shown
+              );
+
+              renameByName = lib.listToAttrs (map (column: lib.nameValuePair column.name column.title) shown);
+            };
+          }
+
+          {
+            id = "sortBy";
+
+            options.sort = [
+              {
+                field = "Time";
+                desc = true;
+              }
+            ];
+          }
+        ];
+      };
+
     "logs.table" =
       panel:
       let
