@@ -152,24 +152,21 @@ in
       ];
   };
 
-  # The machine's address is its own: DHCP leases it to nobody else.
-  reserved = define.component {
-    uses = { inherit (network) address mac; };
-    provides = { address, mac }: [ (services.dhcp.reservation { inherit address mac; }) ];
-  };
-
   instance = host.scope.instance (input: {
     label = input.name;
 
     type = {
       name = host.name.type;
 
-      # Only for a machine that keeps one. The rest take whatever DHCP
-      # leases them, and are found by name.
-      address = t.optional network.address.type;
+      # The network its primary interface is on. The machine says which
+      # address of it is its own, with `network.static-ip`.
+      network = t.default network.primary.type "datacenter";
 
-      # Of the interface that has it. DHCP reserves the address for it,
-      # and the gateway knows the machine by it over IPv6.
+      # The primary interface, for a machine that configures it.
+      interface = t.optional network.interface.type;
+
+      # Of the primary interface, for a machine the gateway lets the
+      # internet through to: it is known by it over IPv6.
       mac = t.optional network.mac.type;
       keys = t.default secrets.keys.type [ ];
 
@@ -179,9 +176,9 @@ in
 
     includes = [
       (host.name input.name)
-      (lib.optional (input.address != null) (network.address input.address))
+      (network.primary input.network)
+      (lib.optional (input.interface != null) (network.interface input.interface))
       (lib.optional (input.mac != null) (network.mac input.mac))
-      (lib.optional (input.address != null && input.mac != null) hosts.reserved)
       (secrets.keys input.keys)
 
       (client.host {

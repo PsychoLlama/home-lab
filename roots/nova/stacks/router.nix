@@ -1,5 +1,5 @@
-# Turns a machine into the lab's router: gateway, DHCP, DNS, service
-# discovery, and the controller for the access point.
+# Turns a machine into the lab's router: gateway, DHCP, DNS, and the
+# controller for the access point.
 #
 # The network interfaces MUST exist under the names in `interfaces`. Name
 # them with udev on the host before adopting this.
@@ -25,7 +25,6 @@ let
 
   inherit (platform.services)
     dhcp
-    discovery
     dns
     gateway
     wifi
@@ -101,7 +100,7 @@ in
         })
 
         (nixos.module (
-          { config, pkgs, ... }:
+          { pkgs, ... }:
 
           {
             deployment.tags = [ "router" ];
@@ -111,7 +110,6 @@ in
               pkgs.conntrack-tools # Inspect active connection states
               pkgs.doggo # DNS testing
               pkgs.tcpdump # Inspect traffic (used with Wireshark)
-              config.services.etcd.package # For probing dynamic DNS records
             ];
 
             # VLANs are sent by the WAP (a UniFi U6 Lite).
@@ -188,9 +186,6 @@ in
           "datacenter"
         ];
       })
-
-      # Powers host and service discovery.
-      (discovery.unit { metrics = true; })
 
       (dhcp.unit {
         inherit interfaces;

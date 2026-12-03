@@ -1,7 +1,26 @@
 { root, ... }:
 
 let
-  inherit (root.network.lib.v4) host parse;
+  inherit (root.network.lib) address claims;
+  inherit (root.network.lib.v4) host number parse;
+
+  # A network that keeps 1-99, with its gateway at 1.
+  networks.lan = {
+    subnet.cidr = "10.0.1.0/24";
+    gateway = "10.0.1.1";
+    static = 100;
+  };
+
+  claim = file: value: {
+    inherit file;
+
+    value = {
+      network = "lan";
+      name = null;
+      mac = null;
+    }
+    // value;
+  };
 in
 
 {
@@ -165,6 +184,150 @@ in
     expectedError = {
       type = "ThrownError";
       msg = "host 256 is outside '10.0.1.1/24'";
+    };
+  };
+
+  # The way back from an address to where it is in its subnet.
+  testNumbersAnAddress = {
+    expr = number "10.0.4.9/22" "10.0.5.44";
+    expected = 300;
+  };
+
+  testRejectsNumberOfAnAddressOutsideTheSubnet = {
+    expr = number "10.0.1.1/24" "10.0.2.1";
+
+    expectedError = {
+      type = "ThrownError";
+      msg = "address 10.0.2.1 is outside '10.0.1.1/24'";
+    };
+  };
+
+  testClaimsAnAddressByNumber = {
+    expr = address networks {
+      network = "lan";
+      host = 99;
+    };
+
+    expected = "10.0.1.99";
+  };
+
+  # DHCP leases from here up, and would lease this one to somebody else.
+  testRejectsClaimAmongThePools = {
+    expr = address networks {
+      network = "lan";
+      host = 100;
+    };
+
+    expectedError = {
+      type = "ThrownError";
+      msg = "host 100 of `lan` is not static: it keeps 1-99";
+    };
+  };
+
+  # The network address is nobody's.
+  testRejectsClaimToTheNetworkAddress = {
+    expr = address networks {
+      network = "lan";
+      host = 0;
+    };
+
+    expectedError = {
+      type = "ThrownError";
+      msg = "host 0 of `lan` is not static";
+    };
+  };
+
+  testRejectsClaimToTheGateway = {
+    expr = address networks {
+      network = "lan";
+      host = 1;
+    };
+
+    expectedError = {
+      type = "ThrownError";
+      msg = "host 1 of `lan` is its gateway";
+    };
+  };
+
+  testRejectsClaimToAnUnknownNetwork = {
+    expr = address networks {
+      network = "wan";
+      host = 2;
+    };
+
+    expectedError = {
+      type = "ThrownError";
+      msg = "`wan` is not a network in this datacenter";
+    };
+  };
+
+  # The same number of another network is another address.
+  testKeepsClaimsThatDoNotMeet = {
+    expr = map (claim: claim.host) (claims [
+      (claim ./a.nix { host = 2; })
+      (claim ./b.nix { host = 3; })
+
+      (claim ./c.nix {
+        network = "far";
+        host = 2;
+      })
+    ]);
+
+    expected = [
+      2
+      3
+      2
+    ];
+  };
+
+  testRejectsTwoClaimsToOneNumber = {
+    expr = claims [
+      (claim ./a.nix { host = 2; })
+      (claim ./b.nix { host = 2; })
+    ];
+
+    expectedError = {
+      type = "ThrownError";
+      msg = "host 2 of `lan` is claimed by .*/a.nix and .*/b.nix";
+    };
+  };
+
+  testRejectsTwoClaimsToOneName = {
+    expr = claims [
+      (claim ./a.nix {
+        host = 2;
+        name = "web";
+      })
+
+      (claim ./b.nix {
+        host = 3;
+        name = "web";
+      })
+    ];
+
+    expectedError = {
+      type = "ThrownError";
+      msg = "name web is claimed by";
+    };
+  };
+
+  # However it was written: DHCP tells no case apart.
+  testRejectsTwoClaimsToOneMacAddress = {
+    expr = claims [
+      (claim ./a.nix {
+        host = 2;
+        mac = "AA:BB:CC:00:00:01";
+      })
+
+      (claim ./b.nix {
+        host = 3;
+        mac = "aa:bb:cc:00:00:01";
+      })
+    ];
+
+    expectedError = {
+      type = "ThrownError";
+      msg = "MAC address aa:bb:cc:00:00:01 is claimed by";
     };
   };
 }

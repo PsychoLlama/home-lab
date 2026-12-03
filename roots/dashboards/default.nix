@@ -75,7 +75,6 @@ in
       nova.hosts.overview.unit
 
       nova.services.dhcp.unit
-      nova.services.discovery.unit
       nova.services.dns.unit
       nova.services.home-automation.unit
       nova.services.monitoring.unit

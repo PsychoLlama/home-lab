@@ -1,6 +1,5 @@
 # The lab's DNS server: CoreDNS. Serves the records the datacenter's
-# machines publish, hosts found by service discovery, a hosts file, and
-# forwards the rest.
+# machines publish, a hosts file, and forwards the rest.
 {
   lib,
   types,
@@ -22,7 +21,7 @@ let
     test
     ;
   inherit (host) nixos;
-  inherit (root.services) discovery logs;
+  inherit (root.services) logs;
 
   inherit (dns.vars) ttl metrics-port;
 in
@@ -122,27 +121,31 @@ in
       .${upstream.method};
 
     /**
-      The names a DNS server answers for, as suffixes: every discovery
-      zone, plus one entry per record.
+      The names a DNS server answers for, as suffixes: one entry per
+      record, and a zone in `whole` as itself. Such a zone has no names
+      anywhere else for the suffix to shadow, and those it has come and
+      go without the list changing.
 
       # Type
 
       ```
-      authoritative :: { discovery :: [String], zones :: { [String] :: [Record] } } -> [String]
+      authoritative :: { whole :: [String], zones :: { [String] :: [Record] } } -> [String]
       ```
     */
     authoritative =
-      { discovery, zones }:
+      { whole, zones }:
       lib.unique (
-        discovery
-        ++ lib.concatLists (
+        lib.concatLists (
           lib.mapAttrsToList (
             zone:
             map (
               record:
               # A wildcard claims the whole zone, and "@" *is* the zone. Both
               # collapse to the zone name, which still suffix-matches.
-              if record.name == "*" || record.name == "@" then zone else "${record.name}.${zone}"
+              if lib.elem zone whole || record.name == "*" || record.name == "@" then
+                zone
+              else
+                "${record.name}.${zone}"
             )
           ) zones
         )
@@ -182,8 +185,7 @@ in
     uses = {
       inherit (host) name;
       inherit (network) address;
-      inherit (datacenter) networks;
-      inherit (discovery) registry;
+      inherit (datacenter) networks host-domain;
       inherit (dns) hosts;
       records = dns.record;
     };
@@ -193,7 +195,7 @@ in
         name,
         address,
         networks,
-        registry,
+        host-domain,
         hosts,
         records,
       }:
@@ -246,8 +248,9 @@ in
         (dns.authority {
           host = name;
 
+          # The datacenter's machines and devices are named nowhere else.
           suffixes = dns.lib.authoritative {
-            discovery = lib.optional (registry != null) registry.zone;
+            whole = [ host-domain ];
             inherit zones;
           };
         })
@@ -318,22 +321,6 @@ in
 
                   nsid ${config.networking.fqdnOrHostName}
                 }
-
-                ${lib.optionalString (registry != null) ''
-                  # Discovery zones get their own server block to avoid being
-                  # shadowed by wildcard zones in parent domains.
-                  ${registry.zone} {
-                    import common
-                    cache ${ttl}
-
-                    etcd {
-                      path ${registry.path}
-                      fallthrough
-                    }
-
-                    ${forwards}
-                  }
-                ''}
 
                 ${lib.concatStrings (
                   lib.mapAttrsToList (zone: records: ''

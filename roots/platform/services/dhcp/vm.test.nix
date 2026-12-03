@@ -6,12 +6,11 @@
 }:
 
 let
-  inherit (root) test;
+  inherit (root) network test;
   inherit (host) nixos;
   inherit (root.services) dhcp dns;
 
   gateway = "10.0.5.3";
-  reserved = "10.0.5.68";
   reserved-mac = "02:00:00:00:00:68";
 in
 
@@ -21,6 +20,7 @@ in
       {
         networks.test = {
           cidr = "${gateway}/24";
+          static = 20;
           ipv6.subnet-id = 0;
           pools = [
             {
@@ -35,8 +35,9 @@ in
           (dhcp.unit { interfaces.test = "eth1"; })
           (dns.nameserver gateway)
 
-          (dhcp.reservation {
-            address = reserved;
+          (network.device {
+            network = "test";
+            host = 8;
             mac = reserved-mac;
           })
 
@@ -130,6 +131,6 @@ in
 
       with subtest("reservations are given to recognized hosts"):
         reserved.start()
-        reserved.wait_until_succeeds("ip addr show eth1 | grep -q '10.0.5.68/24'")
+        reserved.wait_until_succeeds("ip addr show eth1 | grep -q '10.0.5.8/24'")
     '';
 }

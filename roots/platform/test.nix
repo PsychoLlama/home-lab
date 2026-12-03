@@ -62,15 +62,23 @@ in
     type = {
       name = host.name.type;
 
-      # Needed only by units that tell others where the machine is.
-      address = t.default network.address.type "192.0.2.1";
+      # Needed only by units that tell others where the machine is. Null
+      # for a machine that works out its own, with `network.static-ip`.
+      address = t.default (t.optional network.address.type) "192.0.2.1";
+
+      # Needed only by a machine that works out its own address: the
+      # network it is on, and the interface.
+      network = t.optional network.primary.type;
+      interface = t.optional network.interface.type;
     };
 
     label = input.name;
 
     includes = [
       (host.name input.name)
-      (network.address input.address)
+      (lib.optional (input.address != null) (network.address input.address))
+      (lib.optional (input.network != null) (network.primary input.network))
+      (lib.optional (input.interface != null) (network.interface input.interface))
       firewall.unit
       test.collect
 

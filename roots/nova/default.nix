@@ -22,8 +22,9 @@ in
 
 {
   /**
-    A network named by its gateway's address, handing out the hosts from
-    `first` to `last`.
+    A network named by its gateway's address. The host numbers below
+    `static` are kept by whoever claims one, and DHCP hands out the rest,
+    up to `last`.
 
     `subnet-id` is the network's /64 of the IPv6 prefix the ISP delegates.
     A stingy ISP delegates few, and the lowest numbers are served first:
@@ -32,22 +33,22 @@ in
     # Type
 
     ```
-    network :: { cidr :: String, first :: Int, last :: Int, subnet-id :: Int } -> { cidr :: String, pools :: [Pool], ipv6 :: { subnet-id :: Int } }
+    network :: { cidr :: String, static :: Int, last :: Int, subnet-id :: Int } -> { cidr :: String, static :: Int, pools :: [Pool], ipv6 :: { subnet-id :: Int } }
     ```
   */
   lib.network =
     {
       cidr,
-      first,
+      static,
       last,
       subnet-id,
     }:
     {
-      inherit cidr;
+      inherit cidr static;
 
       pools = [
         {
-          start = v4.host cidr first;
+          start = v4.host cidr static;
           end = v4.host cidr last;
         }
       ];
@@ -66,35 +67,35 @@ in
         networks = {
           home = network {
             cidr = "10.0.1.1/24";
-            first = 10;
+            static = 100;
             last = 250;
             subnet-id = 0;
           };
 
           datacenter = network {
             cidr = "10.0.0.1/24";
-            first = 10;
-            last = 200;
+            static = 100;
+            last = 250;
             subnet-id = 1;
           };
 
           work = network {
             cidr = "10.0.3.1/24";
-            first = 10;
+            static = 100;
             last = 250;
             subnet-id = 2;
           };
 
           iot = network {
             cidr = "10.0.2.1/24";
-            first = 10;
+            static = 100;
             last = 250;
             subnet-id = 3;
           };
 
           guest = network {
             cidr = "10.0.4.1/24";
-            first = 10;
+            static = 100;
             last = 250;
             subnet-id = 4;
           };

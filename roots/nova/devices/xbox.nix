@@ -1,5 +1,5 @@
-# The Xbox. It gets a fixed address so Xbox Live's ports can be forwarded
-# to it.
+# The Xbox. It keeps an address so Xbox Live's ports can be forwarded to
+# it.
 {
   platform,
   self,
@@ -9,7 +9,8 @@
 
 let
   xbox = self;
-  inherit (platform.services) dhcp gateway;
+  inherit (platform) datacenter network;
+  inherit (platform.services) gateway;
   inherit (xbox.vars) adapters active;
 in
 
@@ -20,13 +21,15 @@ in
     adapters = {
       # Plugged into the datacenter network.
       wired = {
-        address = "10.0.0.250";
+        network = "datacenter";
+        host = 50;
         mac = "C4:CB:76:F1:58:EF";
       };
 
       # On the IoT network.
       wireless = {
-        address = "10.0.2.250";
+        network = "iot";
+        host = 50;
         mac = "C4:CB:76:F1:58:EC";
       };
     };
@@ -34,24 +37,35 @@ in
     # The one in use. Ports can only be forwarded to one.
     active = adapters.wired;
   };
-  unit = define.component {
-    provides = [
-      (dhcp.reservation adapters.wired)
-      (dhcp.reservation adapters.wireless)
 
-      # Multiplayer on Xbox Live.
-      (gateway.port-forward {
-        inherit (active) address mac;
-        tcp = [ 3074 ];
-        udp = [
-          3074
-          3075
-          88
-          500
-          3544
-          4500
-        ];
-      })
+  # Multiplayer on Xbox Live.
+  forward = define.component {
+    uses = { inherit (datacenter) networks; };
+
+    provides =
+      { networks }:
+      [
+        (gateway.port-forward {
+          address = network.lib.address networks active;
+          inherit (active) mac;
+          tcp = [ 3074 ];
+          udp = [
+            3074
+            3075
+            88
+            500
+            3544
+            4500
+          ];
+        })
+      ];
+  };
+
+  unit = define.group {
+    includes = [
+      (network.device adapters.wired)
+      (network.device adapters.wireless)
+      xbox.forward
     ];
   };
 }

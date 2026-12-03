@@ -19,6 +19,11 @@ let
     end = t.str;
   };
 
+  # The host numbers below this one are static: never in a pool, and
+  # kept by whoever claims them with `network.static-ip` or
+  # `network.device`. Counted from the network address.
+  static = t.int;
+
   # A network's place in IPv6. Its addresses are not written anywhere:
   # they come from whatever prefix the ISP delegates, and change with it.
   ipv6 = {
@@ -77,7 +82,7 @@ in
         # Address ranges DHCP may hand out.
         pools = t.list pool;
 
-        inherit ipv6;
+        inherit static ipv6;
       }
     );
   };
@@ -89,7 +94,12 @@ in
       # Type
 
       ```
-      network :: String -> { cidr :: String, pools? :: [Pool], ipv6 :: { subnet-id :: Int } } -> Network
+      Throws when a pool reaches into the host numbers kept static.
+
+      # Type
+
+      ```
+      network :: String -> { cidr :: String, pools? :: [Pool], static? :: Int, ipv6 :: { subnet-id :: Int } } -> Network
       ```
     */
     network =
@@ -98,15 +108,27 @@ in
         cidr,
         ipv6,
         pools ? [ ],
+        static ? 0,
       }:
       let
         parsed = v4.parse cidr;
+        leased = lib.filter (pool: v4.number cidr pool.start < static) pools;
       in
-      parsed
-      // {
-        inherit name pools ipv6;
-        gateway = parsed.addresses.host;
-      };
+      lib.throwIf (leased != [ ])
+        "datacenter: a pool of `${name}` starts at ${(lib.head leased).start}, among the ${toString static} host numbers kept static"
+        (
+          parsed
+          // {
+            inherit
+              name
+              pools
+              static
+              ipv6
+              ;
+
+            gateway = parsed.addresses.host;
+          }
+        );
 
     /**
       Every network of a datacenter, from what was written about each.
@@ -149,6 +171,7 @@ in
       networks = t.attrs-of {
         cidr = t.str;
         pools = t.default (t.list pool) [ ];
+        static = t.default static 0;
         inherit ipv6;
       };
     };

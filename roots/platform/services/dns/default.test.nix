@@ -6,10 +6,10 @@ in
 
 {
   # Wildcards and "@" collapse to the bare zone; everything else is a
-  # fully-qualified name. Discovery zones pass through whole.
+  # fully-qualified name. A zone answered whole is itself, once.
   testAuthoritativeNames = {
     expr = lib.sort lib.lessThan (authoritative {
-      discovery = [ "dyn.example.com" ];
+      whole = [ "dyn.example.com" ];
 
       zones = {
         "services.test" = [
@@ -19,6 +19,11 @@ in
         ];
 
         "host.services.test" = [ { name = "custom-record"; } ];
+
+        "dyn.example.com" = [
+          { name = "one"; }
+          { name = "two"; }
+        ];
       };
     });
 

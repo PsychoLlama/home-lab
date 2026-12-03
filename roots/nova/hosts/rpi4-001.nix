@@ -7,7 +7,7 @@
 }:
 
 let
-  inherit (platform) hardware;
+  inherit (platform) hardware network;
   inherit (host) nixos;
   inherit (root) hosts stacks;
   inherit (stacks.router.vars) interfaces wan;
@@ -18,11 +18,11 @@ in
     hosts.instance
       {
         name = "rpi4-001";
-        address = "10.0.0.1";
         keys = [ "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIAyb4vh9xDEEV+30G0UPMTSdtVq3Tyfgl9I9VRwf226v" ];
       }
       [
         hardware.raspberry-pi-4.unit
+        network.gateway-ip
         stacks.router.unit
 
         (nixos.module ({
