@@ -39,7 +39,7 @@ Home Assistant with permission grants to my most private data, yeeted into Grafa
 
 ### VPN
 
-Split-horizon DNS over my `selfhosted.city` domain. Internal services are only accessible over the tailnet, and public services routed through a Caddy ingress. The tailnet is self-hosted with Headscale: each machine joins as itself, and who reaches whom is compiled from what the services ask for. I understood how it worked, once.
+Split-horizon DNS over my `selfhosted.city` domain. I understood how it worked, once.
 
 ## Project Structure
 
