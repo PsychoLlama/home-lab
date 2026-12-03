@@ -1,4 +1,4 @@
-# What `terraform/observability` reads: where Grafana is, and each board
+# What `terraform/` reads: where Grafana is, and each board
 # as Grafana stores it.
 {
   lib,

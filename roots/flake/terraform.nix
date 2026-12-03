@@ -1,5 +1,4 @@
-# What Terraform reads, a file for each of its roots:
-# `terraform/observability` builds `packages.terraform-observability`.
+# What OpenTofu reads in `terraform/`, built as `packages.terraform`.
 {
   platform,
   flake,
@@ -19,12 +18,9 @@ in
 
     provides =
       { stable }:
-      let
-        json = name: (stable.formats.json { }).generate "terraform-${name}.json";
-      in
       [
         (flake.export.packages {
-          terraform-observability = json "observability" (
+          terraform = (stable.formats.json { }).generate "terraform.json" (
             root.rhizome.vars.evaluations.dashboards.collect dashboards.terraform.config
           );
         })

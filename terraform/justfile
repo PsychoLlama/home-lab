@@ -3,14 +3,14 @@
 default:
     @just --list
 
-# Generate a root's data from Nix. Each reads only its own.
-build-inputs root:
-    @nix build "..#terraform-{{ root }}" -o {{ root }}/config.json
+# Generate what OpenTofu reads from Nix.
+build-inputs:
+    @nix build "..#terraform" -o config.json
 
-# Show planned changes to a root: `just terraform plan observability`.
-plan root: (build-inputs root)
-    tofu -chdir={{ root }} plan
+# Show planned changes: `just terraform plan`.
+plan: build-inputs
+    tofu plan
 
-# Apply changes to a root (runs plan first).
-apply root: (build-inputs root)
-    tofu -chdir={{ root }} apply
+# Apply changes (runs plan first).
+apply: build-inputs
+    tofu apply

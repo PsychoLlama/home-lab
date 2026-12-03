@@ -47,7 +47,7 @@ Stop and discuss if a change would break any of these invariants.
 ### `roots/dashboards`
 
 - One file per Grafana dashboard. Not beside the service it watches.
-- A tree of its own, evaluated only for `terraform/observability`. A deploy never pays for it.
+- A tree of its own, evaluated only for `terraform/`. A deploy never pays for it.
 - Reads what it needs of the lab from unscoped facts in `roots/nova`, restated in `roots/flake/rhizome.nix`.
 - `_lib/`: the DSL boards are written in, exposed as `dashboards.lib`.
 
@@ -61,9 +61,9 @@ Stop and discuss if a change would break any of these invariants.
 ### `terraform/`
 
 - Manages services outside Nix's control using OpenTofu (`tofu`).
-- No duplication: Shared concerns live in Nix. Each root reads its own JSON file, built from `packages.terraform-<root>`.
+- Today that is Grafana's folders and dashboards.
+- No duplication: Shared concerns live in Nix. It reads one JSON file, built from `packages.terraform`.
 - Credentials come from `TF_VAR_*` env vars (see `.env.example`).
-- One root per blast radius. Today there is one: `observability` (Grafana folders and dashboards).
 
 ## Style
 
@@ -138,7 +138,7 @@ Stop and discuss if a change would break any of these invariants.
 - Eval: `colmena eval -E '{ nodes, lib, ... }: ...'`
 - Build: `colmena build [--on <host>]`
 - Deploy: `colmena apply <test|switch> --verbose [--on <host>]`
-- Tofu: `just terraform <plan|apply> <root>`. Roots are the directories under `terraform/`.
+- Tofu: `just terraform <plan|apply>`.
 - SSH: **Nushell**, the default shell on each host.
 - `doggo`: instead of `dig`.
 

@@ -12,4 +12,4 @@
 # Deploying
 
 - Dashboards are managed by OpenTofu. Changes do not require a NixOS deploy.
-- Apply changes: `just terraform <plan|apply> observability`.
+- Apply changes: `just terraform <plan|apply>`.
