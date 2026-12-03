@@ -5,6 +5,7 @@ let
   dashboards = root;
   inherit (dashboards.lib)
     gauge
+    logs
     stat
     table
     timeseries
@@ -128,6 +129,69 @@ in
                     legend = "Reclaimed {{subnet}}";
                   }
                 ];
+              })
+            ];
+          }
+
+          {
+            title = "Leases";
+
+            panels = [
+              (logs.table {
+                title = "Given";
+
+                query = ''
+                  {_SYSTEMD_UNIT="kea-dhcp4-server.service"} dhcp.event:=DHCP4_LEASE_ALLOC | stats by (dhcp.mac, dhcp.address) count() leases
+                '';
+
+                labels = [
+                  {
+                    name = "dhcp.mac";
+                    title = "MAC";
+                  }
+                  {
+                    name = "dhcp.address";
+                    title = "Address";
+                  }
+                ];
+
+                values = [
+                  {
+                    name = "leases";
+                    title = "Times";
+                  }
+                ];
+              })
+
+              (logs.table {
+                title = "Events";
+
+                query = ''
+                  {_SYSTEMD_UNIT="kea-dhcp4-server.service"} dhcp.event:* | stats by (dhcp.event) count() lines
+                '';
+
+                labels = [
+                  {
+                    name = "dhcp.event";
+                    title = "Event";
+                  }
+                ];
+
+                values = [
+                  {
+                    name = "lines";
+                    title = "Times";
+                  }
+                ];
+              })
+            ];
+          }
+
+          {
+            panels = [
+              (logs.lines {
+                title = "Logs";
+                query = ''{_SYSTEMD_UNIT=~"kea-dhcp4-server\\.service|kea-ctrl-agent\\.service"} !dhcp.event:~"_PACKET_"'';
               })
             ];
           }

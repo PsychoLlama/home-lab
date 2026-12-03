@@ -4,7 +4,7 @@
 
 let
   dashboards = root;
-  inherit (dashboards.lib) stat timeseries;
+  inherit (dashboards.lib) logs stat timeseries;
 
   # A latency for each of the usual quantiles, from a histogram's buckets
   # summed `by` the labels given.
@@ -185,6 +185,92 @@ in
                     color = "red";
                   }
                 ];
+              })
+            ];
+          }
+
+          {
+            title = "Queries";
+
+            panels = [
+              (logs.table {
+                title = "Names";
+
+                query = ''
+                  {_SYSTEMD_UNIT="coredns.service"} dns.name:* | stats by (dns.name) count() queries
+                '';
+
+                labels = [
+                  {
+                    name = "dns.name";
+                    title = "Name";
+                  }
+                ];
+
+                values = [
+                  {
+                    name = "queries";
+                    title = "Queries";
+                  }
+                ];
+              })
+
+              (logs.table {
+                title = "Clients";
+                width = 6;
+
+                query = ''
+                  {_SYSTEMD_UNIT="coredns.service"} dns.client:* | stats by (dns.client) count() queries
+                '';
+
+                labels = [
+                  {
+                    name = "dns.client";
+                    title = "Client";
+                  }
+                ];
+
+                values = [
+                  {
+                    name = "queries";
+                    title = "Queries";
+                  }
+                ];
+              })
+
+              (logs.table {
+                title = "Not Answered";
+
+                query = ''
+                  {_SYSTEMD_UNIT="coredns.service"} dns.rcode:* dns.rcode:!=NOERROR | stats by (dns.name, dns.rcode) count() queries
+                '';
+
+                labels = [
+                  {
+                    name = "dns.name";
+                    title = "Name";
+                  }
+                  {
+                    name = "dns.rcode";
+                    title = "Code";
+                  }
+                ];
+
+                values = [
+                  {
+                    name = "queries";
+                    title = "Queries";
+                  }
+                ];
+              })
+            ];
+          }
+
+          {
+            panels = [
+              (logs.lines {
+                title = "Logs";
+                query = ''{_SYSTEMD_UNIT="coredns.service"} !dns.name:*'';
               })
             ];
           }

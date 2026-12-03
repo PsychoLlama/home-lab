@@ -4,7 +4,12 @@
 
 let
   dashboards = root;
-  inherit (dashboards.lib) stat table timeseries;
+  inherit (dashboards.lib)
+    logs
+    stat
+    table
+    timeseries
+    ;
 
   firing = ''ALERTS{alertstate="firing"}'';
 
@@ -223,6 +228,15 @@ in
                     legend = "On disk";
                   }
                 ];
+              })
+            ];
+          }
+
+          {
+            panels = [
+              (logs.lines {
+                title = "Logs";
+                query = ''{_SYSTEMD_UNIT=~"victoriametrics\\.service|victorialogs\\.service|vmalert\\.service|vmalert-logs\\.service|vmauth\\.service|alertmanager\\.service|grafana\\.service|alloy\\.service"}'';
               })
             ];
           }

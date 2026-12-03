@@ -8,7 +8,7 @@
 
 let
   dashboards = root;
-  inherit (dashboards.lib) stat timeseries;
+  inherit (dashboards.lib) logs stat timeseries;
   inherit (root.nova.hosts.lib) measures;
   inherit (root.nova.hosts.vars) crowded hot;
 
@@ -256,6 +256,44 @@ in
                     legend = "{{chip}}";
                   }
                 ];
+              })
+            ];
+          }
+
+          {
+            title = "Logs";
+
+            panels = [
+              (logs.table {
+                title = "By Unit";
+                width = 8;
+
+                query = ''
+                  {_HOSTNAME="$host"} _SYSTEMD_UNIT:* | stats by (_SYSTEMD_UNIT) count() lines, count() if (level:in(warn, error, fatal) or PRIORITY:<5) trouble
+                '';
+
+                labels = [
+                  {
+                    name = "_SYSTEMD_UNIT";
+                    title = "Unit";
+                  }
+                ];
+
+                values = [
+                  {
+                    name = "lines";
+                    title = "Lines";
+                  }
+                  {
+                    name = "trouble";
+                    title = "Warnings";
+                  }
+                ];
+              })
+
+              (logs.lines {
+                title = "Warnings";
+                query = ''{_HOSTNAME="$host"} (level:in(warn, error, fatal) or PRIORITY:<5)'';
               })
             ];
           }

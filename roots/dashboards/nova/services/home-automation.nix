@@ -6,6 +6,7 @@ let
   dashboards = root;
   inherit (dashboards.lib)
     bars
+    logs
     stat
     table
     timeseries
@@ -171,6 +172,15 @@ in
                     legend = "{{friendly_name}}";
                   }
                 ];
+              })
+            ];
+          }
+
+          {
+            panels = [
+              (logs.lines {
+                title = "Logs";
+                query = ''{_SYSTEMD_UNIT="home-assistant.service"}'';
               })
             ];
           }

@@ -3,7 +3,12 @@
 
 let
   dashboards = root;
-  inherit (dashboards.lib) stat table timeseries;
+  inherit (dashboards.lib)
+    logs
+    stat
+    table
+    timeseries
+    ;
 
   # A PromQL expression for each folder, named as its settings name it.
   folder =
@@ -160,6 +165,15 @@ in
                     legend = "{{event}} {{state}}";
                   }
                 ];
+              })
+            ];
+          }
+
+          {
+            panels = [
+              (logs.lines {
+                title = "Logs";
+                query = ''{_SYSTEMD_UNIT="syncthing.service"}'';
               })
             ];
           }

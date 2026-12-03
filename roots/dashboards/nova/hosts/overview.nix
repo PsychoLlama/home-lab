@@ -7,7 +7,12 @@
 
 let
   dashboards = root;
-  inherit (dashboards.lib) stat table timeseries;
+  inherit (dashboards.lib)
+    logs
+    stat
+    table
+    timeseries
+    ;
   inherit (root.nova.hosts.lib) measures;
   inherit (root.nova.hosts.vars) crowded hot;
 
@@ -170,6 +175,38 @@ in
                 unit = "fahrenheit";
                 thresholds = hot;
                 series = hosts each.temperature;
+              })
+            ];
+          }
+
+          {
+            title = "Logs";
+
+            panels = [
+              (logs.table {
+                title = "Warnings";
+
+                query = ''
+                  (level:in(warn, error, fatal) or PRIORITY:<5) | stats by (_HOSTNAME, _SYSTEMD_UNIT) count() lines
+                '';
+
+                labels = [
+                  {
+                    name = "_HOSTNAME";
+                    title = "Host";
+                  }
+                  {
+                    name = "_SYSTEMD_UNIT";
+                    title = "Unit";
+                  }
+                ];
+
+                values = [
+                  {
+                    name = "lines";
+                    title = "Lines";
+                  }
+                ];
               })
             ];
           }

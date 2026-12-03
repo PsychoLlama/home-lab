@@ -5,7 +5,7 @@
 
 let
   dashboards = root;
-  inherit (dashboards.lib) stat timeseries;
+  inherit (dashboards.lib) logs stat timeseries;
 
   # What each dataset holds. They share the pool's free space, so the
   # pool's size is what they hold and what is left.
@@ -227,6 +227,15 @@ in
                     legend = "Written {{device}}";
                   }
                 ];
+              })
+            ];
+          }
+
+          {
+            panels = [
+              (logs.lines {
+                title = "Logs";
+                query = ''{_SYSTEMD_UNIT=~"zfs-.*|restic-.*"}'';
               })
             ];
           }

@@ -4,7 +4,7 @@
 
 let
   dashboards = root;
-  inherit (dashboards.lib) stat timeseries;
+  inherit (dashboards.lib) logs stat timeseries;
 in
 
 {
@@ -82,6 +82,15 @@ in
                     legend = "Disconnected";
                   }
                 ];
+              })
+            ];
+          }
+
+          {
+            panels = [
+              (logs.lines {
+                title = "Logs";
+                query = ''{_SYSTEMD_UNIT="iroh-relay.service"}'';
               })
             ];
           }

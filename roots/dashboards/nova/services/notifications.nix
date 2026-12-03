@@ -3,7 +3,7 @@
 
 let
   dashboards = root;
-  inherit (dashboards.lib) stat timeseries;
+  inherit (dashboards.lib) logs stat timeseries;
 in
 
 {
@@ -88,6 +88,15 @@ in
                     legend = "{{http_method}} {{http_code}}";
                   }
                 ];
+              })
+            ];
+          }
+
+          {
+            panels = [
+              (logs.lines {
+                title = "Logs";
+                query = ''{_SYSTEMD_UNIT="ntfy-sh.service"} !"Server stats"'';
               })
             ];
           }
