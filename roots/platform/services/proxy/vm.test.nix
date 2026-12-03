@@ -49,6 +49,15 @@ in
       };
     })
 
+    # Served to the internet, and nothing of it kept private.
+    (ingress.public {
+      name = "public.example.com";
+      backend = {
+        host = "proxy";
+        port = public-port;
+      };
+    })
+
     (test.host { name = "proxy"; } [
       (proxy.unit { issuers = [ { module = "internal"; } ]; })
       (proxy.public { interfaces = [ "eth1" ]; })
@@ -134,6 +143,16 @@ in
 
       with subtest("the internet reaches only what was made public"):
         assert get(internet, "both.example.com", "/hook/abc") == "public 200"
+
+      with subtest("what the internet reaches, so does who is trusted"):
+        assert get(internet, "public.example.com") == "public 200"
+        assert get(trusted, "public.example.com") == "public 200"
+
+        # The machine itself, which never passes the public server.
+        answer = proxy.succeed(
+          f"curl --silent --insecure --max-time 10 --resolve public.example.com:443:{internet} https://public.example.com/"
+        )
+        assert answer == "public", answer
 
       with subtest("no other path of a public name is served"):
         for path in ["/", "/hook", "/other/hook/abc", "/hook/abc/../../admin", "/hook/abc/%2e%2e/%2e%2e/admin"]:

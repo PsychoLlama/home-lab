@@ -2,9 +2,9 @@
 # datacenter's machines ask to have served.
 #
 # It listens twice. Private routes are answered on 443, and whoever runs it
-# decides who gets that far. Public routes are answered on a port of their
-# own, by a server that knows no other name: a request for a private one
-# finds nothing there, whatever it claims to be for.
+# decides who gets that far. Public routes are answered there too, and on
+# a port of their own by a server that knows no other name: a request for
+# a private one finds nothing there, whatever it claims to be for.
 {
   lib,
   types,
@@ -247,7 +247,17 @@ in
                     # for metrics, asked every few seconds, doesn't.
                     main = {
                       listen = [ ":${toString port}" ];
-                      routes = map (private-route name) (by-name private);
+
+                      # What the internet may ask for, so may whoever got
+                      # this far: this machine among them, which reaches
+                      # its own address without passing the public
+                      # server. A name served both ways is private here.
+                      routes =
+                        map (private-route name) (by-name private)
+                        ++ map (public-route name) (
+                          lib.filter (route: !lib.elem route.name (map (route: route.name) private)) (by-name public)
+                        );
+
                       logs = { };
                     };
 
