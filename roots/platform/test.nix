@@ -35,6 +35,7 @@ in
     type = {
       name = t.default t.str "test";
       domain = t.default t.str "example.com";
+      tailnet = t.default t.str "tailnet.example.com";
       networks = t.default t.attrs { };
     };
 
@@ -42,9 +43,8 @@ in
       (datacenter.networks (datacenter.lib.networks input.networks))
 
       (datacenter.zone {
-        inherit (input) domain;
+        inherit (input) domain tailnet;
         datacenter = input.name;
-        tailnet = "example.ts.net";
       })
 
       (datacenter.timezone "Etc/UTC")

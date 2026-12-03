@@ -47,7 +47,7 @@ in
       # Name of the datacenter. Becomes a subdomain.
       datacenter = t.str;
 
-      # MagicDNS domain of the lab's tailnet.
+      # The domain machines on the tailnet are named under.
       tailnet = t.str;
     };
   };

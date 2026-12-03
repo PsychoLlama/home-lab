@@ -7,6 +7,7 @@
   lib,
   host,
   platform,
+  root,
   self,
   define,
   ...
@@ -204,9 +205,9 @@ in
         clients = vpn.vars.networks;
         metrics = true;
         forward = [
-          # MagicDNS for Tailscale hostnames (used by split-horizon CNAMEs)
+          # Names on the tailnet, which split-horizon CNAMEs lead to.
           {
-            zone = "ts.net";
+            zone = root.vars.tailnet;
             method = "udp";
             ip = "100.100.100.100";
           }
@@ -222,7 +223,7 @@ in
       (wifi.unit {
         network = "home";
         interface = interfaces.home;
-        tailscale-address = "100.65.115.63";
+        tailnet-address = root.stacks.tailnet.vars.router;
       })
 
       router.offers

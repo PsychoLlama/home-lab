@@ -38,10 +38,8 @@ in
       network = t.str;
       interface = t.str;
 
-      # This machine's Tailscale address, for the web UI.
-      # TODO: Hardcoded IP is brittle - if the Tailscale IP changes, this
-      # breaks.
-      tailscale-address = t.str;
+      # This machine's address on the tailnet, for the web UI.
+      tailnet-address = t.str;
     };
 
     uses = { inherit (datacenter) networks timezone; };
@@ -53,7 +51,7 @@ in
       in
       [
         # Only what the access points need. The web UI is reached through
-        # Tailscale ingress.
+        # the tailnet's proxy.
         (firewall.tcp {
           port = 8080; # Device inform
           interfaces = [ input.interface ];
@@ -97,9 +95,9 @@ in
                 # AP discovery: L3 adoption when APs aren't on the same L2 network
                 "${address}:10001:10001/udp"
 
-                # Web UI: HTTPS management interface, exposed only on Tailscale IP
+                # Web UI: HTTPS management interface, exposed only on the tailnet
                 # so ingress can proxy it.
-                "${input.tailscale-address}:${toString port}:8443"
+                "${input.tailnet-address}:${toString port}:8443"
               ];
               volumes = [
                 "unifi-data:/unifi"

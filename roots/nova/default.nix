@@ -56,12 +56,16 @@ in
       ipv6 = { inherit subnet-id; };
     };
 
+  # The domain machines on the tailnet are named under. Not the server's
+  # name, nor above it: Headscale refuses both.
+  vars.tailnet = "tailnet.nova.selfhosted.city";
+
   unit =
     datacenter.instance
       {
         name = "nova";
         domain = "selfhosted.city";
-        tailnet = "taila3423a.ts.net";
+        tailnet = root.vars.tailnet;
         timezone = "America/New_York";
 
         networks = {

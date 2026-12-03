@@ -18,6 +18,10 @@ let
 in
 
 {
+  # The router's address on the tailnet. Headscale hands addresses out in
+  # the order machines join and keeps them, so the router joined first.
+  vars.router = "100.64.0.1";
+
   forward = define.component {
     uses = { inherit (network) address mac; };
 
@@ -35,11 +39,7 @@ in
     includes = [
       (vpn.server.unit {
         subdomain = "vpn";
-        tailnet = "tailnet.nova.selfhosted.city";
-
-        # The router's. Addresses are handed out in the order machines
-        # join, so it joins first.
-        resolver = "100.64.0.1";
+        resolver = tailnet.vars.router;
       })
 
       tailnet.forward

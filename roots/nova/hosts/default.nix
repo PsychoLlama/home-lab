@@ -193,7 +193,7 @@ in
       (services.vpn.unit {
         inherit (input) exit-node;
 
-        auth-key = ./tailscale-oauth.age;
+        auth-key = ./vpn-keys + "/${input.name}.age";
       })
 
       services.host-metrics.unit

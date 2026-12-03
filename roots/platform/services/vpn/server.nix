@@ -51,17 +51,19 @@ in
     # STUN, which machines ask to learn how the internet sees them.
     relay-port = 3478;
 
-    # What both `main` and `unit` take.
     input-type = {
       # The name it is reached under, inside the datacenter's domain.
       subdomain = t.str;
 
-      # The domain machines on the tailnet are named under.
-      tailnet = t.str;
-
       # The tailnet address of whatever answers for the lab's names.
       resolver = t.str;
     };
+  };
+
+  # Where the server is reached, for whoever joins.
+  url = define.fact {
+    scope = datacenter.scope;
+    type = t.str;
   };
 
   # A way through the tailnet. Nothing reaches anything without one.
@@ -102,6 +104,8 @@ in
         address,
       }:
       [
+        (vpn.server.url "https://${input.subdomain}.${zone.domain}")
+
         (ingress.public {
           name = "${input.subdomain}.${zone.domain}";
           backend = {
@@ -124,12 +128,13 @@ in
   });
 
   main = define.component (input: {
-    type = input-type;
+    type = { inherit (input-type) resolver; };
 
     uses = {
       inherit (datacenter) zone;
       inherit (host) name;
       inherit (dns) authority;
+      inherit (vpn.server) url;
       nodes = node;
       grants = vpn.server.grant;
       egress = vpn.server.egress;
@@ -140,6 +145,7 @@ in
         zone,
         name,
         authority,
+        url,
         nodes,
         grants,
         egress,
@@ -164,7 +170,7 @@ in
               inherit port;
 
               settings = {
-                server_url = "https://${input.subdomain}.${zone.domain}";
+                server_url = url;
                 metrics_listen_addr = "127.0.0.1:${toString metrics-port}";
 
                 policy = {
@@ -192,7 +198,7 @@ in
 
                 dns = {
                   magic_dns = true;
-                  base_domain = input.tailnet;
+                  base_domain = zone.tailnet;
 
                   # A machine keeps the resolver it has, and asks the
                   # lab's only for the names the lab answers.
@@ -210,7 +216,7 @@ in
     type = input-type;
 
     includes = [
-      (vpn.server.main input)
+      (vpn.server.main { inherit (input) resolver; })
       (vpn.server.offers { inherit (input) subdomain; })
     ];
   });

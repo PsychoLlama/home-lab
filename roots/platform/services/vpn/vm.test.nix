@@ -67,7 +67,7 @@ let
 in
 
 {
-  tree = test.datacenter { } [
+  tree = test.datacenter { inherit tailnet; } [
     (rhizome.discard metrics.scrape)
     (rhizome.discard dns.record)
 
@@ -121,7 +121,6 @@ in
     (test.host { name = "server"; } [
       (vpn.server.unit {
         subdomain = "vpn";
-        inherit tailnet;
 
         # The router joins first, and addresses are handed out in order.
         resolver = "100.64.0.1";

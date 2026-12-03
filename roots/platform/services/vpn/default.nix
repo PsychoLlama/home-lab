@@ -1,5 +1,5 @@
-# The tailnet. A machine says which tags it carries, and whoever writes the
-# tailnet's policy applies them and grants access by them.
+# The tailnet. A machine joins as itself, with a key of its own, and says
+# which roles it holds. `vpn.server` grants access by them.
 {
   lib,
   types,
@@ -15,35 +15,38 @@ let
   vpn = self;
   inherit (root) datacenter secrets;
   inherit (host) nixos;
+  inherit (root.services.vpn) policy server;
 
-  # Tailscale OAuth client secret, for joining without anyone logging in:
-  # the encrypted file.
-  # Create at: https://login.tailscale.com/admin/settings/oauth
-  # Scope: auth_keys (write), with tags containing every tag a node carries.
+  # The key the machine joins with, and is known by: the encrypted file.
+  # It carries the machine's tag, so each machine has its own. Mint one on
+  # the server's machine, and it never expires:
+  #
+  #   headscale preauthkeys create --reusable --expiration 876000h \
+  #     --tags tag:host.<name>
   auth-key = t.path;
 
   inherit (vpn.vars) secret;
 in
 
 {
-  # The address ranges every tailnet is numbered from. They are Tailscale's
-  # own and the same for everyone.
+  # The address ranges every tailnet is numbered from. They are the
+  # protocol's own and the same for everyone.
   vars.networks = [
     "100.64.0.0/10"
     "fd7a:115c:a1e0::/48"
   ];
 
   # The name the auth key is decrypted under.
-  vars.secret = "tailscale-oauth";
+  vars.secret = "vpn-key";
 
-  # A tag this machine carries: a role the tailnet's policy knows by name,
-  # written by whatever gives the machine that role.
+  # A role this machine holds, written by whatever gives it the role.
+  # Grants are made to roles, and the tailnet never hears of them.
   tag = define.collection {
     scope = host.scope;
     type = t.str;
   };
 
-  # A machine on the tailnet, with every tag it carries.
+  # A machine or device on the tailnet, with every role it holds.
   node = define.collection {
     scope = datacenter.scope;
 
@@ -57,28 +60,28 @@ in
     };
   };
 
-  # Joins the machine to the tailnet, carrying whatever tags the units on
+  # Joins the machine to the tailnet, holding whatever roles the units on
   # it ask for.
   client = define.component (input: {
     # Offer this machine as a way out to the internet.
     type.exit-node = t.default t.bool false;
 
     uses = {
-      inherit (datacenter) zone;
       inherit (host) name;
+      inherit (server) url;
       tags = vpn.tag;
     };
 
     provides =
       {
-        zone,
         name,
+        url,
         tags,
       }:
       [
         (vpn.node {
           inherit name;
-          tags = lib.optional input.exit-node "exit-node" ++ tags;
+          tags = lib.optional input.exit-node policy.vars.exit-node ++ tags;
         })
 
         (nixos.module (
@@ -88,25 +91,12 @@ in
               enable = true;
               authKeyFile = config.age.secrets.${secret}.path;
 
-              # OAuth client secrets register ephemeral nodes by default, which the
-              # control plane purges after a node is offline past a timeout. A single
-              # extended outage (e.g. an ISP blip) then silently deletes every lab node
-              # from the tailnet. Force non-ephemeral registration so nodes persist
-              # across outages. preauthorized skips manual device approval.
-              authKeyParameters = {
-                ephemeral = false;
-                preauthorized = true;
-              };
-
-              extraUpFlags =
-                let
-                  # Minimal tags for initial auth - Terraform manages the full set
-                  initial = lib.concatMapStringsSep "," (tag: "tag:${tag}") [
-                    "lab"
-                    zone.datacenter
-                  ];
-                in
-                [ "--advertise-tags=${initial}" ] ++ lib.optionals input.exit-node [ "--advertise-exit-node" ];
+              # Who it is comes with the key. Offering the way out is
+              # approved by the policy, for whoever holds the role.
+              extraUpFlags = [
+                "--login-server=${url}"
+              ]
+              ++ lib.optionals input.exit-node [ "--advertise-exit-node" ];
             };
 
             # The tailnet's ACL decides who reaches what, so nothing from it
