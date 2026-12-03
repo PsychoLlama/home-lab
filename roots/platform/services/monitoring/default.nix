@@ -83,6 +83,15 @@ in
           port = ports.metrics;
         })
 
+        # The store's, and those of what checks it for alerts.
+        (logs.parse.each (
+          map logs.lib.victoria [
+            "victoriametrics.service"
+            "vmalert.service"
+            "vmalert-logs.service"
+          ]
+        ))
+
         (metrics.alert {
           name = "scrape-failing";
           expr = "up == 0";

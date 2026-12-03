@@ -22,7 +22,7 @@ let
     test
     ;
   inherit (host) nixos;
-  inherit (root.services) discovery;
+  inherit (root.services) discovery logs;
 
   inherit (dns.vars) ttl metrics-port;
 in
@@ -34,6 +34,14 @@ in
 
     # Where metrics are served, when asked for.
     metrics-port = 9153;
+
+    # A query as the `log` plugin writes it. A name is kept without the
+    # dot it ends in, unless the dot is all of it.
+    query = lib.concatStrings [
+      "^\\[(?P<level>\\w+)\\] (?P<client>\\S+):\\d+ - \\d+ "
+      ''"(?P<type>\S+) \S+ (?P<name>\S+?)\.? (?P<protocol>\S+) [^"]*" ''
+      "(?P<rcode>\\S+) \\S+ \\d+ (?P<duration>[\\d.]+)s$"
+    ];
   };
 
   # A record for whichever machine serves the zone.
@@ -208,6 +216,24 @@ in
         (test.vm ./vm.test.nix)
 
         (dns.nameserver address)
+
+        # A line for each query, as the `log` plugin writes them: who
+        # asked, for what, and what they were told.
+        (logs.parse {
+          unit = "coredns.service";
+          format = "regex";
+          pattern = dns.vars.query;
+
+          fields = {
+            level = "level";
+            "dns.client" = "client";
+            "dns.type" = "type";
+            "dns.name" = "name";
+            "dns.protocol" = "protocol";
+            "dns.rcode" = "rcode";
+            "dns.duration" = "duration";
+          };
+        })
 
         (lib.optional input.metrics (
           metrics.scrape {

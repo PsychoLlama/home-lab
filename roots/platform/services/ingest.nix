@@ -16,6 +16,7 @@ let
   t = types;
   ingest = self;
   inherit (root) datacenter;
+  inherit (root.services) logs;
   inherit (host) nixos;
   inherit (ingest.vars) ports;
 in
@@ -71,6 +72,8 @@ in
           host = name;
           port = ports.ingest;
         })
+
+        (logs.parse (logs.lib.victoria "vmauth.service"))
 
         (nixos.module (
           { pkgs, ... }:

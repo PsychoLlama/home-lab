@@ -17,7 +17,7 @@ let
     metrics
     ;
   inherit (host) nixos;
-  inherit (platform.services) volumes;
+  inherit (platform.services) logs volumes;
   inherit (root.stacks.storage) pool;
   inherit (sync.vars) port;
   inherit (pool.vars) datasets;
@@ -42,6 +42,14 @@ in
             host = name;
             inherit port;
           };
+        })
+
+        # A date, a time, and how severe, in three letters.
+        (logs.parse {
+          unit = "syncthing.service";
+          format = "regex";
+          pattern = "^\\S+ \\S+ (?P<level>[A-Z]{3}) ";
+          fields.level = "level";
         })
 
         (metrics.scrape {

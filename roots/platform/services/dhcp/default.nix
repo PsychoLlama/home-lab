@@ -21,14 +21,25 @@ let
     test
     ;
   inherit (host) nixos;
-  inherit (root.services) discovery dns;
+  inherit (root.services) discovery dns logs;
 
   inherit (dhcp.vars) metrics-port;
 in
 
 {
   # Where metrics are served, when asked for.
-  vars.metrics-port = 9547;
+  vars = {
+    metrics-port = 9547;
+
+    # A line as Kea writes it: when, how severe, which part of it, and
+    # the name of what happened. Then whose packet it was about, and the
+    # address leased, on the lines that say.
+    line = lib.concatStrings [
+      "^\\S+ \\S+ (?P<level>\\w+)\\s+\\[[^\\]]*\\] (?P<event>[A-Z0-9_]+)"
+      "(?: \\[hwtype=\\d+ (?P<mac>[0-9a-f:]+)\\])?"
+      "(?:.*? lease (?P<address>\\d+\\.\\d+\\.\\d+\\.\\d+) )?"
+    ];
+  };
 
   # A fixed address for one client, known by its MAC address.
   reservation = define.collection {
@@ -113,6 +124,21 @@ in
           }
         ))
 
+        # What happened, and to which machine: `DHCP4_LEASE_ALLOC`, and
+        # the address it was given when the line says.
+        (logs.parse {
+          unit = "kea-dhcp4-server.service";
+          format = "regex";
+          pattern = dhcp.vars.line;
+
+          fields = {
+            level = "level";
+            "dhcp.event" = "event";
+            "dhcp.mac" = "mac";
+            "dhcp.address" = "address";
+          };
+        })
+
         (firewall.udp {
           port = 67;
           interfaces = lib.attrValues input.interfaces;
@@ -139,6 +165,16 @@ in
               ctrl-agent = lib.mkIf input.metrics {
                 enable = true;
                 settings = {
+                  # It logs every command it passes on, and the exporter
+                  # sends several each time it is scraped.
+                  loggers = [
+                    {
+                      name = "kea-ctrl-agent";
+                      severity = "WARN";
+                      output-options = [ { output = "stdout"; } ];
+                    }
+                  ];
+
                   http-host = "127.0.0.1";
                   http-port = 8000;
                   control-sockets.dhcp4 = {
@@ -151,6 +187,21 @@ in
               dhcp4 = {
                 enable = true;
                 settings = {
+                  # Everything but the commands it is sent, which are the
+                  # exporter's and nothing else.
+                  loggers = [
+                    {
+                      name = "kea-dhcp4";
+                      severity = "INFO";
+                      output-options = [ { output = "stdout"; } ];
+                    }
+                    {
+                      name = "kea-dhcp4.commands";
+                      severity = "WARN";
+                      output-options = [ { output = "stdout"; } ];
+                    }
+                  ];
+
                   valid-lifetime = 3600;
                   renew-timer = 900;
                   rebind-timer = 1800;

@@ -39,6 +39,17 @@ in
     (test.host { name = "client"; } [
       collector.unit
       logs.ship
+
+      # A unit that says how it writes its lines.
+      (logs.parse {
+        unit = "structured.service";
+        format = "logfmt";
+
+        fields = {
+          level = "level";
+          "who.name" = "name";
+        };
+      })
     ])
   ];
 
@@ -74,6 +85,15 @@ in
           timeout=120,
         )
         server.fail(found("from-a-unit", within='{_HOSTNAME="server"}'))
+
+      with subtest("what a unit's lines say is found by field"):
+        client.succeed("systemd-run --unit=structured --wait echo level=WRN name=somebody msg=kept-apart")
+        server.wait_until_succeeds(found("kept-apart", within='level:=warn "who.name":=somebody'), timeout=120)
+
+      with subtest("a line written some other way arrives as it is"):
+        client.succeed("systemd-run --unit=structured --wait echo left-whole")
+        server.wait_until_succeeds(found("left-whole"), timeout=120)
+        server.fail(found("left-whole", within="level:*"))
 
       with subtest("the rest of the journal's fields are kept"):
         server.succeed(search("first-words") + " | grep --count '\"SYSLOG_IDENTIFIER\":\"greeter\"'")

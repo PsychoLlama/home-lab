@@ -16,7 +16,7 @@ let
     secrets
     ;
   inherit (host) nixos;
-  inherit (platform.services) vpn;
+  inherit (platform.services) logs vpn;
   inherit (home-automation.vars) port token;
 in
 
@@ -63,6 +63,19 @@ in
           backend = {
             host = name;
             inherit port;
+          };
+        })
+
+        # A date, a time, how severe, the thread, and what part of it
+        # is talking. A traceback's lines have none of that.
+        (logs.parse {
+          unit = "home-assistant.service";
+          format = "regex";
+          pattern = "^\\S+ \\S+ (?P<level>[A-Z]+) \\(\\w+\\) \\[(?P<logger>[^\\]]+)\\]";
+
+          fields = {
+            level = "level";
+            logger = "logger";
           };
         })
 

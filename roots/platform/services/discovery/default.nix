@@ -20,6 +20,7 @@ let
     test
     ;
   inherit (host) nixos;
+  inherit (root.services) logs;
   inherit (discovery.vars) port path;
 in
 
@@ -96,6 +97,12 @@ in
           zone = host-domain;
           path = "/${path}";
           inherit prefix;
+        })
+
+        (logs.parse {
+          unit = "etcd.service";
+          format = "json";
+          fields.level = "level";
         })
 
         (lib.optional input.metrics (

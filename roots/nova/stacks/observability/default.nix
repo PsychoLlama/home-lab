@@ -99,6 +99,16 @@ in
           };
         })
 
+        (logs.parse {
+          unit = "grafana.service";
+          format = "logfmt";
+
+          fields = {
+            level = "level";
+            logger = "logger";
+          };
+        })
+
         (observability.grafana {
           url = "https://grafana.${zone.domain}";
           inherit datasources;

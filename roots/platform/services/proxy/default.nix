@@ -27,6 +27,7 @@ let
     test
     ;
   inherit (host) nixos;
+  inherit (root.services) logs;
 
   inherit (proxy.vars)
     port
@@ -179,6 +180,24 @@ in
           port = metrics-port;
         })
 
+        # Caddy writes JSON. A request it answered says for which name,
+        # how, and how long it took.
+        (logs.parse {
+          unit = "caddy.service";
+          format = "json";
+
+          fields = {
+            level = "level";
+            logger = "logger";
+            "http.host" = "request.host";
+            "http.method" = "request.method";
+            "http.uri" = "request.uri";
+            "http.client" = "request.remote_ip";
+            "http.status" = "status";
+            "http.duration" = "duration";
+          };
+        })
+
         (nixos.module (
           { config, pkgs, ... }:
 
@@ -208,14 +227,18 @@ in
 
                 apps = {
                   http.servers = {
+                    # Both log every request they answer. The server
+                    # for metrics, asked every few seconds, doesn't.
                     main = {
                       listen = [ ":${toString port}" ];
                       routes = map private-route (by-name private);
+                      logs = { };
                     };
 
                     public = {
                       listen = [ ":${toString public-port}" ];
                       routes = map public-route (by-name public) ++ [ not-found ];
+                      logs = { };
                     };
 
                     # Prometheus metrics, and nothing else of the admin

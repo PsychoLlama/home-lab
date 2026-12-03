@@ -18,6 +18,7 @@ let
     metrics
     ;
   inherit (host) nixos;
+  inherit (root.services) logs;
   inherit (notifications.vars) port metrics-port;
 in
 
@@ -64,6 +65,14 @@ in
             inherit port;
           };
           streaming = true;
+        })
+
+        # A date, a time, and how severe.
+        (logs.parse {
+          unit = "ntfy-sh.service";
+          format = "regex";
+          pattern = "^\\S+ \\S+ (?P<level>[A-Z]+) ";
+          fields.level = "level";
         })
 
         (lib.optional input.metrics (
