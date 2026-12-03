@@ -24,14 +24,7 @@ locals {
       ip  = ["443"]
     },
 
-    # Every machine in the lab -> wherever logs are kept
-    {
-      src = ["tag:lab"]
-      dst = ["tag:logs"]
-      ip  = ["9428"]
-    },
-
-    # Every machine in the lab -> wherever metrics are taken in
+    # Every machine in the lab -> wherever telemetry is taken in
     {
       src = ["tag:lab"]
       dst = ["tag:${local.config.telemetry.host}"]

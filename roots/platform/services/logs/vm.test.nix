@@ -8,8 +8,10 @@
 let
   inherit (root) metrics test;
   inherit (host) nixos;
-  inherit (root.services) logs;
+  inherit (root.services) collector ingest logs;
   inherit (logs.vars) port user;
+
+  sent = "http://server:${toString ingest.vars.ports.ingest}";
 
   data-dir = "/srv/logs";
 
@@ -19,19 +21,25 @@ in
   tree = test.datacenter { } [
     (test.host { name = "server"; } [
       (logs.store { inherit data-dir; })
+      ingest.unit
+      collector.unit
       logs.ship
 
-      # Nothing here scrapes, or alerts.
-      (rhizome.discard metrics.scrape)
+      # Nothing here alerts, or asks the logs anything.
+      (rhizome.discard metrics.alert)
       (rhizome.discard logs.alert)
+      (rhizome.discard logs.server)
 
       (nixos.module {
-        networking.firewall.allowedTCPPorts = [ port ];
+        networking.firewall.allowedTCPPorts = [ ingest.vars.ports.ingest ];
         systemd.tmpfiles.rules = [ "d ${data-dir} 0700 ${user} ${user}" ];
       })
     ])
 
-    (test.host { name = "client"; } [ logs.ship ])
+    (test.host { name = "client"; } [
+      collector.unit
+      logs.ship
+    ])
   ];
 
   script =
@@ -79,16 +87,18 @@ in
         server.succeed(entries("nobody") + " | grep --count '\"entries\"'")
         server.fail(entries("client") + " | grep --count '\"entries\"'")
 
+      with subtest("whoever can send can't read"):
+        client.fail("curl --fail --silent ${sent}/select/logsql/query --data-urlencode query=anything")
+
       with subtest("keeps the logs where it was told to"):
         server.succeed("test -d ${data-dir}/partitions")
 
       with subtest("what was logged while the server was down arrives once it is back"):
         server.systemctl("stop victorialogs.service")
         client.succeed("logger --tag greeter said-to-nobody")
-        client.wait_until_succeeds(
-          "systemctl show systemd-journal-upload --property=NRestarts | grep --invert-match --count '=0$'",
-          timeout=120,
-        )
+
+        # Long enough to have tried, and failed, several times.
+        client.sleep(30)
         client.succeed("logger --tag greeter said-while-retrying")
 
         server.systemctl("start victorialogs.service")

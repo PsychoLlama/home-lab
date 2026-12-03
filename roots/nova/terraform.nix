@@ -70,7 +70,8 @@ in
             );
           };
 
-          # Where every machine sends its metrics.
+          # Where every machine sends its metrics and logs: the one thing
+          # each is let in for.
           telemetry = lib.throwIf (
             telemetry == null
           ) "terraform: nothing takes in the lab's telemetry" telemetry;

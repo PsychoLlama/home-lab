@@ -2,11 +2,6 @@
 # port on one machine, and vmauth passes on only what a store beside it
 # said it accepts. A machine can add to what is kept. It can't read it, or
 # delete from it: the stores answer those elsewhere.
-#
-# Journals don't come this way. One is uploaded as a request that never
-# ends, and journald only notes how far it got when a request ends well.
-# VictoriaLogs ends them well when it stops, and vmauth turns that into a
-# failure: every machine would send its whole journal again.
 {
   lib,
   types,

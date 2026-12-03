@@ -87,7 +87,7 @@ in
 
       with subtest("only the machine asked to scrapes what can't send for itself"):
         server.wait_until_succeeds(query('up{job="device",instance="thing"} == 1'), timeout=180)
-        client.fail("grep --count device /etc/alloy/config.alloy")
+        client.fail("grep --count device /etc/alloy/metrics.alloy")
 
       with subtest("whoever can send can't read"):
         client.fail("curl --fail --silent ${sent}/api/v1/query --data-urlencode query=up")

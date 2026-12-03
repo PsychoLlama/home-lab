@@ -1,7 +1,7 @@
-# Logs. Every machine sends its journal to one that keeps them all:
-# VictoriaLogs, which speaks the protocol journald uploads with. Nothing
-# reaches out to collect them. A machine pushes, so the server needs to
-# know none of them, and one that was cut off catches up by itself.
+# Logs. Every machine sends its journal to wherever the datacenter takes
+# telemetry in, and VictoriaLogs keeps them all. Nothing reaches out to
+# collect them. A machine pushes, so the server needs to know none of
+# them, and one that was cut off catches up by itself.
 {
   lib,
   types,
@@ -21,7 +21,8 @@ let
     test
     ;
   inherit (host) nixos;
-  inherit (logs.vars) port user;
+  inherit (root.services) collector ingest;
+  inherit (logs.vars) port push user;
 in
 
 {
@@ -29,6 +30,9 @@ in
     # Where VictoriaLogs listens: for logs sent to it, for queries, and
     # with its own UI at `/select/vmui`.
     port = 9428;
+
+    # The path logs are sent to, as they would be pushed to Loki.
+    push = "/insert/loki/api/v1/push";
 
     # Who VictoriaLogs runs as, and who owns its data.
     user = "victorialogs";
@@ -38,8 +42,8 @@ in
     systemd.services = [ "victorialogs" ];
   };
 
-  # The machine that keeps the datacenter's logs. Null when none does, and
-  # then they stay in each machine's journal.
+  # The machine that keeps the datacenter's logs, for whoever asks it
+  # about them. Null when none does.
   server = define.fact {
     scope = datacenter.scope;
     default = null;
@@ -84,6 +88,11 @@ in
           inherit port;
         })
 
+        (ingest.route {
+          paths = [ push ];
+          inherit port;
+        })
+
         (metrics.scrape {
           job = "victorialogs";
           host = name;
@@ -113,11 +122,6 @@ in
                 # Its caches take 60% of memory if it finds a use for them,
                 # and it shares these machines.
                 "-memory.allowedBytes=512MiB"
-
-                # What a query most often narrows by: the machine and the
-                # unit. Every other field of the journal is kept and can
-                # be searched, only less cheaply.
-                "-journald.streamFields=_HOSTNAME,_SYSTEMD_UNIT"
               ];
             };
 
@@ -137,19 +141,37 @@ in
       ];
   });
 
-  # Sends this machine's journal to the server, when there is one.
+  # Sends this machine's journal to the datacenter's ingest, when there is
+  # one: a pipeline of the collector's. Without, it stays in the journal.
   #
-  # journald is the buffer. The uploader remembers how far it got, and
-  # carries on from there once the server answers again: after an outage,
-  # everything still in the journal arrives.
+  # The journal is the buffer. Alloy remembers the entry it got to, and a
+  # batch that can't be sent is tried until it can be, holding up what
+  # comes after it: after an outage, everything still in the journal and
+  # no older than the collector keeps anything arrives.
   ship = define.component {
     uses = {
       inherit (host) name;
-      inherit (logs) server;
+      inherit (ingest) server;
     };
 
     provides =
       { name, server }:
+      let
+        # Alloy writes strings as JSON does.
+        string = builtins.toJSON;
+
+        # An entry arrives as its journal fields, under the names journald
+        # gave them. Its message is one of them, and so is what a query
+        # most often narrows by: the machine and the unit. Every other
+        # field is kept and can be searched, only less cheaply.
+        arguments = lib.concatStringsSep "&" [
+          "_msg_field=MESSAGE"
+          "_stream_fields=_HOSTNAME,_SYSTEMD_UNIT"
+
+          # Alloy's name for the pipeline, which it sends with each.
+          "ignore_fields=job"
+        ];
+      in
       [
         (logs.alert.each [
           # Logs that stopped coming say nothing, least of all why. Every
@@ -172,21 +194,32 @@ in
           }
         ])
 
-        (nixos.module {
-          services.journald.upload = lib.mkIf (server != null) {
-            enable = true;
-            settings.Upload.URL = "http://${server.host}:${toString server.port}/insert/journald";
-          };
+        (collector.pipeline.each (
+          lib.optional (server != null) {
+            name = "logs";
 
-          # It exits when the server can't be reached, and is started
-          # again. Slower each time, up to five minutes: a server that is
-          # down for a day shouldn't fill the journal with attempts.
-          systemd.services.systemd-journal-upload.serviceConfig = lib.mkIf (server != null) {
-            RestartSec = lib.mkForce "5s";
-            RestartSteps = 6;
-            RestartMaxDelaySec = "5min";
-          };
-        })
+            config = ''
+              loki.source.journal "journal" {
+                format_as_json = true
+                forward_to     = [loki.write.ingest.receiver]
+
+                // Further back than this is skipped, even by a machine that
+                // remembers where it was.
+                max_age = ${string collector.vars.buffer}
+              }
+
+              loki.write "ingest" {
+                endpoint {
+                  url = ${string "http://${server.host}:${toString server.port}${push}?${arguments}"}
+
+                  // Without end. It would give up after ten, and go on
+                  // to the next batch.
+                  max_backoff_retries = 0
+                }
+              }
+            '';
+          }
+        ))
       ];
   };
 }

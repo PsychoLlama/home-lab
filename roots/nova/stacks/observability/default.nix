@@ -85,9 +85,6 @@ in
       [
         (vpn.tag "monitoring")
 
-        # Every machine in the lab may send its logs to whoever has this.
-        (vpn.tag "logs")
-
         # The sensors can't send for themselves, and are scraped from here.
         (collector.remote true)
 

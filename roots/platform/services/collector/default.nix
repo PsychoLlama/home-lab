@@ -1,7 +1,8 @@
-# Metrics, sent rather than fetched. Each machine scrapes what it serves
-# itself, and sends that to wherever the datacenter takes telemetry in:
-# Grafana Alloy. Nothing reaches in to collect, so nobody needs to be let
-# in, and a machine that was cut off sends what it missed once it is back.
+# Telemetry, sent rather than fetched: Grafana Alloy. Each machine scrapes
+# the metrics it serves itself, and sends them to wherever the datacenter
+# takes telemetry in, along with whatever else its units give Alloy to
+# send. Nothing reaches in to collect, so nobody needs to be let in, and a
+# machine that was cut off sends what it missed once it is back.
 {
   lib,
   types,
@@ -33,6 +34,19 @@ in
     buffer = "72h";
   };
 
+  # Something else for Alloy to send, from whoever knows how to read it:
+  # components of its configuration, in a file of their own. They are
+  # named apart from every other file's.
+  pipeline = define.collection {
+    scope = host.scope;
+
+    type = {
+      # The file: `logs`.
+      name = t.str;
+      config = t.str;
+    };
+  };
+
   # Whether this machine also scrapes the targets that have an `address`:
   # what can't send for itself.
   remote = define.fact {
@@ -46,6 +60,7 @@ in
       inherit (host) name;
       inherit (ingest) server;
       inherit (collector) remote;
+      pipelines = collector.pipeline;
       targets = metrics.scrape;
     };
 
@@ -54,6 +69,7 @@ in
         name,
         server,
         remote,
+        pipelines,
         targets,
       }:
       let
@@ -144,20 +160,31 @@ in
               extraFlags = [ "--disable-reporting" ];
             };
 
-            environment.etc."alloy/config.alloy".text = ''
-              prometheus.remote_write "ingest" {
-                endpoint {
-                  url = ${string "http://${server.host}:${toString server.port}${monitoring.vars.write}"}
-                }
+            environment.etc = lib.listToAttrs (
+              map (pipeline: lib.nameValuePair "alloy/${pipeline.name}.alloy" { text = pipeline.config; }) (
+                pipelines
+                ++ [
+                  {
+                    name = "metrics";
 
-                // What couldn't be sent waits here, on disk.
-                wal {
-                  max_keepalive_time = ${string buffer}
-                }
-              }
+                    config = ''
+                      prometheus.remote_write "ingest" {
+                        endpoint {
+                          url = ${string "http://${server.host}:${toString server.port}${monitoring.vars.write}"}
+                        }
 
-              ${lib.concatStringsSep "\n" (lib.mapAttrsToList scrape jobs)}
-            '';
+                        // What couldn't be sent waits here, on disk.
+                        wal {
+                          max_keepalive_time = ${string buffer}
+                        }
+                      }
+
+                      ${lib.concatStringsSep "\n" (lib.mapAttrsToList scrape jobs)}
+                    '';
+                  }
+                ]
+              )
+            );
 
             systemd.services.alloy.serviceConfig.LoadCredential = lib.mapAttrsToList (
               job: secret: "${job}:${config.age.secrets.${secret}.path}"
