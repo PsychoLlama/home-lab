@@ -162,8 +162,64 @@ in
         (firewall.udp { port = relay-port; })
 
         (nixos.module (
-          { pkgs, ... }:
+          { config, pkgs, ... }:
+          let
+            # What the database must agree with.
+            expected = (pkgs.formats.json { }).generate "tailnet.json" {
+              tags = map policy.lib.tag nodes;
+
+              exits = map policy.lib.tag (lib.filter (node: lib.elem policy.vars.exit-node node.tags) nodes);
+
+              resolver = {
+                tag = policy.lib.tag {
+                  kind = "host";
+                  name = authority.host;
+                };
+
+                address = input.resolver;
+              };
+            };
+
+            audit = pkgs.writeShellApplication {
+              name = "vpn-audit";
+
+              runtimeInputs = [
+                config.services.headscale.package
+                pkgs.jq
+              ];
+
+              text = ''
+                headscale nodes list --output json | jq --exit-status --raw-output \
+                  --slurpfile expected ${expected} --from-file ${./audit.jq}
+              '';
+            };
+          in
           {
+            # Headscale keeps who joined, and with which address, in a
+            # database only its CLI writes. This says so when that has
+            # drifted from what is written here: the unit fails, and a
+            # failed unit is an alert.
+            systemd.services.vpn-audit = {
+              description = "Compare the tailnet with what was declared";
+              after = [ "headscale.service" ];
+              requires = [ "headscale.service" ];
+
+              serviceConfig = {
+                Type = "oneshot";
+                ExecStart = lib.getExe audit;
+                User = config.services.headscale.user;
+              };
+            };
+
+            systemd.timers.vpn-audit = {
+              wantedBy = [ "timers.target" ];
+
+              timerConfig = {
+                OnBootSec = "5m";
+                OnUnitActiveSec = "15m";
+              };
+            };
+
             services.headscale = {
               enable = true;
               address = "127.0.0.1";

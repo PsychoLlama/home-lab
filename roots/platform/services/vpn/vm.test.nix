@@ -253,6 +253,21 @@ in
         print(laptop.succeed("tailscale debug derp test"))
         server.succeed("ss -Hlun | grep -q ':${toString relay-port} '")
 
+      with subtest("the tailnet is as declared"):
+        server.succeed("systemctl start vpn-audit.service")
+
+      with subtest("a machine that joins again is noticed"):
+        nas.succeed(
+          "systemctl stop tailscaled.service",
+          "rm -rf /var/lib/tailscale/*",
+          "systemctl start tailscaled.service",
+        )
+        assert join(nas, keys["nas"]) == 0
+
+        server.fail("systemctl start vpn-audit.service")
+        journal = server.succeed("journalctl --unit vpn-audit.service --no-pager")
+        assert "are both tag:host.nas: one of them is stale" in journal, journal
+
       with subtest("the policy is the file, and nothing else"):
         server.succeed("echo '{}' > /tmp/policy.json")
         server.fail("headscale policy set --file /tmp/policy.json")
