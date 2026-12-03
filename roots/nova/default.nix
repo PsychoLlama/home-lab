@@ -10,6 +10,7 @@
 let
   inherit (platform) datacenter;
   inherit (root)
+    client
     devices
     hosts
     terraform
@@ -101,6 +102,7 @@ in
       }
       [
         terraform.unit
+        client.unit
 
         # Machines on one system share its package set.
         (nixpkgs.instance

@@ -6,6 +6,7 @@
   platform,
   inputs,
   types,
+  root,
   self,
   define,
   ...
@@ -27,6 +28,7 @@ let
     ;
   inherit (host) nixos;
 
+  inherit (root) client;
   inherit (hosts.vars) generations;
 in
 
@@ -181,6 +183,10 @@ in
       (lib.optional (input.mac != null) (network.mac input.mac))
       (lib.optional (input.address != null && input.mac != null) hosts.reserved)
       (secrets.keys input.keys)
+
+      (client.host {
+        inherit (input) name keys;
+      })
 
       hosts.baseline
       firewall.unit

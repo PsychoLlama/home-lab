@@ -49,6 +49,10 @@ in
     # write it to a remote.
     write = "/api/v1/write";
 
+    # The path OpenTelemetry metrics are sent to, by whatever reports
+    # them that way.
+    otlp = "/opentelemetry/v1/metrics";
+
     # Who VictoriaMetrics runs as, and who owns its data.
     user = "victoriametrics";
 
@@ -99,7 +103,10 @@ in
 
     provides = [
       (ingest.route {
-        paths = [ monitoring.vars.write ];
+        paths = [
+          monitoring.vars.write
+          monitoring.vars.otlp
+        ];
         port = ports.metrics;
       })
 
@@ -123,7 +130,14 @@ in
 
             # Its caches take 60% of memory if it finds a use for them,
             # and it shares these machines.
-            extraOptions = [ "-memory.allowedBytes=512MiB" ];
+            extraOptions = [
+              "-memory.allowedBytes=512MiB"
+
+              # OpenTelemetry names things with dots, which a query would
+              # have to quote: `claude_code.token.usage` is kept as
+              # `claude_code_token_usage_tokens_total`.
+              "-opentelemetry.usePrometheusNaming"
+            ];
           };
 
           systemd.services.victoriametrics.serviceConfig = {

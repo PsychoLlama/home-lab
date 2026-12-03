@@ -34,6 +34,10 @@ in
     # The path logs are sent to, as they would be pushed to Loki.
     push = "/insert/loki/api/v1/push";
 
+    # The path OpenTelemetry logs are sent to, by whatever reports them
+    # that way.
+    otlp = "/insert/opentelemetry/v1/logs";
+
     # Who VictoriaLogs runs as, and who owns its data.
     user = "victorialogs";
 
@@ -89,7 +93,10 @@ in
         })
 
         (ingest.route {
-          paths = [ push ];
+          paths = [
+            push
+            logs.vars.otlp
+          ];
           inherit port;
         })
 
