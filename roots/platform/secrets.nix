@@ -1,5 +1,5 @@
 # Secrets, and who may decrypt them. A machine that uses one says so here.
-# It is decrypted there when the machine activates, and `secrets.nix`
+# It is decrypted there when the machine activates, and `agenix-rules.nix`
 # encrypts each file to the machines that asked for it.
 {
   lib,
@@ -25,7 +25,7 @@ in
     allow-unread = true;
   };
 
-  # Reaches the root: `secrets.nix` reads it from outside the lab.
+  # Reaches the root: `agenix-rules.nix` reads it from outside the lab.
   recipients = define.collection {
     type = {
       # The encrypted file.

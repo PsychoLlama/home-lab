@@ -1,5 +1,5 @@
 # Who decrypts each secret, by file: the admin key, and the machines that
-# use it. Read by `secrets.nix` at the repo root.
+# use it. Read by `agenix-rules.nix` at the repo root.
 {
   lib,
   flake,
