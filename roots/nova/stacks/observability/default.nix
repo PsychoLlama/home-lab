@@ -79,12 +79,16 @@ in
     type = volume;
 
     uses = {
-      inherit (datacenter) zone;
+      inherit (datacenter) timezone zone;
       inherit (host) name;
     };
 
     provides =
-      { zone, name }:
+      {
+        timezone,
+        zone,
+        name,
+      }:
       [
         (vpn.tag "monitoring")
 
@@ -143,6 +147,17 @@ in
                 # Grafana fetches a few apps of its own as it starts, into a
                 # directory it can no longer write to.
                 plugins.preinstall_disabled = true;
+
+                # Nothing a browser would fetch from elsewhere: Grafana's
+                # blog, and a picture for each user.
+                # Times as the lab keeps them, whatever the browser says.
+                date_formats = {
+                  default_timezone = timezone;
+                  default_week_start = "monday";
+                };
+
+                news.news_feed_enabled = false;
+                security.disable_gravatar = true;
               };
 
               provision = {
@@ -168,6 +183,17 @@ in
                       type = "victoriametrics-logs-datasource";
                       access = "proxy";
                       url = "http://localhost:${toString logs.vars.port}";
+                    }
+
+                    {
+                      # What is firing, and silencing it. The rules are
+                      # vmalert's, and reach Grafana through `Metrics`.
+                      name = "Alerts";
+                      uid = "alerts";
+                      type = "alertmanager";
+                      access = "proxy";
+                      url = "http://localhost:${toString monitoring.vars.ports.alerts}";
+                      jsonData.implementation = "prometheus";
                     }
                   ];
                 };
