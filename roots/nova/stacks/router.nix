@@ -111,8 +111,6 @@ in
           { pkgs, ... }:
 
           {
-            deployment.tags = [ "router" ];
-
             environment.systemPackages = [
               pkgs.bottom # System load observer
               pkgs.conntrack-tools # Inspect active connection states

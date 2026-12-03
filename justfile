@@ -4,6 +4,45 @@ set default-list
 # Infrastructure recipes live in `terraform/justfile`.
 mod terraform
 
+# Build each host's system on that host: all of them, or `--host` alone.
+[arg("host", long="host")]
+build host="": (rebuild "build" host)
+
+# Activate it too: `just deploy test`, `just deploy switch --host rpi4-001`.
+[arg("mode", pattern="test|switch")]
+[arg("host", long="host")]
+deploy mode host="": (rebuild mode host)
+
+# Hosts are rebuilt at once, each line of output under its host's name.
+[private]
+rebuild action host:
+  #!/usr/bin/env bash
+  set -euo pipefail
+
+  hosts="{{ host }}"
+
+  if [ -z "$hosts" ]; then
+    hosts="$(nix eval --raw '.#nixosConfigurations' --apply 'hosts: toString (builtins.attrNames hosts)')"
+  fi
+
+  jobs=()
+
+  for name in $hosts; do
+    nixos-rebuild "{{ action }}" --flake ".#$name" --no-reexec \
+      --build-host "root@$name" --target-host "root@$name" \
+      2>&1 | sed --unbuffered "s/^/[$name] /" &
+
+    jobs+=("$!")
+  done
+
+  failed=0
+
+  for job in "${jobs[@]}"; do
+    wait "$job" || failed=1
+  done
+
+  exit "$failed"
+
 # Format the codebase.
 fmt:
   treefmt

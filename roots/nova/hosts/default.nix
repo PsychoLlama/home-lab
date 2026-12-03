@@ -18,7 +18,6 @@ let
 
   inherit (platform)
     datacenter
-    deploy
     firewall
     home
     network
@@ -45,7 +44,7 @@ in
     deploy = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIMkXjJPcjT6vwl1gB9ok8oQ6OiCMzqmeSyOulFyVg+tp";
   };
 
-  # Reached over SSH, deployed with colmena, and tidy about its Nix store.
+  # Reached over SSH, built as NixOS, and tidy about its Nix store.
   baseline = define.component {
     uses = {
       inherit (datacenter) host-domain;
@@ -61,12 +60,6 @@ in
           {
             imports = [ inputs.agenix.nixosModules.default ];
 
-            # Deployed to over the tailnet, where MagicDNS answers a bare name.
-            deployment.targetHost = config.networking.hostName;
-
-            # Build on each host rather than trying to build locally.
-            deployment.buildOnTarget = true;
-
             networking = {
               hostName = lib.mkDefault name;
               domain = host-domain;
@@ -80,6 +73,13 @@ in
               # it visits, and here would only move what DNS and firewall
               # rules point at.
               tempAddresses = "disabled";
+            };
+
+            # Nothing is evaluated on a machine, so none of them carries
+            # the nixpkgs source `nixosSystem` would pin for `nix` to read.
+            nixpkgs.flake = {
+              setFlakeRegistry = false;
+              setNixPath = false;
             };
 
             nix = {
@@ -176,6 +176,8 @@ in
 
     includes = [
       (host.name input.name)
+      (nixos.builder inputs.nixpkgs.lib.nixosSystem)
+      nixos.mount.flake
       (network.primary input.network)
       (lib.optional (input.interface != null) (network.interface input.interface))
       (lib.optional (input.mac != null) (network.mac input.mac))
@@ -187,7 +189,6 @@ in
 
       hosts.baseline
       firewall.unit
-      deploy.unit
 
       # Every machine is on the tailnet: it is how they are deployed to.
       (services.vpn.unit {

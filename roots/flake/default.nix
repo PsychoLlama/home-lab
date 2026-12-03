@@ -11,7 +11,6 @@
 
 let
   inherit (root)
-    colmena
     per-system
     rhizome
     secrets
@@ -42,7 +41,6 @@ in
 
       nova.unit
 
-      colmena.unit
       rhizome.unit
       secrets.unit
       unit-tests.unit

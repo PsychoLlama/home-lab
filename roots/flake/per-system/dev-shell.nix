@@ -31,13 +31,13 @@ in
           default = unstable.mkShell {
             packages = [
               inputs.agenix.packages.${system}.default
-              inputs.colmena.packages.${system}.colmena
               unstable.just
               unstable.mcp-grafana
               unstable.nix-prefetch-docker
               unstable.nix-unit
               unstable.nixVersions.latest
               unstable.nixfmt
+              unstable.nixos-rebuild-ng
               unstable.opentofu
               unstable.ruff
               unstable.treefmt

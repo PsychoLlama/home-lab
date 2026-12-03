@@ -25,8 +25,6 @@ in
           # of HAT/peripheral overlays and a config.txt generator nothing reads.
           imports = [ inputs.nixpkgs.nixosModules.notDetected ];
 
-          deployment.tags = [ "rpi4" ];
-
           fileSystems."/" = {
             device = "/dev/disk/by-label/NIXOS_SD";
             fsType = "ext4";

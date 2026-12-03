@@ -20,7 +20,7 @@ agenix -e roots/nova/stacks/storage/backups/restic-htpasswd.age < /tmp/htpasswd
 rm /tmp/htpasswd
 
 # Deploy
-colmena apply test --on nas-001
+just deploy test --host nas-001
 ```
 
 ## Client Usage

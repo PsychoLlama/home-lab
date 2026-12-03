@@ -2,7 +2,6 @@
 # and restic backups each have a dataset of their own, and so does whatever
 # else the host keeps there.
 {
-  host,
   platform,
   root,
   self,
@@ -12,7 +11,6 @@
 
 let
   storage = self;
-  inherit (host) nixos;
   inherit (platform.services) vpn;
   inherit (root.stacks.storage) backups pool sync;
 in
@@ -21,10 +19,6 @@ in
   main = define.component {
     provides = [
       (vpn.tag "nas")
-
-      (nixos.module {
-        deployment.tags = [ "storage" ];
-      })
     ];
   };
 

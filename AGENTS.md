@@ -1,7 +1,7 @@
 # Stack
 
 - Rhizome: My nix framework.
-- Colmena: NixOS with remote builds.
+- `nixos-rebuild`: NixOS, each host building its own system.
 - Agenix: For secrets management.
 - nix-unit: For unit testing complex Nix logic.
 - Hosts: Low-end aarch64 devices.
@@ -94,7 +94,7 @@ Stop and discuss if a change would break any of these invariants.
 
 ### Datacenter
 
-- A collection of nodes configured together. Example: a colmena hive.
+- A collection of nodes configured together. Example: the flake's `nixosConfigurations`.
 - May export facts/collections to other services. Example: agenix, terraform.
 - May have multiple datacenters. Today there is only one instance: `roots/nova`.
 
@@ -135,9 +135,9 @@ Stop and discuss if a change would break any of these invariants.
 ## Tools
 
 - Format: `just fmt`. Always run before committing.
-- Eval: `colmena eval -E '{ nodes, lib, ... }: ...'`
-- Build: `colmena build [--on <host>]`
-- Deploy: `colmena apply <test|switch> --verbose [--on <host>]`
+- Eval: `nix eval '.#nixosConfigurations.<host>.config...'`
+- Build: `just build [--host <host>]`
+- Deploy: `just deploy <test|switch> [--host <host>]`. Without `--host`, every host at once.
 - Tofu: `just terraform <plan|apply>`.
 - SSH: **Nushell**, the default shell on each host.
 - `doggo`: instead of `dig`.
@@ -152,6 +152,6 @@ Stop and discuss if a change would break any of these invariants.
 - The host with the router stack manages internet access. A bad change can take it down. Use rollback timers for dangerous changes:
   ```sh
   ssh root@rpi4-001 "bash -c 'systemd-run --on-active=10m --unit=deploy-rollback systemctl reboot'"
-  colmena apply test --on rpi4-001
+  just deploy test --host rpi4-001
   ssh root@rpi4-001 "bash -c 'systemctl stop deploy-rollback.timer'"
   ```

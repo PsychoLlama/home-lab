@@ -185,8 +185,6 @@ in
 
       # What every machine in the lab has, that modules may rely on.
       defaults.imports = [
-        inputs.colmena.nixosModules.deploymentOptions
-        inputs.colmena.nixosModules.assertionModule
         inputs.agenix.nixosModules.default
       ];
     };
