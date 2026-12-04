@@ -242,6 +242,46 @@ in
           }
 
           {
+            title = "Traces";
+
+            panels = [
+              (timeseries {
+                title = "Spans Taken In";
+                unit = "short";
+                series = [
+                  {
+                    expr = "sum(rate(vt_rows_ingested_total[5m]))";
+                    legend = "Per second";
+                  }
+                ];
+              })
+
+              (timeseries {
+                title = "Spans Dropped";
+                unit = "short";
+
+                series = [
+                  {
+                    expr = "sum by (reason) (increase(vt_rows_dropped_total[1h]))";
+                    legend = "{{reason}}";
+                  }
+                ];
+              })
+
+              (timeseries {
+                title = "Kept";
+                unit = "bytes";
+                series = [
+                  {
+                    expr = traced;
+                    legend = "On disk";
+                  }
+                ];
+              })
+            ];
+          }
+
+          {
             panels = [
               (logs.lines {
                 title = "Logs";
