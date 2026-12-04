@@ -1,4 +1,4 @@
-# Storage, monitoring and logs: all of it is kept on the pool.
+# Storage, monitoring, logs and traces: all of it is kept on the pool.
 {
   host,
   platform,
@@ -29,6 +29,7 @@ in
         (stacks.observability.unit {
           data-dir = datasets.metrics;
           logs-dir = datasets.logs;
+          traces-dir = datasets.traces;
           archive-dir = datasets.archive;
         })
 

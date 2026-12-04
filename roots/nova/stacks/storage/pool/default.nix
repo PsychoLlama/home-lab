@@ -37,6 +37,7 @@ in
       "metrics"
       "restic"
       "syncthing"
+      "traces"
     ] (dataset: "${path}/${dataset}");
   };
 

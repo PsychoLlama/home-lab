@@ -1,6 +1,7 @@
-# Monitoring, logs and Grafana, and where the lab's machines send what
-# they have to say. Metrics and logs are each kept on a volume the host
-# provides, and so are the files of what is archived for good.
+# Monitoring, logs, traces and Grafana, and where the lab's machines send
+# what they have to say. Metrics, logs and traces are each kept on a
+# volume the host provides, and so are the files of what is archived for
+# good.
 {
   host,
   platform,
@@ -25,6 +26,7 @@ let
     logs
     monitoring
     proxy
+    traces
     volumes
     vpn
     ;
@@ -34,11 +36,12 @@ let
     topic
     ;
 
-  # The mounts of the encrypted volumes holding the metrics, the logs and
-  # the archive. What writes to one runs only while it is mounted.
+  # The mounts of the encrypted volumes holding the metrics, the logs,
+  # the traces and the archive. What writes to one runs only while it is mounted.
   volume = {
     data-dir = t.str;
     logs-dir = t.str;
+    traces-dir = t.str;
     archive-dir = t.str;
   };
 in
@@ -100,8 +103,8 @@ in
           ports = [ proxy.vars.port ];
         })
 
-        # Every machine sends its metrics and logs here: the one thing
-        # each is let in for.
+        # Every machine sends its metrics, logs and traces here: the one
+        # thing each is let in for.
         (vpn.server.grant {
           from.kind = "host";
           to.node = name;
@@ -136,6 +139,7 @@ in
 
         (nixos.module (volumes.lib.bind input.data-dir monitoring.vars.systemd))
         (nixos.module (volumes.lib.bind input.logs-dir logs.vars.systemd))
+        (nixos.module (volumes.lib.bind input.traces-dir traces.vars.systemd))
         (nixos.module (volumes.lib.bind input.archive-dir monitoring.vars.archive.systemd))
 
         (nixos.module (
@@ -151,6 +155,7 @@ in
               declarativePlugins = [
                 pkgs.grafanaPlugins.prometheus
                 pkgs.grafanaPlugins.victoriametrics-logs-datasource
+                pkgs.grafanaPlugins.jaeger
                 pkgs.grafanaPlugins.grafana-metricsdrilldown-app
               ];
 
@@ -205,6 +210,15 @@ in
                     }
 
                     {
+                      # VictoriaTraces, which answers as Jaeger does.
+                      name = "Traces";
+                      uid = "traces";
+                      type = "jaeger";
+                      access = "proxy";
+                      url = "http://localhost:${toString traces.vars.port}${traces.vars.query}";
+                    }
+
+                    {
                       # What is firing, and silencing it. The rules are
                       # vmalert's, and reach Grafana through `Metrics`.
                       name = "Alerts";
@@ -245,9 +259,17 @@ in
       })
 
       (logs.store { data-dir = input.logs-dir; })
+      (traces.store { data-dir = input.traces-dir; })
       ingest.unit
 
-      (observability.main { inherit (input) data-dir logs-dir archive-dir; })
+      (observability.main {
+        inherit (input)
+          data-dir
+          logs-dir
+          traces-dir
+          archive-dir
+          ;
+      })
     ];
   });
 }

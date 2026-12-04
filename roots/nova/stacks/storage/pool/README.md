@@ -1,8 +1,8 @@
 # Pool Setup
 
 The storage stack keeps everything on one encrypted ZFS pool, with a
-dataset each for Syncthing folders, restic backups, metrics, logs and the
-archive.
+dataset each for Syncthing folders, restic backups, metrics, logs, traces and
+the archive.
 
 ## Initial Setup
 
@@ -41,16 +41,20 @@ zfs set com.sun:auto-snapshot=true pool0/metrics
 zfs create pool0/logs
 zfs set com.sun:auto-snapshot=true pool0/logs
 
+zfs create pool0/traces
+zfs set com.sun:auto-snapshot=true pool0/traces
+
 zfs create pool0/archive
 zfs set com.sun:auto-snapshot=true pool0/archive
 ```
 
-VictoriaMetrics and VictoriaLogs each write to the root of their dataset.
+VictoriaMetrics, VictoriaLogs and VictoriaTraces each write to the root of their dataset.
 Once they are mounted:
 
 ```sh
 chown victoriametrics:victoriametrics /mnt/pool0/metrics
 chown victorialogs:victorialogs /mnt/pool0/logs
+chown victoriatraces:victoriatraces /mnt/pool0/traces
 ```
 
 ## The Archive

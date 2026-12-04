@@ -20,6 +20,7 @@ let
     ingest
     logs
     monitoring
+    traces
     vpn
     ;
 in
@@ -56,6 +57,7 @@ in
       otlp = {
         metrics = t.str;
         logs = t.str;
+        traces = t.str;
       };
     };
   };
@@ -91,6 +93,7 @@ in
           otlp = {
             metrics = "${ingest}${monitoring.vars.otlp}";
             logs = "${ingest}${logs.vars.otlp}";
+            traces = "${ingest}${traces.vars.otlp}";
           };
         })
       ];
