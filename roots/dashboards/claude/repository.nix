@@ -12,15 +12,12 @@ let
   dashboards = root;
   inherit (dashboards) claude;
   inherit (claude.vars) boards folder listed;
-  inherit (dashboards.lib) timeseries;
-
   inherit
     (claude.lib.within {
       metrics = ''vcs_owner_name="$owner", vcs_repository_name="$repository"'';
       events = ''vcs.owner.name:="$owner" vcs.repository.name:="$repository"'';
       spans = ''"span_attr:vcs.owner.name":="$owner" "span_attr:vcs.repository.name":="$repository"'';
     })
-    each
     panels
     ;
 in
@@ -54,11 +51,10 @@ in
         rows = [
           {
             panels = [
-              (panels.prompts // { width = 4; })
-              (panels.sessions // { width = 4; })
-              (panels.commits // { width = 4; })
-              (panels.tokens // { width = 4; })
-              panels.working
+              panels.prompts
+              panels.sessions
+              panels.commits
+              panels.tokens
             ];
           }
 
@@ -66,22 +62,16 @@ in
             title = "Effort";
 
             panels = [
-              panels.worked
-              panels.spent
+              (panels.worked // { width = 9; })
+              (panels.spent // { width = 9; })
+              panels.models
+            ];
+          }
 
-              (timeseries {
-                title = "Commits";
-                decimals = 0;
-                stacked = true;
-                step = "1h";
-
-                series = [
-                  {
-                    expr = "sum(${each "commit_count_total" ""})";
-                    legend = "Commits";
-                  }
-                ];
-              })
+          {
+            panels = [
+              panels.commits-made
+              panels.sizes
             ];
           }
 

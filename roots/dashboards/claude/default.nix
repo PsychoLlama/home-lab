@@ -22,7 +22,9 @@ let
   inherit (dashboards.claude.vars) boards;
 
   inherit (dashboards.lib)
+    gauge
     logs
+    pie
     stat
     timeseries
     traces
@@ -141,6 +143,7 @@ in
       '';
 
       tokens = "token_usage_tokens_total";
+      sent = type: "sum(${total tokens ''type=~"${type}"''})";
     in
     {
       inherit total each;
@@ -153,29 +156,15 @@ in
           decimals = 0;
         };
 
-        # Requests and tools are timed by themselves, and can run at
-        # once: an hour of each may have been the same hour.
-        working = traces.stat {
-          title = "Claude's Time";
-          unit = "s";
-          decimals = 1;
-
-          query = ''
-            ${traced ""}
-              | math duration / 1e9 as seconds
-              | stats ${went "seconds"}
-          '';
-        };
-
         sessions = stat {
           title = "Sessions";
-          expr = "sum(${total "session_count_total" ""})";
+          expr = "sum(${total "session_count_total" ""}) or vector(0)";
           decimals = 0;
         };
 
         commits = stat {
           title = "Commits";
-          expr = "sum(${total "commit_count_total" ""})";
+          expr = "sum(${total "commit_count_total" ""}) or vector(0)";
           decimals = 0;
         };
 
@@ -193,8 +182,11 @@ in
           decimals = 2;
         };
 
+        # Where Claude's time went. Requests and tools are timed by
+        # themselves, and can run at once: an hour of each may have
+        # been the same hour.
         worked = traces.timeseries {
-          title = "Claude's Time";
+          title = "Time Breakdown";
           unit = "s";
           stacked = true;
           inherit step;
@@ -218,6 +210,79 @@ in
               legend = "{{type}}";
             }
           ];
+        };
+
+        # Which kind of model the tokens went to: `claude-opus-5-5` is
+        # an `opus`, whatever its version.
+        models = pie {
+          title = "Tokens by Model";
+          unit = "short";
+
+          series = [
+            {
+              expr = ''sum by (class) (label_replace(${total tokens ""}, "class", "$1", "model", "claude-([a-z]+).*"))'';
+              legend = "{{class}}";
+            }
+          ];
+        };
+
+        # Tokens it was sent: read from the cache, or paid for in full.
+        cached = gauge {
+          title = "Read From Cache";
+          expr = "100 * ${sent "cacheRead"} / ${sent "cacheRead|cacheCreation|input"}";
+          unit = "percent";
+          decimals = 1;
+          min = 0;
+          max = 100;
+          color = "red";
+
+          thresholds = [
+            {
+              above = 50;
+              color = "yellow";
+            }
+            {
+              above = 80;
+              color = "green";
+            }
+          ];
+        };
+
+        commits-made = timeseries {
+          title = "Commits";
+          decimals = 0;
+          stacked = true;
+          inherit step;
+
+          series = [
+            {
+              expr = "sum(${each "commit_count_total" ""}) or vector(0)";
+              legend = "Commits";
+            }
+          ];
+        };
+
+        # How much I wrote at a time, in characters. Each bar holds
+        # twice the range of the one before: most prompts are short,
+        # and a few are very long.
+        sizes = traces.histogram {
+          title = "Prompt Sizes";
+
+          query = ''
+            ${traced (named "interaction")}
+              | math 2 ^ floor(ln("span_attr:user_prompt_length") / ln(2)) as size
+              | stats by (size) count() prompts
+          '';
+
+          bucket = {
+            name = "size";
+            title = "Characters, at least";
+          };
+
+          count = {
+            name = "prompts";
+            title = "Prompts";
+          };
         };
 
         # A tool is blocked before it runs, by a rule or by me, and

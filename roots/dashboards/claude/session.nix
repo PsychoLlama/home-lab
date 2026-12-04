@@ -42,11 +42,10 @@ in
         rows = [
           {
             panels = [
-              (panels.prompts // { width = 4; })
-              (panels.commits // { width = 4; })
-              (panels.tokens // { width = 4; })
-              panels.working
-              (panels.cost // { width = 4; })
+              panels.prompts
+              panels.commits
+              panels.tokens
+              panels.cost
             ];
           }
 
@@ -54,8 +53,9 @@ in
             title = "Effort";
 
             panels = [
-              panels.worked
-              panels.spent
+              (panels.worked // { width = 9; })
+              (panels.spent // { width = 9; })
+              panels.models
             ];
           }
 

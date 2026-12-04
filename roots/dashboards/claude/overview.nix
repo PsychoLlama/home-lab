@@ -1,33 +1,22 @@
 # Everything Claude did: how much of it there was, when, and which
-# repositories it went to. Choosing an owner narrows all of it to theirs,
-# and each repository and session opens a board of its own.
+# repositories it went to. Each repository and session opens a board of
+# its own.
 { root, define, ... }:
 
 let
   dashboards = root;
   inherit (dashboards) claude;
 
-  inherit (claude.vars)
-    boards
-    folder
-    listed
-    repository
-    ;
+  inherit (claude.vars) boards folder repository;
 
   inherit (dashboards.lib)
-    gauge
     logs
     pie
     table
     timeseries
     ;
 
-  inherit
-    (claude.lib.within {
-      metrics = ''vcs_owner_name=~"$owner"'';
-      events = ''vcs.owner.name:~"$owner"'';
-      spans = ''"span_attr:vcs.owner.name":~"$owner"'';
-    })
+  inherit (claude.lib.within { })
     total
     each
     events
@@ -45,9 +34,6 @@ let
     board = boards.repository;
     inherit (repository) variables;
   };
-
-  # Tokens it was sent: read from the cache, or paid for in full.
-  sent = type: "sum(${total tokens ''type=~"${type}"''})";
 in
 
 {
@@ -60,25 +46,15 @@ in
         period = "7d";
         refresh = "1m";
 
-        variables = [
-          {
-            name = "owner";
-            title = "Owner";
-            metric = listed;
-            label = "vcs_owner_name";
-            all = true;
-          }
-        ];
-
         rows = [
           {
             panels = [
-              (panels.prompts // { width = 3; })
-              (panels.sessions // { width = 3; })
-              (panels.commits // { width = 3; })
-              (panels.tokens // { width = 4; })
-              panels.working
-              (panels.cost // { width = 4; })
+              panels.prompts
+              panels.sessions
+              panels.commits
+              panels.tokens
+              panels.cached
+              panels.cost
             ];
           }
 
@@ -106,29 +82,9 @@ in
             title = "Effort";
 
             panels = [
-              (panels.worked // { width = 9; })
-              (panels.spent // { width = 9; })
-
-              (gauge {
-                title = "Read From Cache";
-                expr = "100 * ${sent "cacheRead"} / ${sent "cacheRead|cacheCreation|input"}";
-                unit = "percent";
-                decimals = 1;
-                min = 0;
-                max = 100;
-                color = "red";
-
-                thresholds = [
-                  {
-                    above = 50;
-                    color = "yellow";
-                  }
-                  {
-                    above = 80;
-                    color = "green";
-                  }
-                ];
-              })
+              panels.worked
+              panels.spent
+              panels.sizes
             ];
           }
 
@@ -136,25 +92,6 @@ in
             title = "Repositories";
 
             panels = [
-              # Whose it went to. A slice narrows the board to its owner,
-              # and the charts beside it to their repositories.
-              (pie {
-                title = "Tokens by Owner";
-                unit = "short";
-
-                opens = {
-                  board = boards.overview;
-                  variables.owner = "vcs_owner_name";
-                };
-
-                series = [
-                  {
-                    expr = "sum by (vcs_owner_name) (${total tokens repository.known})";
-                    legend = "{{vcs_owner_name}}";
-                  }
-                ];
-              })
-
               (pie {
                 title = "Tokens";
                 unit = "short";
