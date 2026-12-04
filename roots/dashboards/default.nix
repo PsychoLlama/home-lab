@@ -67,7 +67,9 @@ in
     includes = [
       terraform.unit
 
-      claude.unit
+      claude.overview.unit
+      claude.repository.unit
+      claude.session.unit
       health.unit
       home.unit
 
