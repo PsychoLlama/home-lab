@@ -145,8 +145,11 @@ in
             services.grafana = {
               enable = true;
 
-              # All of them: plugins can no longer be installed by hand.
+              # All of them: plugins can no longer be installed by hand. That
+              # includes Prometheus, which Grafana stopped building in and
+              # would otherwise fetch as it starts.
               declarativePlugins = [
+                pkgs.grafanaPlugins.prometheus
                 pkgs.grafanaPlugins.victoriametrics-logs-datasource
                 pkgs.grafanaPlugins.grafana-metricsdrilldown-app
               ];
