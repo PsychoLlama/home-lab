@@ -1,5 +1,5 @@
 # Monitoring, watched: whether everything that should be scraped is, what
-# is firing, and how much the metrics and logs kept are costing.
+# is firing, and how much the metrics, logs and traces kept are costing.
 { root, define, ... }:
 
 let
@@ -13,9 +13,11 @@ let
 
   firing = ''ALERTS{alertstate="firing"}'';
 
-  # VictoriaLogs reports some of the same metrics under its own job.
+  # VictoriaLogs reports some of the same metrics under its own job, and
+  # VictoriaTraces is built on it.
   stored = ''sum(vm_data_size_bytes{job="victoriametrics"})'';
   logged = "sum(vl_data_size_bytes)";
+  traced = "sum(vt_data_size_bytes)";
 
   # A value for each target, by the labels the table shows.
   target = expr: "max by (job, instance) (${expr})";
@@ -79,6 +81,13 @@ in
               (stat {
                 title = "Logs Kept";
                 expr = logged;
+                unit = "bytes";
+                trend = true;
+              })
+
+              (stat {
+                title = "Traces Kept";
+                expr = traced;
                 unit = "bytes";
                 trend = true;
               })
@@ -236,7 +245,7 @@ in
             panels = [
               (logs.lines {
                 title = "Logs";
-                query = ''{_SYSTEMD_UNIT=~"victoriametrics\\.service|victorialogs\\.service|vmalert\\.service|vmalert-logs\\.service|vmauth\\.service|alertmanager\\.service|grafana\\.service|alloy\\.service"}'';
+                query = ''{_SYSTEMD_UNIT=~"victoriametrics\\.service|victorialogs\\.service|victoriatraces\\.service|vmalert\\.service|vmalert-logs\\.service|vmauth\\.service|alertmanager\\.service|grafana\\.service|alloy\\.service"}'';
               })
             ];
           }
