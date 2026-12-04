@@ -476,4 +476,67 @@ in
       ];
     };
   };
+
+  /**
+    A histogram's buckets are put in order as numbers, and drawn over
+    as names: 8 before 16 before 1024.
+  */
+  testHistogramOrdersBucketsAsNumbers = {
+    expr =
+      let
+        panel =
+          lib.head
+            (render
+              {
+                metrics = "m";
+                logs = "l";
+                traces = "t";
+                spans = "s";
+              }
+              (board [
+                (traces.histogram {
+                  title = "t";
+                  query = "* | stats by (size) count() prompts";
+
+                  bucket = {
+                    name = "size";
+                    title = "Size";
+                  };
+
+                  count = {
+                    name = "prompts";
+                    title = "Prompts";
+                  };
+                })
+              ])
+            ).panels;
+      in
+      {
+        inherit (panel) type;
+        over = panel.options.xField;
+
+        steps = map (
+          step:
+          if step.id == "convertFieldType" then
+            (lib.head step.options.conversions).destinationType
+          else
+            step.id
+        ) panel.transformations;
+      };
+
+    expected = {
+      type = "barchart";
+      over = "Size";
+
+      steps = [
+        "labelsToFields"
+        "merge"
+        "filterFieldsByName"
+        "number"
+        "sortBy"
+        "string"
+        "organize"
+      ];
+    };
+  };
 }

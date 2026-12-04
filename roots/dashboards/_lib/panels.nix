@@ -332,6 +332,33 @@ in
     };
 
     /**
+      A panel showing how spans are spread over a number: a bar for
+      each bucket of it, in order, as tall as what fell in. The query
+      does the sorting into buckets: it ends in `stats by` the field
+      named by `bucket`, a number each bucket starts at, and counts
+      the field named by `count`.
+
+      # Type
+
+      ```
+      traces.histogram :: { title :: String, query :: String, bucket :: { name :: String, title :: String }, count :: { name :: String, title :: String }, width? :: Int } -> Panel
+      ```
+    */
+    histogram = panel "traces.histogram" {
+      query = t.str;
+
+      bucket = {
+        name = t.str;
+        title = t.str;
+      };
+
+      count = {
+        name = t.str;
+        title = t.str;
+      };
+    };
+
+    /**
       A panel drawing what a LogsQL query counts of spans over time: one
       ending in `stats`, counted again for every `step`, a series for
       each number under the name `stats` gives it. `stacked` draws bars,

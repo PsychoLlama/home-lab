@@ -20,6 +20,7 @@ let
     "logs.table" = 8;
     "traces.table" = 8;
     "traces.stat" = 4;
+    "traces.histogram" = 8;
     "traces.timeseries" = 8;
   };
 in

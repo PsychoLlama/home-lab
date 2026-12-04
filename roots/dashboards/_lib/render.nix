@@ -671,6 +671,94 @@ let
       };
     };
 
+    "traces.histogram" =
+      panel:
+      let
+        shown = [
+          panel.bucket
+          panel.count
+        ];
+      in
+      {
+        type = "barchart";
+        datasource = spans;
+        targets = measured "stats" { } panel;
+
+        fieldConfig = {
+          # What fell in a bucket is counted: there are no halves.
+          defaults = {
+            decimals = 0;
+            custom.fillOpacity = 80;
+          };
+
+          overrides = [ ];
+        };
+
+        # Each bucket arrives as a series of its own, labelled with
+        # where it starts. A row for each, in order of that number,
+        # which is then a name again: bars are drawn over names.
+        transformations = [
+          {
+            id = "labelsToFields";
+
+            options = {
+              mode = "columns";
+              valueLabel = "__name__";
+            };
+          }
+
+          {
+            id = "merge";
+            options = { };
+          }
+
+          {
+            id = "filterFieldsByName";
+            options.include.names = map (column: column.name) shown;
+          }
+
+          {
+            id = "convertFieldType";
+
+            options.conversions = [
+              {
+                targetField = panel.bucket.name;
+                destinationType = "number";
+              }
+            ];
+          }
+
+          {
+            id = "sortBy";
+            options.sort = [ { field = panel.bucket.name; } ];
+          }
+
+          {
+            id = "convertFieldType";
+
+            options.conversions = [
+              {
+                targetField = panel.bucket.name;
+                destinationType = "string";
+              }
+            ];
+          }
+
+          {
+            id = "organize";
+            options.renameByName = lib.listToAttrs (
+              map (column: lib.nameValuePair column.name column.title) shown
+            );
+          }
+        ];
+
+        options = {
+          xField = panel.bucket.title;
+          legend.showLegend = false;
+          tooltip.mode = "single";
+        };
+      };
+
     "traces.timeseries" = panel: {
       type = "timeseries";
       datasource = spans;
@@ -806,9 +894,6 @@ in
     # Look again whenever the board is opened, and list in order.
     refresh = 1;
     sort = 1;
-
-    includeAll = variable.all;
-    allValue = ".*";
   }) board.variables;
 
   panels = lib.imap1 (
