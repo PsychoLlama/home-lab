@@ -53,8 +53,7 @@ in
     type = {
       name = host.name.type;
 
-      # `host` for a machine Nix manages, `device` for one it does not.
-      kind = t.default t.str "host";
+      kind = t.default policy.vars.kind "host";
 
       tags = t.list vpn.tag.type;
     };

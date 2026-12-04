@@ -179,8 +179,12 @@ in
         # The domain pattern being forwarded. `.` matches everything.
         zone = t.str;
 
-        # `tls` (recommended), `udp`, or `resolv.conf`.
-        method = t.default t.str "tls";
+        # `tls` is recommended.
+        method = t.default (t.enum [
+          "tls"
+          "udp"
+          "resolv.conf"
+        ]) "tls";
 
         # Address of the upstream server.
         ip = t.optional t.str;

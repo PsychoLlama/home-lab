@@ -111,8 +111,12 @@ in
       # The systemd unit: `coredns.service`.
       unit = t.str;
 
-      # `json`, `logfmt`, or `regex` for a line matching `pattern`.
-      format = t.str;
+      # How a line is read. `regex` is for a line matching `pattern`.
+      format = t.enum [
+        "json"
+        "logfmt"
+        "regex"
+      ];
       pattern = t.optional t.str;
 
       # The fields kept, each by where it is in a line: a JMESPath into

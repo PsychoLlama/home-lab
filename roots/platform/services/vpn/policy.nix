@@ -24,6 +24,12 @@ in
     # The role of a machine that offers a way out to the internet.
     exit-node = "exit-node";
 
+    # `host` for a machine Nix manages, `device` for one it does not.
+    kind = t.enum [
+      "host"
+      "device"
+    ];
+
     # Who a grant is from, or to. Exactly one field is given.
     party = {
       # One machine or device, by name.
@@ -32,8 +38,8 @@ in
       # Every one holding the role.
       role = t.optional t.str;
 
-      # Every one of the kind: `host` or `device`.
-      kind = t.optional t.str;
+      # Every one of the kind.
+      kind = t.optional policy.vars.kind;
 
       # Everyone on the tailnet.
       everyone = t.default t.bool false;
