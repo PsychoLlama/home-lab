@@ -126,6 +126,23 @@ in
   );
 
   /**
+    A panel comparing numbers as shares of their sum: a slice for each
+    series, as wide as its latest value, with what share that is.
+
+    # Type
+
+    ```
+    pie :: { title :: String, expr? :: String, series? :: [Series], width? :: Int, unit? :: String, decimals? :: Int } -> Panel
+    ```
+  */
+  pie = panel "pie" {
+    expr = t.optional t.str;
+    series = t.default (t.list series) [ ];
+    unit = t.optional t.str;
+    decimals = t.optional t.int;
+  };
+
+  /**
     A panel drawing PromQL expressions over time, a line for each series
     they return, with its latest value beside its name. `stacked` draws
     bars instead, one on another: for what is counted, not measured.
@@ -210,17 +227,21 @@ in
     /**
       A panel listing what a LogsQL query finds, newest first, a line
       for each `_msg`: at most `limit` of them. A line opens to show
-      every field the query kept.
+      every field the query kept. `oldest` lists them the other way,
+      to be read from the top as they were written, and `wrap` shows
+      all of a long line.
 
       # Type
 
       ```
-      logs.lines :: { title :: String, query :: String, limit? :: Int, width? :: Int } -> Panel
+      logs.lines :: { title :: String, query :: String, limit? :: Int, oldest? :: Bool, wrap? :: Bool, width? :: Int } -> Panel
       ```
     */
     lines = panel "logs.lines" {
       query = t.str;
       limit = t.default t.int 100;
+      oldest = t.default t.bool false;
+      wrap = t.default t.bool false;
     };
 
     /**
@@ -252,10 +273,12 @@ in
       `stats` names it. Rows are sorted by the first number, largest
       first.
 
+      A label with `opens` is a link, as on `table`.
+
       # Type
 
       ```
-      logs.table :: { title :: String, query :: String, labels :: [{ name :: String, title :: String }], values :: [{ name :: String, title :: String, unit? :: String, decimals? :: Int }], width? :: Int } -> Panel
+      logs.table :: { title :: String, query :: String, labels :: [{ name :: String, title :: String, opens? :: { board :: String, variable :: String } }], values :: [{ name :: String, title :: String, unit? :: String, decimals? :: Int }], width? :: Int } -> Panel
       ```
     */
     table = panel "logs.table" {
@@ -264,6 +287,11 @@ in
       labels = t.list {
         name = t.str;
         title = t.str;
+
+        opens = t.optional {
+          board = t.str;
+          variable = t.str;
+        };
       };
 
       values = t.list {
@@ -285,7 +313,7 @@ in
       # Type
 
       ```
-      traces.table :: { title :: String, query :: String, labels :: [{ name :: String, title :: String, trace? :: Bool }], values :: [{ name :: String, title :: String, unit? :: String, decimals? :: Int }], width? :: Int } -> Panel
+      traces.table :: { title :: String, query :: String, labels :: [{ name :: String, title :: String, trace? :: Bool, opens? :: { board :: String, variable :: String } }], values :: [{ name :: String, title :: String, unit? :: String, decimals? :: Int }], width? :: Int } -> Panel
       ```
     */
     table = panel "traces.table" {
@@ -295,6 +323,11 @@ in
         name = t.str;
         title = t.str;
         trace = t.default t.bool false;
+
+        opens = t.optional {
+          board = t.str;
+          variable = t.str;
+        };
       };
 
       values = t.list {

@@ -76,6 +76,13 @@ let
             (lib.escapeURL (lib.strings.toJSON panes));
     };
 
+  # A link opening another board, with the cell's value chosen for
+  # one of its variables, over the same time.
+  board-link = opens: {
+    title = "Open \${__value.text}";
+    url = "/d/${opens.board}?var-${opens.variable}=\${__value.raw}&\${__url_time_range}";
+  };
+
   # A table of what a LogsQL query counts, asked of `source`.
   counted =
     source: panel:
@@ -120,10 +127,13 @@ let
             properties = [
               {
                 id = "links";
-                value = [ trace ];
+
+                value =
+                  lib.optional (label.trace or false) trace
+                  ++ lib.optional (label.opens != null) (board-link label.opens);
               }
             ];
-          }) (lib.filter (label: label.trace or false) panel.labels);
+          }) (lib.filter (label: label.trace or false || label.opens != null) panel.labels);
       };
 
       # Every number arrives as a series of its own, named for what
@@ -281,6 +291,37 @@ let
       type = "row";
       collapsed = false;
       panels = [ ];
+    };
+
+    pie = panel: {
+      type = "piechart";
+      datasource = metrics;
+      targets = latest (shown panel);
+
+      fieldConfig = {
+        defaults = withoutNulls { inherit (panel) unit decimals; };
+        overrides = colors (shown panel);
+      };
+
+      options = {
+        pieType = "donut";
+        reduceOptions.calcs = [ "lastNotNull" ];
+
+        # Each slice is named under the chart, with what it came to
+        # and what share of the whole that is. Beside it, a long name
+        # is cut short.
+        legend = {
+          displayMode = "table";
+          placement = "bottom";
+
+          values = [
+            "value"
+            "percent"
+          ];
+        };
+
+        tooltip.mode = "single";
+      };
     };
 
     stat = panel: {
@@ -460,12 +501,13 @@ let
         }
       ];
 
-      # A line each, however long: opening one shows the rest.
+      # A line each, however long, unless asked to wrap: opening one
+      # shows the rest.
       options = {
         showTime = true;
-        wrapLogMessage = false;
+        wrapLogMessage = panel.wrap;
         enableLogDetails = true;
-        sortOrder = "Descending";
+        sortOrder = if panel.oldest then "Ascending" else "Descending";
       };
     };
 
@@ -619,12 +661,7 @@ let
                 {
                   id = "links";
 
-                  value = [
-                    {
-                      title = "Open \${__value.text}";
-                      url = "/d/${label.opens.board}?var-${label.opens.variable}=\${__value.raw}&\${__url_time_range}";
-                    }
-                  ];
+                  value = [ (board-link label.opens) ];
                 }
               ];
             }) (lib.filter (label: label.opens != null) panel.labels);

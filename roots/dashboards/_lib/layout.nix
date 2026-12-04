@@ -11,6 +11,7 @@ let
     stat = 4;
     gauge = 4;
     bars = 8;
+    pie = 10;
     table = 8;
     timeseries = 8;
     heatmap = 8;

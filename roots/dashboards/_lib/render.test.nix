@@ -3,6 +3,7 @@
 let
   inherit (root.lib)
     logs
+    pie
     render
     stat
     table
@@ -378,6 +379,101 @@ in
       explore = true;
       cell = true;
       source = true;
+    };
+  };
+
+  /**
+    A label of what the logs count can open another board, as one of a
+    table of metrics does.
+  */
+  testLogsTableOpensABoard = {
+    expr =
+      let
+        panel =
+          lib.head
+            (render
+              {
+                metrics = "m";
+                logs = "l";
+              }
+              (board [
+                (logs.table {
+                  title = "t";
+                  query = "* | stats by (session) count() prompts";
+
+                  labels = [
+                    {
+                      name = "session";
+                      title = "Session";
+
+                      opens = {
+                        board = "session";
+                        variable = "id";
+                      };
+                    }
+                  ];
+
+                  values = [
+                    {
+                      name = "prompts";
+                      title = "Prompts";
+                    }
+                  ];
+                })
+              ])
+            ).panels;
+
+        linked = lib.findFirst (
+          override: override.matcher.options == "Session"
+        ) null panel.fieldConfig.overrides;
+      in
+      map (link: link.url) (lib.head linked.properties).value;
+
+    expected = [ "/d/session?var-id=\${__value.raw}&\${__url_time_range}" ];
+  };
+
+  /**
+    A pie has a slice for each series, by its latest value.
+  */
+  testPieShowsTheLatestOfEachSeries = {
+    expr =
+      let
+        panel =
+          lib.head
+            (render
+              {
+                metrics = "m";
+                logs = "l";
+              }
+              (board [
+                (pie {
+                  title = "t";
+
+                  series = [
+                    {
+                      expr = "sum by (owner) (spent)";
+                      legend = "{{owner}}";
+                    }
+                  ];
+                })
+              ])
+            ).panels;
+      in
+      {
+        inherit (panel) type;
+        targets = map (target: { inherit (target) expr instant legendFormat; }) panel.targets;
+      };
+
+    expected = {
+      type = "piechart";
+
+      targets = [
+        {
+          expr = "sum by (owner) (spent)";
+          instant = true;
+          legendFormat = "{{owner}}";
+        }
+      ];
     };
   };
 }
