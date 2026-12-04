@@ -405,19 +405,16 @@ in
                     name = "first";
                     title = "First Token";
                     unit = "ms";
-                    decimals = 0;
                   }
                   {
                     name = "slow";
                     title = "95th";
                     unit = "ms";
-                    decimals = 0;
                   }
                   {
                     name = "whole";
                     title = "Whole";
                     unit = "ms";
-                    decimals = 0;
                   }
                 ];
               })
@@ -461,7 +458,6 @@ in
                     name = "took";
                     title = "Took";
                     unit = "ms";
-                    decimals = 0;
                   }
                   {
                     name = "asked";
