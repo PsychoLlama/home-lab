@@ -181,6 +181,7 @@ in
       (network.primary input.network)
       (lib.optional (input.interface != null) (network.interface input.interface))
       (lib.optional (input.mac != null) (network.mac input.mac))
+      secrets.unit
       (secrets.keys input.keys)
 
       (client.host {
