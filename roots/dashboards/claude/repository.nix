@@ -1,7 +1,12 @@
 # One repository, across every session in it: how much went to it, and
 # what Claude tried there that failed or wasn't allowed, which is what
 # its guidance for that repository is missing.
-{ root, define, ... }:
+{
+  lib,
+  root,
+  define,
+  ...
+}:
 
 let
   dashboards = root;
@@ -11,8 +16,9 @@ let
 
   inherit
     (claude.lib.within {
-      metrics = ''vcs_repository_name="$repository"'';
-      events = ''vcs.repository.name:="$repository"'';
+      metrics = ''vcs_owner_name="$owner", vcs_repository_name="$repository"'';
+      events = ''vcs.owner.name:="$owner" vcs.repository.name:="$repository"'';
+      spans = ''"span_attr:vcs.owner.name":="$owner" "span_attr:vcs.repository.name":="$repository"'';
     })
     each
     panels
@@ -29,11 +35,18 @@ in
         period = "7d";
         refresh = "1m";
 
+        # Two owners may each have a repository of one name.
         variables = [
+          {
+            name = "owner";
+            title = "Owner";
+            metric = listed;
+            label = "vcs_owner_name";
+          }
           {
             name = "repository";
             title = "Repository";
-            metric = listed;
+            metric = ''${listed}{vcs_owner_name="$owner"}'';
             label = "vcs_repository_name";
           }
         ];
@@ -41,10 +54,11 @@ in
         rows = [
           {
             panels = [
-              panels.time
-              panels.sessions
-              panels.commits
-              panels.tokens
+              (panels.prompts // { width = 4; })
+              (panels.sessions // { width = 4; })
+              (panels.commits // { width = 4; })
+              (panels.tokens // { width = 4; })
+              panels.working
             ];
           }
 
@@ -52,7 +66,7 @@ in
             title = "Effort";
 
             panels = [
-              panels.activity
+              panels.worked
               panels.spent
 
               (timeseries {
@@ -86,7 +100,16 @@ in
 
           {
             title = "Sessions";
-            panels = [ panels.latest ];
+
+            panels = [
+              # All of them are in this repository.
+              (
+                panels.latest
+                // {
+                  labels = lib.filter (label: label.name != "repository") panels.latest.labels;
+                }
+              )
+            ];
           }
         ];
       })

@@ -1,38 +1,50 @@
 # Everything Claude did: how much of it there was, when, and which
-# repositories it went to. Each repository and session opens a board of
-# its own.
+# repositories it went to. Choosing an owner narrows all of it to theirs,
+# and each repository and session opens a board of its own.
 { root, define, ... }:
 
 let
   dashboards = root;
   inherit (dashboards) claude;
-  inherit (claude.vars) boards folder repository;
+
+  inherit (claude.vars)
+    boards
+    folder
+    listed
+    repository
+    ;
 
   inherit (dashboards.lib)
     gauge
-    heatmap
     logs
     pie
     table
     timeseries
     ;
 
-  inherit (claude.lib.within { })
+  inherit
+    (claude.lib.within {
+      metrics = ''vcs_owner_name=~"$owner"'';
+      events = ''vcs.owner.name:~"$owner"'';
+      spans = ''"span_attr:vcs.owner.name":~"$owner"'';
+    })
     total
     each
     events
     panels
     ;
 
-  active = "active_time_seconds_total";
   tokens = "token_usage_tokens_total";
   commits = "commit_count_total";
 
-  # Claude's own time, where it was spent.
-  worked = ''type="cli", ${repository.known}'';
-
   # A number for each repository.
   apiece = expr: "sum by (${repository.by}) (${expr})";
+
+  # A slice or a row opens its repository.
+  opens = {
+    board = boards.repository;
+    inherit (repository) variables;
+  };
 
   # Tokens it was sent: read from the cache, or paid for in full.
   sent = type: "sum(${total tokens ''type=~"${type}"''})";
@@ -48,31 +60,44 @@ in
         period = "7d";
         refresh = "1m";
 
+        variables = [
+          {
+            name = "owner";
+            title = "Owner";
+            metric = listed;
+            label = "vcs_owner_name";
+            all = true;
+          }
+        ];
+
         rows = [
           {
             panels = [
-              panels.time
-              panels.sessions
-              panels.commits
-              panels.tokens
-              panels.cost
+              (panels.prompts // { width = 3; })
+              (panels.sessions // { width = 3; })
+              (panels.commits // { width = 3; })
+              (panels.tokens // { width = 4; })
+              panels.working
+              (panels.cost // { width = 4; })
             ];
           }
 
           {
             panels = [
-              # The hour it is where the board is read, wherever either of
-              # us did anything in the five minutes before: a day's hours
-              # are darker the more of each was spent at it.
-              (heatmap {
-                title = "Hours Active";
-                step = "5m";
-                column = "1d";
+              # Tokens stand for activity: whatever Claude does, it
+              # spends them.
+              (timeseries {
+                title = "Activity";
+                unit = "short";
+                stacked = true;
+                step = "1h";
 
-                expr = ''
-                  hour(vector(time() - 1 + timezone_offset("$__timezone")))
-                    and on () (sum(${each active ""}) > 0)
-                '';
+                series = [
+                  {
+                    expr = apiece (each tokens repository.known);
+                    inherit (repository) legend;
+                  }
+                ];
               })
             ];
           }
@@ -81,7 +106,7 @@ in
             title = "Effort";
 
             panels = [
-              (panels.activity // { width = 9; })
+              (panels.worked // { width = 9; })
               (panels.spent // { width = 9; })
 
               (gauge {
@@ -111,26 +136,21 @@ in
             title = "Repositories";
 
             panels = [
+              # Whose it went to. A slice narrows the board to its owner,
+              # and the charts beside it to their repositories.
               (pie {
-                title = "Claude's Time by Owner";
-                unit = "s";
+                title = "Tokens by Owner";
+                unit = "short";
+
+                opens = {
+                  board = boards.overview;
+                  variables.owner = "vcs_owner_name";
+                };
 
                 series = [
                   {
-                    expr = "sum by (vcs_owner_name) (${total active worked})";
+                    expr = "sum by (vcs_owner_name) (${total tokens repository.known})";
                     legend = "{{vcs_owner_name}}";
-                  }
-                ];
-              })
-
-              (pie {
-                title = "Claude's Time";
-                unit = "s";
-
-                series = [
-                  {
-                    expr = apiece (total active worked);
-                    inherit (repository) legend;
                   }
                 ];
               })
@@ -138,6 +158,7 @@ in
               (pie {
                 title = "Tokens";
                 unit = "short";
+                inherit opens;
 
                 series = [
                   {
@@ -150,6 +171,7 @@ in
               (pie {
                 title = "Commits";
                 decimals = 0;
+                inherit opens;
 
                 series = [
                   {
@@ -164,38 +186,11 @@ in
           {
             panels = [
               (timeseries {
-                title = "Claude's Time";
-                unit = "s";
-                stacked = true;
-                step = "1h";
-
-                series = [
-                  {
-                    expr = apiece (each active worked);
-                    inherit (repository) legend;
-                  }
-                ];
-              })
-
-              (timeseries {
-                title = "Tokens";
-                unit = "short";
-                stacked = true;
-                step = "1h";
-
-                series = [
-                  {
-                    expr = apiece (each tokens repository.known);
-                    inherit (repository) legend;
-                  }
-                ];
-              })
-
-              (timeseries {
                 title = "Commits";
                 decimals = 0;
                 stacked = true;
                 step = "1h";
+                width = 10;
 
                 series = [
                   {
@@ -204,11 +199,7 @@ in
                   }
                 ];
               })
-            ];
-          }
 
-          {
-            panels = [
               (table {
                 title = "Repositories";
 
@@ -224,21 +215,12 @@ in
                     opens = {
                       board = boards.repository;
                       variable = "repository";
+                      also.owner = "Owner";
                     };
                   }
                 ];
 
                 values = [
-                  {
-                    expr = apiece (total active ''type="user", ${repository.known}'');
-                    title = "My Time";
-                    unit = "s";
-                  }
-                  {
-                    expr = apiece (total active worked);
-                    title = "Claude's Time";
-                    unit = "s";
-                  }
                   {
                     expr = apiece (total tokens repository.known);
                     title = "Tokens";
@@ -269,7 +251,7 @@ in
 
                 query = ''
                   ${events "event.name:in(tool_result, tool_decision) vcs.repository.name:*"}
-                    | stats by (vcs.repository.name)
+                    | stats by (vcs.owner.name, vcs.repository.name)
                         count() if (event.name:=tool_result success:=false) failed,
                         count() if (event.name:=tool_decision decision:=reject) blocked,
                         count() if (event.name:=tool_result) calls
@@ -277,12 +259,17 @@ in
 
                 labels = [
                   {
+                    name = "vcs.owner.name";
+                    title = "Owner";
+                  }
+                  {
                     name = "vcs.repository.name";
                     title = "Repository";
 
                     opens = {
                       board = boards.repository;
                       variable = "repository";
+                      also.owner = "Owner";
                     };
                   }
                 ];

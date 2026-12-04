@@ -6,10 +6,15 @@
 # Its metrics are counted since they were last sent, not since it started:
 # they are summed over time, never read as a rate.
 #
-# Effort is two things. Mine is sessions, prompts and the time I was at
-# it. Claude's is its own time, tokens, commits and tool calls. What it
-# cost is a number for the whole, to hold against a subscription, and is
-# never broken down.
+# Only what can be measured is shown. My effort is prompts and sessions:
+# how long I spent on either isn't known. Claude's is tokens, commits,
+# tool calls and its time, which its traces break into what it spent
+# generating, running tools and waiting to be allowed. What it cost is a
+# number for the whole, to hold against a subscription, and is never
+# broken down.
+#
+# A prompt is counted from the traces, where only mine start one. The
+# logs call some of Claude's own prompts mine.
 { lib, root, ... }:
 
 let
@@ -46,6 +51,12 @@ in
 
       # Only what was done in a checkout says which.
       known = ''vcs_repository_name!=""'';
+
+      # What a link to its board chooses, from a series' labels.
+      variables = {
+        owner = "vcs_owner_name";
+        repository = "vcs_repository_name";
+      };
     };
   };
 
@@ -59,7 +70,7 @@ in
     # Type
 
     ```
-    within :: { metrics? :: String, events? :: String, spans? :: String, step? :: String } -> { total :: String -> String -> String, each :: String -> String -> String, events :: String -> String, span :: String -> String, panels :: { [String] :: Panel } }
+    within :: { metrics? :: String, events? :: String, spans? :: String, step? :: String } -> { total :: String -> String -> String, each :: String -> String -> String, events :: String -> String, panels :: { [String] :: Panel } }
     ```
   */
   lib.within =
@@ -96,40 +107,64 @@ in
         ];
 
       # What it traces, each a span with a name: a prompt and all that
-      # came of it is an `interaction`.
-      span =
-        name:
+      # came of it is an `interaction`, every request made for it an
+      # `llm_request`, and a tool's run a `tool.execution`, after any
+      # wait to be allowed it, `tool.blocked_on_user`.
+      traced =
+        filter:
         together " " [
           ''"resource_attr:service.name":="claude-code"''
           spans
-          ''name:="claude_code.${name}"''
+          filter
         ];
 
-      active = "active_time_seconds_total";
+      named = name: ''name:="claude_code.${name}"'';
+
+      # A request of the conversation itself. Those of agents happen
+      # inside a tool, and the rest beside it: a title, a suggestion.
+      # Counting them too would count the same time twice.
+      asking = ''${named "llm_request"} "span_attr:query_source_safe":~"^repl_main_thread"'';
+
+      # Where Claude's time went, each summed from `unit`: a field
+      # holding how long a span took.
+      went = unit: ''
+        sum(${unit}) if (${asking}) "Generating",
+        sum(${unit}) if (${named "tool.execution"}) "Tools",
+        sum(${unit}) if (${named "tool.blocked_on_user"}) "Permission"
+      '';
+
+      # An MCP tool is named `mcp_tool`, and which one only inside a
+      # field of JSON. So is the command a shell was given.
+      unpacked = ''
+        | unpack_json from tool_parameters fields (full_command, mcp_server_name, mcp_tool_name)
+        | format if (mcp_tool_name:*) "<mcp_server_name>/<mcp_tool_name>" as tool_name
+      '';
+
       tokens = "token_usage_tokens_total";
     in
     {
-      inherit total each span;
+      inherit total each;
       events = logged;
 
       panels = {
-        # Mine is the time I was typing or reading, and Claude's the
-        # time it was at work.
-        time = stat {
-          title = "Time Active";
+        prompts = traces.stat {
+          title = "Prompts";
+          query = "${traced (named "interaction")} | stats count() prompts";
+          decimals = 0;
+        };
+
+        # Requests and tools are timed by themselves, and can run at
+        # once: an hour of each may have been the same hour.
+        working = traces.stat {
+          title = "Claude's Time";
           unit = "s";
           decimals = 1;
 
-          series = [
-            {
-              expr = "sum(${total active ''type="user"''})";
-              legend = "Me";
-            }
-            {
-              expr = "sum(${total active ''type="cli"''})";
-              legend = "Claude";
-            }
-          ];
+          query = ''
+            ${traced ""}
+              | math duration / 1e9 as seconds
+              | stats ${went "seconds"}
+          '';
         };
 
         sessions = stat {
@@ -158,22 +193,17 @@ in
           decimals = 2;
         };
 
-        activity = timeseries {
-          title = "Time Active";
+        worked = traces.timeseries {
+          title = "Claude's Time";
           unit = "s";
           stacked = true;
           inherit step;
 
-          series = [
-            {
-              expr = "sum(${each active ''type="user"''})";
-              legend = "Me";
-            }
-            {
-              expr = "sum(${each active ''type="cli"''})";
-              legend = "Claude";
-            }
-          ];
+          query = ''
+            ${traced ""}
+              | math duration / 1e9 as seconds
+              | stats ${went "seconds"}
+          '';
         };
 
         spent = timeseries {
@@ -197,6 +227,7 @@ in
 
           query = ''
             ${logged "event.name:in(tool_result, tool_decision)"}
+              ${unpacked}
               | stats by (tool_name)
                   count() if (event.name:=tool_result) calls,
                   count() if (event.name:=tool_result success:=false) failed,
@@ -237,7 +268,13 @@ in
         # its guidance is missing something.
         failed = logs.records {
           title = "Failed";
-          query = logged "event.name:=tool_result success:=false";
+
+          query = ''
+            ${logged "event.name:=tool_result success:=false"}
+              ${unpacked}
+              | format "<tool_input>" as input
+              | format if (full_command:*) "<full_command>" as input
+          '';
 
           fields = [
             {
@@ -249,7 +286,7 @@ in
               title = "Error";
             }
             {
-              name = "tool_input";
+              name = "input";
               title = "Input";
             }
           ];
@@ -259,7 +296,13 @@ in
         # rule or the classifier, `user_abort` is me.
         blocked = logs.records {
           title = "Blocked";
-          query = logged "event.name:=tool_decision decision:=reject";
+
+          query = ''
+            ${logged "event.name:=tool_decision decision:=reject"}
+              ${unpacked}
+              | format "<tool_parameters>" as input
+              | format if (full_command:*) "<full_command>" as input
+          '';
 
           fields = [
             {
@@ -275,7 +318,7 @@ in
               title = "Why";
             }
             {
-              name = "tool_parameters";
+              name = "input";
               title = "Input";
             }
           ];
@@ -336,22 +379,37 @@ in
           ];
         };
 
-        # Each prompt and how long Claude was at it, opening the trace
-        # of what it did: every request and tool, in order.
+        # Each prompt and what Claude did about it, opening the trace
+        # of every request and tool in order. A request starts a trace
+        # of its own when no prompt asked for it: those are left out.
         turns = traces.table {
           title = "Turns";
 
           query = ''
-            ${span "interaction"}
-              | math _time / 1e6 as at
-              | stats by (trace_id, "span_attr:user_prompt")
-                  min(at) asked,
-                  max("span_attr:interaction.duration_ms") took
+            ${traced ""}
+              | math duration / 1e6 as ms, _time / 1e6 as at
+              | stats by (trace_id)
+                  max("span_attr:user_prompt") prompt,
+                  min(at) if (${named "interaction"}) asked,
+                  sum(ms) if (${named "interaction"}) took,
+                  sum(ms) if (${asking}) generating,
+                  sum(ms) if (${named "tool.execution"}) tools,
+                  count() if (${asking}) requests,
+                  count() if (${named "tool.execution"}) calls
+              | filter prompt:*
+              | math (generating default 0) as generating, (tools default 0) as tools
+              | stats by (trace_id, prompt)
+                  min(asked) asked,
+                  sum(took) took,
+                  sum(generating) generating,
+                  sum(tools) tools,
+                  sum(requests) requests,
+                  sum(calls) calls
           '';
 
           labels = [
             {
-              name = "span_attr:user_prompt";
+              name = "prompt";
               title = "Prompt";
             }
             {
@@ -372,12 +430,31 @@ in
               title = "Took";
               unit = "ms";
             }
+            {
+              name = "generating";
+              title = "Generating";
+              unit = "ms";
+            }
+            {
+              name = "tools";
+              title = "Tools";
+              unit = "ms";
+            }
+            {
+              name = "requests";
+              title = "Requests";
+            }
+            {
+              name = "calls";
+              title = "Tool Calls";
+            }
           ];
         };
 
-        # What was said, from the top: my prompts, the tools it used,
-        # and its answers in the conversation itself, not those of the
-        # agents and summaries around it.
+        # What was said, from the top: what was asked and what Claude
+        # answered in the conversation itself, not what the agents and
+        # summaries around it said. The traces don't keep its answers,
+        # so this is read from the logs.
         transcript = logs.lines {
           title = "Transcript";
           limit = 1000;
@@ -385,12 +462,10 @@ in
           wrap = true;
 
           query = ''
-            ${logged "(event.name:=user_prompt or event.name:=tool_result or (event.name:=assistant_response query_source:repl_main_thread*))"}
+            ${logged "(event.name:=user_prompt or (event.name:=assistant_response query_source:repl_main_thread*))"}
               | format if (event.name:=user_prompt) "❯ <prompt>" as _msg
               | format if (event.name:=assistant_response) "<response>" as _msg
-              | format if (event.name:=tool_result success:=true) "  ⚙ <tool_name> <tool_input>" as _msg
-              | format if (event.name:=tool_result success:=false) "  ✗ <tool_name> <tool_input> → <error>" as _msg
-              | fields _time, _msg, session.id, model
+              | fields _time, _msg, model
           '';
         };
       };

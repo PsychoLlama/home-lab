@@ -1,5 +1,5 @@
 # One session, from its first prompt to its last: what it took, each turn
-# of it, and all that was said.
+# of it, and what was said.
 { root, define, ... }:
 
 let
@@ -42,10 +42,11 @@ in
         rows = [
           {
             panels = [
-              panels.time
-              panels.commits
-              panels.tokens
-              panels.cost
+              (panels.prompts // { width = 4; })
+              (panels.commits // { width = 4; })
+              (panels.tokens // { width = 4; })
+              panels.working
+              (panels.cost // { width = 4; })
             ];
           }
 
@@ -53,30 +54,28 @@ in
             title = "Effort";
 
             panels = [
-              panels.activity
+              panels.worked
               panels.spent
             ];
           }
 
           {
             title = "Turns";
-
-            panels = [
-              panels.turns
-              (panels.tools // { width = 10; })
-            ];
+            panels = [ panels.turns ];
           }
 
           {
+            panels = [ panels.transcript ];
+          }
+
+          {
+            title = "Tools";
+
             panels = [
+              (panels.tools // { width = 8; })
               panels.failed
               panels.blocked
             ];
-          }
-
-          {
-            title = "Transcript";
-            panels = [ panels.transcript ];
           }
         ];
       })
