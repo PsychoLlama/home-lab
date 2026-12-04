@@ -1,5 +1,6 @@
 # Claude: what Claude Code reports of itself, from wherever it runs. What
-# it cost, when it was at work, what it was asked and what it said.
+# it cost, when it was at work, what it was asked, what it said and how
+# long that took.
 #
 # Its metrics are counted since they were last sent, not since it started:
 # they are summed over time, never read as a rate.
@@ -14,6 +15,7 @@ let
     logs
     stat
     timeseries
+    traces
     ;
 
   # One of its metrics, summed over `window`.
@@ -30,6 +32,11 @@ let
 
   # What it writes to the logs, each an event with a name.
   event = name: ''service.name:="claude-code" event.name:=${name}'';
+
+  # What it traces, each a span with a name: a prompt and all that came
+  # of it is an `interaction`, and each request made for it an
+  # `llm_request`.
+  span = name: ''"resource_attr:service.name":="claude-code" name:="claude_code.${name}"'';
 
   # Tokens it was sent: read from the cache, or paid for in full.
   sent = type: "sum(${total ''${tokens}{type=~"${type}"}''})";
@@ -131,7 +138,7 @@ in
                 decimals = 2;
                 stacked = true;
                 step = "1h";
-                width = 12;
+                width = 9;
 
                 series = [
                   {
@@ -167,6 +174,22 @@ in
                   {
                     expr = "sort_desc(sum by (query_source) (${total cost}))";
                     legend = "{{query_source}}";
+                  }
+                ];
+              })
+
+              # Where it was at work, by the `origin` of the checkout.
+              # What was spent outside of one is left out.
+              (bars {
+                title = "By Repository";
+                unit = "currencyUSD";
+                decimals = 2;
+                color = "orange";
+
+                series = [
+                  {
+                    expr = "sort_desc(sum by (vcs_repository_name) (${total ''${cost}{vcs_repository_name!=""}''}))";
+                    legend = "{{vcs_repository_name}}";
                   }
                 ];
               })
@@ -337,6 +360,108 @@ in
                   {
                     name = "requests";
                     title = "Requests";
+                  }
+                  {
+                    name = "asked";
+                    title = "Asked";
+                    unit = "dateTimeFromNow";
+                  }
+                ];
+              })
+            ];
+          }
+
+          {
+            title = "Traces";
+
+            panels = [
+              # How long a model takes to start answering, and to finish.
+              (traces.table {
+                title = "Requests";
+                width = 10;
+
+                query = ''
+                  ${span "llm_request"}
+                    | stats by ("span_attr:model")
+                        count() requests,
+                        median("span_attr:ttft_ms") first,
+                        quantile(0.95, "span_attr:ttft_ms") slow,
+                        median("span_attr:duration_ms") whole
+                '';
+
+                labels = [
+                  {
+                    name = "span_attr:model";
+                    title = "Model";
+                  }
+                ];
+
+                values = [
+                  {
+                    name = "requests";
+                    title = "Requests";
+                  }
+                  {
+                    name = "first";
+                    title = "First Token";
+                    unit = "ms";
+                    decimals = 0;
+                  }
+                  {
+                    name = "slow";
+                    title = "95th";
+                    unit = "ms";
+                    decimals = 0;
+                  }
+                  {
+                    name = "whole";
+                    title = "Whole";
+                    unit = "ms";
+                    decimals = 0;
+                  }
+                ];
+              })
+
+              # The prompts that took longest to answer, each opening
+              # the trace of what was done about it.
+              (traces.table {
+                title = "Slowest";
+
+                query = ''
+                  ${span "interaction"}
+                    | math _time / 1e6 as at
+                    | stats by (trace_id, "span_attr:vcs.repository.name", "span_attr:user_prompt")
+                        max("span_attr:interaction.duration_ms") took,
+                        min(at) asked
+                    | sort by (took desc)
+                    | limit 25
+                    | stats by (trace_id, "span_attr:vcs.repository.name", "span_attr:user_prompt")
+                        max(took) took,
+                        min(asked) asked
+                '';
+
+                labels = [
+                  {
+                    name = "span_attr:user_prompt";
+                    title = "Prompt";
+                  }
+                  {
+                    name = "span_attr:vcs.repository.name";
+                    title = "Repository";
+                  }
+                  {
+                    name = "trace_id";
+                    title = "Trace";
+                    trace = true;
+                  }
+                ];
+
+                values = [
+                  {
+                    name = "took";
+                    title = "Took";
+                    unit = "ms";
+                    decimals = 0;
                   }
                   {
                     name = "asked";

@@ -17,6 +17,7 @@ let
     "logs.lines" = 12;
     "logs.records" = 10;
     "logs.table" = 8;
+    "traces.table" = 8;
   };
 in
 

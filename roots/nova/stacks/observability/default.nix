@@ -57,6 +57,11 @@ in
     datasources = {
       metrics = "metrics";
       logs = "logs";
+
+      # Traces twice: one at a time, as Jaeger shows them, and every
+      # span of them, to be counted as logs are.
+      traces = "traces";
+      spans = "spans";
     };
 
     # The ntfy topic alerts are posted to. Topics here are UUIDs, shown
@@ -75,6 +80,8 @@ in
       datasources = {
         metrics = t.str;
         logs = t.str;
+        traces = t.str;
+        spans = t.str;
       };
     };
   };
@@ -212,10 +219,20 @@ in
                     {
                       # VictoriaTraces, which answers as Jaeger does.
                       name = "Traces";
-                      uid = "traces";
+                      uid = datasources.traces;
                       type = "jaeger";
                       access = "proxy";
                       url = "http://localhost:${toString traces.vars.port}${traces.vars.query}";
+                    }
+
+                    {
+                      # The same store, answering LogsQL: it is built
+                      # on VictoriaLogs, and keeps a span as an entry.
+                      name = "Spans";
+                      uid = datasources.spans;
+                      type = "victoriametrics-logs-datasource";
+                      access = "proxy";
+                      url = "http://localhost:${toString traces.vars.port}";
                     }
 
                     {

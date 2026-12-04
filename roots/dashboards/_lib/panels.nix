@@ -274,4 +274,35 @@ in
       };
     };
   };
+
+  traces = {
+    /**
+      A panel listing what a LogsQL query counts of spans, as
+      `logs.table` does of logs: a span is an entry, its attributes
+      fields named `span_attr:…`, and what sent it `resource_attr:…`.
+      A label with `trace` holds the id of one, and opens it.
+
+      # Type
+
+      ```
+      traces.table :: { title :: String, query :: String, labels :: [{ name :: String, title :: String, trace? :: Bool }], values :: [{ name :: String, title :: String, unit? :: String, decimals? :: Int }], width? :: Int } -> Panel
+      ```
+    */
+    table = panel "traces.table" {
+      query = t.str;
+
+      labels = t.list {
+        name = t.str;
+        title = t.str;
+        trace = t.default t.bool false;
+      };
+
+      values = t.list {
+        name = t.str;
+        title = t.str;
+        unit = t.optional t.str;
+        decimals = t.optional t.int;
+      };
+    };
+  };
 }

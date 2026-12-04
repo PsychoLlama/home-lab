@@ -18,7 +18,7 @@ in
   # Type
 
   ```
-  render :: { metrics :: String, logs :: String } -> Board -> Attrs
+  render :: { metrics :: String, logs :: String, traces :: String, spans :: String } -> Board -> Attrs
   ```
 */
 datasources: board:
@@ -32,6 +32,147 @@ let
     type = "victoriametrics-logs-datasource";
     uid = datasources.logs;
   };
+
+  # Spans answer LogsQL as logs do, a span to an entry.
+  spans = {
+    type = "victoriametrics-logs-datasource";
+    uid = datasources.spans;
+  };
+
+  # A link opening the trace a cell names, in Explore: Grafana's own
+  # view of one, over the time the board looks back on.
+  trace =
+    let
+      panes = {
+        trace = {
+          datasource = datasources.traces;
+
+          queries = [
+            {
+              refId = "A";
+              query = "__trace__";
+
+              datasource = {
+                type = "jaeger";
+                uid = datasources.traces;
+              };
+            }
+          ];
+
+          range = {
+            from = "__from__";
+            to = "__to__";
+          };
+        };
+      };
+    in
+    {
+      title = "Open trace";
+
+      url =
+        "/explore?schemaVersion=1&panes="
+        +
+          lib.replaceStrings [ "__trace__" "__from__" "__to__" ] [ "\${__value.raw}" "\${__from}" "\${__to}" ]
+            (lib.escapeURL (lib.strings.toJSON panes));
+    };
+
+  # A table of what a LogsQL query counts, asked of `source`.
+  counted =
+    source: panel:
+    let
+      shown = panel.labels ++ panel.values;
+    in
+    {
+      type = "table";
+      datasource = source;
+
+      targets = [
+        {
+          datasource = source;
+          expr = panel.query;
+          queryType = "stats";
+          refId = "A";
+        }
+      ];
+
+      fieldConfig = {
+        defaults = { };
+
+        # A column is known by its title once it has been renamed.
+        # Numbers are short, and leave the width to what they count.
+        overrides =
+          map (value: {
+            matcher = {
+              id = "byName";
+              options = value.title;
+            };
+
+            properties = lib.mapAttrsToList (id: value: { inherit id value; }) (
+              withoutNulls { inherit (value) unit decimals; } // { "custom.width" = 120; }
+            );
+          }) panel.values
+          ++ map (label: {
+            matcher = {
+              id = "byName";
+              options = label.title;
+            };
+
+            properties = [
+              {
+                id = "links";
+                value = [ trace ];
+              }
+            ];
+          }) (lib.filter (label: label.trace or false) panel.labels);
+      };
+
+      # Every number arrives as a series of its own, named for what
+      # it counts and labelled with the fields it is by. A column for
+      # each of those, then the series side by side.
+      transformations = [
+        {
+          id = "labelsToFields";
+
+          options = {
+            mode = "columns";
+            valueLabel = "__name__";
+          };
+        }
+
+        {
+          id = "merge";
+          options = { };
+        }
+
+        {
+          id = "filterFieldsByName";
+          options.include.names = map (column: column.name) shown;
+        }
+
+        {
+          id = "organize";
+
+          options = {
+            indexByName = lib.listToAttrs (
+              lib.imap0 (index: column: lib.nameValuePair column.name index) shown
+            );
+
+            renameByName = lib.listToAttrs (map (column: lib.nameValuePair column.name column.title) shown);
+          };
+        }
+
+        {
+          id = "sortBy";
+
+          options.sort = [
+            {
+              field = (lib.head panel.values).title;
+              desc = true;
+            }
+          ];
+        }
+      ];
+    };
 
   # A query for each expression, named as Grafana names them.
   queries =
@@ -418,88 +559,8 @@ let
         ];
       };
 
-    "logs.table" =
-      panel:
-      let
-        shown = panel.labels ++ panel.values;
-      in
-      {
-        type = "table";
-        datasource = logs;
-
-        targets = [
-          {
-            datasource = logs;
-            expr = panel.query;
-            queryType = "stats";
-            refId = "A";
-          }
-        ];
-
-        fieldConfig = {
-          defaults = { };
-
-          # A column is known by its title once it has been renamed.
-          # Numbers are short, and leave the width to what they count.
-          overrides = map (value: {
-            matcher = {
-              id = "byName";
-              options = value.title;
-            };
-
-            properties = lib.mapAttrsToList (id: value: { inherit id value; }) (
-              withoutNulls { inherit (value) unit decimals; } // { "custom.width" = 120; }
-            );
-          }) panel.values;
-        };
-
-        # Every number arrives as a series of its own, named for what
-        # it counts and labelled with the fields it is by. A column for
-        # each of those, then the series side by side.
-        transformations = [
-          {
-            id = "labelsToFields";
-
-            options = {
-              mode = "columns";
-              valueLabel = "__name__";
-            };
-          }
-
-          {
-            id = "merge";
-            options = { };
-          }
-
-          {
-            id = "filterFieldsByName";
-            options.include.names = map (column: column.name) shown;
-          }
-
-          {
-            id = "organize";
-
-            options = {
-              indexByName = lib.listToAttrs (
-                lib.imap0 (index: column: lib.nameValuePair column.name index) shown
-              );
-
-              renameByName = lib.listToAttrs (map (column: lib.nameValuePair column.name column.title) shown);
-            };
-          }
-
-          {
-            id = "sortBy";
-
-            options.sort = [
-              {
-                field = (lib.head panel.values).title;
-                desc = true;
-              }
-            ];
-          }
-        ];
-      };
+    "logs.table" = counted logs;
+    "traces.table" = counted spans;
 
     table =
       panel:

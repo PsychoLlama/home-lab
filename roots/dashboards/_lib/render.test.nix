@@ -6,6 +6,7 @@ let
     render
     stat
     table
+    traces
     ;
 
   board = panels: {
@@ -317,6 +318,66 @@ in
           desc = true;
         }
       ];
+    };
+  };
+
+  /**
+    A table of what the spans count is asked of the spans, and a label
+    holding a trace opens it: in Explore, from where the traces are
+    shown one at a time.
+  */
+  testTracesTableOpensTheTrace = {
+    expr =
+      let
+        panel =
+          lib.head
+            (render
+              {
+                metrics = "m";
+                logs = "l";
+                traces = "t";
+                spans = "s";
+              }
+              (board [
+                (traces.table {
+                  title = "t";
+                  query = "* | stats by (trace_id) max(duration) took";
+
+                  labels = [
+                    {
+                      name = "trace_id";
+                      title = "Trace";
+                      trace = true;
+                    }
+                  ];
+
+                  values = [
+                    {
+                      name = "took";
+                      title = "Took";
+                    }
+                  ];
+                })
+              ])
+            ).panels;
+
+        linked = lib.findFirst (
+          override: override.matcher.options == "Trace"
+        ) null panel.fieldConfig.overrides;
+        link = lib.head (lib.head linked.properties).value;
+      in
+      {
+        inherit (panel.datasource) uid;
+        explore = lib.hasPrefix "/explore?" link.url;
+        cell = lib.hasInfix "\${__value.raw}" link.url;
+        source = lib.hasInfix "%22uid%22%3A%22t%22" link.url;
+      };
+
+    expected = {
+      uid = "s";
+      explore = true;
+      cell = true;
+      source = true;
     };
   };
 }
