@@ -46,11 +46,15 @@ in
 
       # Choices at the top of the board, each a dropdown of every value
       # `label` has on `metric`. Queries say `$name` for what is chosen.
+      # `metric` may narrow itself by an earlier choice, with matchers.
+      # With `all`, everything is a choice too, and the first: it is a
+      # regular expression then, for queries to match with `=~`.
       variables = t.default (t.list {
         name = t.str;
         title = t.str;
         metric = t.str;
         label = t.str;
+        all = t.default t.bool false;
       }) [ ];
 
       rows = t.list {

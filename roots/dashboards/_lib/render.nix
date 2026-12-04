@@ -77,11 +77,59 @@ let
     };
 
   # A link opening another board, with the cell's value chosen for
-  # one of its variables, over the same time.
+  # one of its variables, over the same time. Other columns of the
+  # row may choose for more of them.
   board-link = opens: {
     title = "Open \${__value.text}";
-    url = "/d/${opens.board}?var-${opens.variable}=\${__value.raw}&\${__url_time_range}";
+
+    url =
+      "/d/${opens.board}?var-${opens.variable}=\${__value.raw}"
+      + lib.concatStrings (
+        lib.mapAttrsToList (
+          variable: column: "&var-${variable}=\${__data.fields[\"${column}\"]}"
+        ) opens.also
+      )
+      + "&\${__url_time_range}";
   };
+
+  # A link from a series, choosing for each variable the value of one
+  # of its labels.
+  series-link = opens: {
+    title = "Open \${__series.name}";
+
+    url =
+      "/d/${opens.board}?"
+      + lib.concatStrings (
+        lib.mapAttrsToList (variable: label: "var-${variable}=\${__field.labels.${label}}&") opens.variables
+      )
+      + "\${__url_time_range}";
+  };
+
+  # What draws series over time, whatever they were asked of.
+  drawn =
+    panel:
+    withoutNulls { inherit (panel) unit decimals; }
+    // {
+      custom = lib.optionalAttrs panel.stacked {
+        drawStyle = "bars";
+        fillOpacity = 80;
+        stacking.mode = "normal";
+      };
+    };
+
+  # One LogsQL query ending in `stats`, asked of the spans: a series
+  # for each number it counts.
+  measured = type: extra: panel: [
+    (
+      {
+        datasource = spans;
+        expr = panel.query;
+        queryType = type;
+        refId = "A";
+      }
+      // extra
+    )
+  ];
 
   # A table of what a LogsQL query counts, asked of `source`.
   counted =
@@ -299,7 +347,10 @@ let
       targets = latest (shown panel);
 
       fieldConfig = {
-        defaults = withoutNulls { inherit (panel) unit decimals; };
+        defaults =
+          withoutNulls { inherit (panel) unit decimals; }
+          // lib.optionalAttrs (panel.opens != null) { links = [ (series-link panel.opens) ]; };
+
         overrides = colors (shown panel);
       };
 
@@ -604,6 +655,40 @@ let
     "logs.table" = counted logs;
     "traces.table" = counted spans;
 
+    "traces.stat" = panel: {
+      type = "stat";
+      datasource = spans;
+      targets = measured "stats" { } panel;
+      fieldConfig.defaults = withoutNulls { inherit (panel) unit decimals; };
+
+      options = {
+        colorMode = "none";
+        graphMode = "none";
+
+        # Several numbers need their names. One has the title.
+        textMode = "auto";
+        reduceOptions.calcs = [ "lastNotNull" ];
+      };
+    };
+
+    "traces.timeseries" = panel: {
+      type = "timeseries";
+      datasource = spans;
+      targets = measured "statsRange" (withoutNulls { inherit (panel) step; }) panel;
+      fieldConfig.defaults = drawn panel;
+
+      options = {
+        tooltip.mode = "multi";
+
+        # What is drawn is summed, so its legend says what it came to.
+        legend = {
+          displayMode = "list";
+          placement = "bottom";
+          calcs = [ "sum" ];
+        };
+      };
+    };
+
     table =
       panel:
       let
@@ -721,6 +806,9 @@ in
     # Look again whenever the board is opened, and list in order.
     refresh = 1;
     sort = 1;
+
+    includeAll = variable.all;
+    allValue = ".*";
   }) board.variables;
 
   panels = lib.imap1 (

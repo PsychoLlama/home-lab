@@ -128,11 +128,13 @@ in
   /**
     A panel comparing numbers as shares of their sum: a slice for each
     series, as wide as its latest value, with what share that is.
+    With `opens` a slice is a link to a board, each of `variables`
+    chosen from one of the slice's labels.
 
     # Type
 
     ```
-    pie :: { title :: String, expr? :: String, series? :: [Series], width? :: Int, unit? :: String, decimals? :: Int } -> Panel
+    pie :: { title :: String, expr? :: String, series? :: [Series], width? :: Int, unit? :: String, decimals? :: Int, opens? :: { board :: String, variables :: { [String] :: String } } } -> Panel
     ```
   */
   pie = panel "pie" {
@@ -140,6 +142,11 @@ in
     series = t.default (t.list series) [ ];
     unit = t.optional t.str;
     decimals = t.optional t.int;
+
+    opens = t.optional {
+      board = t.str;
+      variables = t.attrs-of t.str;
+    };
   };
 
   /**
@@ -178,12 +185,13 @@ in
     the ones shown.
 
     A label with `opens` is a link: to another board, with the label's
-    value chosen for one of that board's variables.
+    value chosen for one of that board's variables. `also` chooses for
+    more of them, each from another column of the row, by its title.
 
     # Type
 
     ```
-    table :: { title :: String, labels :: [{ name :: String, title :: String, opens? :: { board :: String, variable :: String } }], values :: [{ expr :: String, title :: String, unit? :: String }], width? :: Int } -> Panel
+    table :: { title :: String, labels :: [{ name :: String, title :: String, opens? :: { board :: String, variable :: String, also? :: { [String] :: String } } }], values :: [{ expr :: String, title :: String, unit? :: String }], width? :: Int } -> Panel
     ```
   */
   table = panel "table" {
@@ -194,6 +202,7 @@ in
       opens = t.optional {
         board = t.str;
         variable = t.str;
+        also = t.default (t.attrs-of t.str) { };
       };
     };
 
@@ -291,6 +300,7 @@ in
         opens = t.optional {
           board = t.str;
           variable = t.str;
+          also = t.default (t.attrs-of t.str) { };
         };
       };
 
@@ -304,6 +314,43 @@ in
   };
 
   traces = {
+    /**
+      A panel showing what a LogsQL query counts of spans, large: one
+      ending in `stats`, a number for each thing it counts, under the
+      name `stats` gives it.
+
+      # Type
+
+      ```
+      traces.stat :: { title :: String, query :: String, width? :: Int, unit? :: String, decimals? :: Int } -> Panel
+      ```
+    */
+    stat = panel "traces.stat" {
+      query = t.str;
+      unit = t.optional t.str;
+      decimals = t.optional t.int;
+    };
+
+    /**
+      A panel drawing what a LogsQL query counts of spans over time: one
+      ending in `stats`, counted again for every `step`, a series for
+      each number under the name `stats` gives it. `stacked` draws bars,
+      one on another.
+
+      # Type
+
+      ```
+      traces.timeseries :: { title :: String, query :: String, step :: String, width? :: Int, unit? :: String, decimals? :: Int, stacked? :: Bool } -> Panel
+      ```
+    */
+    timeseries = panel "traces.timeseries" {
+      query = t.str;
+      step = t.str;
+      unit = t.optional t.str;
+      decimals = t.optional t.int;
+      stacked = t.default t.bool false;
+    };
+
     /**
       A panel listing what a LogsQL query counts of spans, as
       `logs.table` does of logs: a span is an entry, its attributes
@@ -327,6 +374,7 @@ in
         opens = t.optional {
           board = t.str;
           variable = t.str;
+          also = t.default (t.attrs-of t.str) { };
         };
       };
 

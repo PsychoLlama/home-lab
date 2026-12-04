@@ -11,7 +11,7 @@ let
     stat = 4;
     gauge = 4;
     bars = 8;
-    pie = 10;
+    pie = 12;
     table = 8;
     timeseries = 8;
     heatmap = 8;
@@ -19,6 +19,8 @@ let
     "logs.records" = 10;
     "logs.table" = 8;
     "traces.table" = 8;
+    "traces.stat" = 4;
+    "traces.timeseries" = 8;
   };
 in
 
