@@ -24,13 +24,16 @@ let
   inherit (host) nixos;
   inherit (root.services) dns logs;
 
-  inherit (dhcp.vars) metrics-port;
+  inherit (dhcp.vars) control-socket metrics-port;
 in
 
 {
   # Where metrics are served, when asked for.
   vars = {
     metrics-port = 9547;
+
+    # Where Kea takes commands, which is how its statistics are read.
+    control-socket = "/run/kea/dhcp4.sock";
 
     # A line as Kea writes it: when, how severe, which part of it, and
     # the name of what happened. Then whose packet it was about, and the
@@ -132,38 +135,16 @@ in
         })
 
         (nixos.module ({
-          # Prometheus exporter for Kea DHCP metrics
+          # Prometheus exporter for Kea DHCP metrics. It runs as Kea's user
+          # and reads the server's control socket itself.
           services.prometheus.exporters.kea = lib.mkIf input.metrics {
             enable = true;
             port = metrics-port;
             listenAddress = "127.0.0.1";
-            targets = [ "http://localhost:8000" ];
+            targets = [ control-socket ];
           };
 
           services.kea = {
-            # Control agent provides HTTP API for metrics
-            ctrl-agent = lib.mkIf input.metrics {
-              enable = true;
-              settings = {
-                # It logs every command it passes on, and the exporter
-                # sends several each time it is scraped.
-                loggers = [
-                  {
-                    name = "kea-ctrl-agent";
-                    severity = "WARN";
-                    output-options = [ { output = "stdout"; } ];
-                  }
-                ];
-
-                http-host = "127.0.0.1";
-                http-port = 8000;
-                control-sockets.dhcp4 = {
-                  socket-type = "unix";
-                  socket-name = "/run/kea/dhcp4.sock";
-                };
-              };
-            };
-
             dhcp4 = {
               enable = true;
               settings = {
@@ -188,7 +169,7 @@ in
 
                 control-socket = lib.mkIf input.metrics {
                   socket-type = "unix";
-                  socket-name = "/run/kea/dhcp4.sock";
+                  socket-name = control-socket;
                 };
 
                 lease-database = {

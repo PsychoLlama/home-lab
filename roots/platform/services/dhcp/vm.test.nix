@@ -1,12 +1,13 @@
 {
   lib,
+  rhizome,
   host,
   root,
   ...
 }:
 
 let
-  inherit (root) network test;
+  inherit (root) metrics network test;
   inherit (host) nixos;
   inherit (root.services) dhcp dns;
 
@@ -31,8 +32,14 @@ in
         };
       }
       [
+        # Nothing collects here. The exporter is asked directly.
+        (rhizome.discard metrics.scrape)
+
         (test.host { name = "server"; } [
-          (dhcp.unit { interfaces.test = "eth1"; })
+          (dhcp.unit {
+            interfaces.test = "eth1";
+            metrics = true;
+          })
           (dns.nameserver gateway)
 
           (network.device {
@@ -132,5 +139,12 @@ in
       with subtest("reservations are given to recognized hosts"):
         reserved.start()
         reserved.wait_until_succeeds("ip addr show eth1 | grep -q '10.0.5.8/24'")
+
+      with subtest("metrics are read from the server"):
+        server.wait_for_unit("prometheus-kea-exporter.service")
+
+        server.wait_until_succeeds(
+          "curl -sf http://127.0.0.1:${toString dhcp.vars.metrics-port}/metrics | grep -q '^kea_dhcp4_addresses_assigned_total'"
+        )
     '';
 }

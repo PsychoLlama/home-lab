@@ -140,10 +140,13 @@ in
             # what is on one can be found from another.
             services.avahi = {
               enable = true;
-              reflector = true;
               openFirewall = false;
               nssmdns4 = true;
-              allowInterfaces = discoverable;
+
+              settings = {
+                reflector.enable-reflector = true;
+                server.allow-interfaces = discoverable;
+              };
             };
 
             # Don't use DNS servers advertised by the ISP.

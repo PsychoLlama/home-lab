@@ -207,7 +207,7 @@ in
             panels = [
               (logs.lines {
                 title = "Logs";
-                query = ''{_SYSTEMD_UNIT=~"kea-dhcp4-server\\.service|kea-ctrl-agent\\.service"} !dhcp.event:~"_PACKET_"'';
+                query = ''{_SYSTEMD_UNIT="kea-dhcp4-server.service"} !dhcp.event:~"_PACKET_"'';
               })
             ];
           }
