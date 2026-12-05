@@ -139,6 +139,7 @@ Stop and discuss if a change would break any of these invariants.
 - Build: `just build [--host <host>]`
 - Deploy: `just deploy <test|switch> [--host <host>]`. Without `--host`, every host at once.
 - Tofu: `just terraform <plan|apply>`.
+- Secrets: `just secrets -e <file>` edits one, `just secrets -r` re-encrypts all. The admin runs `unlock` first.
 - SSH: **Nushell**, the default shell on each host.
 - `doggo`: instead of `dig`.
 

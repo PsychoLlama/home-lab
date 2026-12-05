@@ -24,7 +24,7 @@ in
         (flake.export.outputs {
           secrets = lib.mapAttrs (
             # A file may be read by several units of one machine.
-            _: entries: lib.unique ([ keys.admin ] ++ lib.concatMap (entry: entry.keys) entries)
+            _: entries: lib.unique ([ keys.secrets ] ++ map (entry: entry.recipient) entries)
           ) (lib.groupBy (entry: root.lib.from-repo entry.file) recipients);
         })
       ];

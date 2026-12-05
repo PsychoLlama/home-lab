@@ -28,12 +28,7 @@ in
         { pkgs, ... }:
 
         {
-          # Secrets are still encrypted to the SSH host key. It goes once
-          # they are encrypted to the identity instead.
-          age.identityPaths = [
-            secrets.vars.identity
-            "/etc/ssh/ssh_host_ed25519_key"
-          ];
+          age.identityPaths = [ secrets.vars.identity ];
 
           systemd.services.age-identity = {
             description = "Make the key secrets are decrypted with";
@@ -55,10 +50,12 @@ in
     ];
   };
 
-  # SSH host keys of the machine, for encrypting secrets to it.
-  keys = define.fact {
+  # The public half of the machine's identity, which its secrets are
+  # encrypted to. A machine that has booted once has it, on the
+  # `# public key:` line of its identity.
+  recipient = define.fact {
     scope = host.scope;
-    type = t.list t.str;
+    type = t.str;
     allow-unread = true;
   };
 
@@ -67,7 +64,7 @@ in
     type = {
       # The encrypted file.
       file = t.path;
-      keys = secrets.keys.type;
+      recipient = secrets.recipient.type;
     };
   };
 
@@ -85,14 +82,14 @@ in
       group = t.optional t.str;
     };
 
-    uses = { inherit (secrets) keys; };
+    uses = { inherit (secrets) recipient; };
 
     provides =
-      { keys }:
+      { recipient }:
       [
         (secrets.recipients {
           inherit (input) file;
-          inherit keys;
+          inherit recipient;
         })
 
         (nixos.module {

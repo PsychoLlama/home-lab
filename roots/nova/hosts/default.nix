@@ -37,8 +37,11 @@ in
 
   # Public keys of whoever runs the lab.
   vars.keys = {
-    # Mine. Logs in as root, and decrypts and edits every secret.
+    # Mine. Logs in as root.
     admin = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIHAMADENOb8Pe0kysfLc6BxK2VUiPMt57IOaDYa7J/M5";
+
+    # Mine. Decrypts and edits every secret.
+    secrets = lib.fileContents ./admin.pub;
 
     # Logs in as root to deploy.
     deploy = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIMkXjJPcjT6vwl1gB9ok8oQ6OiCMzqmeSyOulFyVg+tp";
@@ -168,7 +171,9 @@ in
       # Of the primary interface, for a machine the gateway lets the
       # internet through to: it is known by it over IPv6.
       mac = t.optional network.mac.type;
-      keys = t.default secrets.keys.type [ ];
+
+      # The SSH host keys it is known by.
+      keys = t.default client.host.type.keys [ ];
 
       # Offer this machine as a way out to the internet.
       exit-node = t.default t.bool false;
@@ -182,7 +187,7 @@ in
       (lib.optional (input.interface != null) (network.interface input.interface))
       (lib.optional (input.mac != null) (network.mac input.mac))
       secrets.unit
-      (secrets.keys input.keys)
+      (secrets.recipient (lib.fileContents (./. + "/${input.name}.pub")))
 
       (client.host {
         inherit (input) name keys;

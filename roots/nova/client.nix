@@ -14,7 +14,7 @@
 let
   t = types;
   client = self;
-  inherit (platform) datacenter secrets;
+  inherit (platform) datacenter;
   inherit (platform.services)
     backup
     ingest
@@ -32,7 +32,7 @@ in
 
     type = {
       name = host.name.type;
-      keys = secrets.keys.type;
+      keys = t.list t.str;
     };
   };
 
@@ -45,7 +45,7 @@ in
       host-domain = t.str;
 
       # Each machine's SSH host keys, by its name.
-      hosts = t.attrs-of secrets.keys.type;
+      hosts = t.attrs-of client.host.type.keys;
 
       # Where backups are sent: a restic REST server.
       backups = backup.url.type;
