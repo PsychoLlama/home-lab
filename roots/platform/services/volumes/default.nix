@@ -1,7 +1,8 @@
 # Encrypted volumes, mounted after boot: ZFS pools. Changes the kernel and the boot
 # process: reboot the machine after adding this.
 #
-# Use `zfs-attach` and `zfs-detach` to decrypt/encrypt pools after boot.
+# Use `lab storage attach` and `lab storage detach` to decrypt/encrypt pools
+# after boot.
 # What runs from a dataset is bound to its mount with `volumes.lib.bind`.
 #
 # Pools are created by hand.
@@ -9,6 +10,7 @@
   lib,
   types,
   host,
+  root,
   define,
   ...
 }:
@@ -16,12 +18,13 @@
 let
   t = types;
   inherit (host) nixos;
+  inherit (root.programs.nushell) lab;
 in
 
 {
   /**
     A NixOS module binding units to the mount of a dataset. They start
-    when `zfs-attach` mounts it and stop before it is unmounted. Pulled in
+    when `lab storage attach` mounts it and stop before it is unmounted. Pulled in
     any sooner, they fail: systemd tries the mount, and its key isn't
     loaded.
 
@@ -59,23 +62,15 @@ in
     type.mounts = t.attrs-of t.str;
 
     provides = [
+      (lab.command {
+        name = "storage";
+        source = ./storage.nu;
+      })
+
       (nixos.module (
-        {
-          config,
-          pkgs,
-          utils,
-          ...
-        }:
+        { config, ... }:
 
         let
-          # Example: "/mnt/tank" must be mounted before "/mnt/tank/library".
-          # FS dependency order can be inferred by string length.
-          topoSortedMounts = lib.pipe input.mounts [
-            lib.attrsToList
-            (lib.sortOn (mount: lib.stringLength mount.name))
-            (map (mount: "${utils.escapeSystemdPath mount.name}.mount"))
-          ];
-
           # "tank/library" is a dataset of the pool "tank".
           pools = lib.unique (
             map (dataset: lib.head (lib.splitString "/" dataset)) (lib.attrValues input.mounts)
@@ -115,24 +110,6 @@ in
           # only one host mounts the disk at once.
           networking.hostId = lib.mkDefault hostId;
 
-          environment.systemPackages = [
-            (pkgs.writeShellScriptBin "zfs-attach" ''
-              set -euo pipefail
-              zpool import -a
-              zfs load-key -a
-
-              # Through systemd, and not `mount`: a mount unit starts what
-              # is bound to it only when it is started itself.
-              systemctl start ${lib.escapeShellArgs topoSortedMounts}
-            '')
-
-            (pkgs.writeShellScriptBin "zfs-detach" ''
-              set -euo pipefail
-              systemctl stop ${lib.escapeShellArgs (lib.reverseList topoSortedMounts)}
-              zfs unload-key -a
-            '')
-          ];
-
           # The unit that imports a pool names every mount of it, so a
           # dataset added or removed changes the unit. Restarting it stops
           # all of them, and whatever runs from them, until someone mounts
@@ -147,7 +124,7 @@ in
 
             # Using `noauto` to prevent systemd from trying to mount the device at
             # boot, which fails because it is encrypted. It still gets a mount
-            # unit, which the `zfs-attach` command starts later.
+            # unit, which `lab storage attach` starts later.
             options = [
               "zfsutil"
               "noauto"

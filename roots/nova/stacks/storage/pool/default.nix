@@ -29,7 +29,8 @@ in
     path = "/mnt/${name}";
 
     # Where each dataset is mounted, by name. Whatever keeps its data on
-    # one binds itself to that mount: nothing runs until `zfs-attach`.
+    # one binds itself to that mount: nothing runs until
+    # `lab storage attach`.
     datasets = lib.genAttrs [
       # Kept for good, as files: what must outlive whatever reads it.
       "archive"

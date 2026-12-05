@@ -37,11 +37,7 @@ in
         (home.xdg.config.file {
           path = "nushell/env.nu";
 
-          source = stable.writeText "env.nu" ''
-            ${lib.readFile ./env.nu}
-            ### Add custom libraries to the search path ###
-            $env.NU_LIB_DIRS ++= ["${./libraries}"]
-          '';
+          source = ./env.nu;
         })
 
         (home.xdg.config.file {

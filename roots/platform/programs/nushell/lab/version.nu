@@ -1,10 +1,3 @@
-# Management utils deployed to each host.
-
-# Show module help.
-export def main [] {
-  help modules lab
-}
-
 # What is active now, what the next boot starts, and what this boot started.
 const RUNNING = "/run/current-system"
 const DEFAULT = "/nix/var/nix/profiles/system"
@@ -36,7 +29,7 @@ def same-kernel [a: path, b: path] {
 # - `needs-reboot`: the next boot starts a kernel other than the running one.
 # - `running`: the revisions of the running system.
 # - `booted`: the revisions this boot started with.
-export def version [] {
+export def main [] {
   {
     activation: (if ($RUNNING | path expand) == ($DEFAULT | path expand) { "switch" } else { "test" })
     needs-reboot: (not (same-kernel $BOOTED $DEFAULT))

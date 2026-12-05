@@ -201,6 +201,7 @@ in
 
       (home.instance { name = "root"; } [
         programs.nushell.unit
+        programs.nushell.lab.unit
         programs.starship.unit
       ])
     ];

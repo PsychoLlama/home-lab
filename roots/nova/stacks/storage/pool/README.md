@@ -71,14 +71,14 @@ deleted. Each source has a directory, and says how it lays out its own:
 
 After boot, decrypt and mount the pool:
 
-```sh
-zfs-attach
+```nu
+lab storage attach
 ```
 
 To unmount before shutdown or maintenance:
 
-```sh
-zfs-detach
+```nu
+lab storage detach
 ```
 
 ## References

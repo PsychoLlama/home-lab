@@ -12,6 +12,7 @@ in
       # As root gets it on every machine.
       (home.instance { name = "root"; } [
         nushell.unit
+        nushell.lab.unit
         starship.unit
       ])
 
