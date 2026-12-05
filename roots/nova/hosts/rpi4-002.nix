@@ -18,7 +18,6 @@ in
       {
         name = "rpi4-002";
         interface = "end0";
-        keys = [ "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIJLMZ6+HaPahE4gGIAWW/uGIl/y40p/rSfIhb5t4G+g9" ];
         exit-node = true;
       }
       [

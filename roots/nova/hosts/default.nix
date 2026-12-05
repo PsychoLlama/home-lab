@@ -161,9 +161,6 @@ in
       # internet through to: it is known by it over IPv6.
       mac = t.optional network.mac.type;
 
-      # The SSH host keys it is known by.
-      keys = t.default client.vars.host-keys [ ];
-
       # Offer this machine as a way out to the internet.
       exit-node = t.default t.bool false;
     };
@@ -178,8 +175,11 @@ in
       secrets.unit
       (secrets.recipient (lib.fileContents (./. + "/${input.name}.pub")))
 
+      # The SSH host key it is known by: `ssh_host_mldsa44_ed25519_key.pub`
+      # from its `/etc/ssh`, without the comment.
       (client.host {
-        inherit (input) name keys;
+        inherit (input) name;
+        keys = [ (lib.fileContents (./ssh-keys + "/${input.name}.pub")) ];
       })
 
       hosts.baseline

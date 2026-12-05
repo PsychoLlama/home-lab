@@ -19,7 +19,6 @@ in
         name = "rpi4-003";
         interface = "end0";
         mac = "dc:a6:32:77:bb:82";
-        keys = [ "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIFsNbo3bbm0G11GAbRwnr944AitRyqoQMN4LG7rMsvpK" ];
       }
       [
         hardware.raspberry-pi-4.unit
