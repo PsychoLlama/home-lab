@@ -6,6 +6,7 @@
   host,
   platform,
   types,
+  root,
   self,
   define,
   ...
@@ -15,6 +16,7 @@ let
   t = types;
   client = self;
   inherit (platform) datacenter;
+  inherit (root.hosts.vars) keys;
   inherit (platform.services)
     backup
     ingest
@@ -46,6 +48,9 @@ in
 
       # Each machine's SSH host keys, by its name.
       hosts = t.attrs-of client.host.type.keys;
+
+      # The age recipient of whoever runs the lab, who decrypts its secrets.
+      admin = t.str;
 
       # Where backups are sent: a restic REST server.
       backups = backup.url.type;
@@ -87,6 +92,7 @@ in
       [
         (client.lab {
           inherit host-domain backups;
+          admin = keys.secrets;
           vpn = url;
           hosts = lib.listToAttrs (map (machine: lib.nameValuePair machine.name machine.keys) hosts);
 
