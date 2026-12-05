@@ -60,10 +60,7 @@ in
 
         (firewall.tcp { port = 22000; }) # Sync
 
-        (firewall.udp.each [
-          { port = 22000; } # QUIC
-          { port = 21027; } # LAN discovery
-        ])
+        (firewall.udp { port = 22000; }) # QUIC
 
         # `syncthing-init` applies the settings and requires Syncthing.
         (nixos.module (
@@ -83,7 +80,17 @@ in
             guiAddress = "0.0.0.0:${toString port}";
 
             settings = {
-              options.urAccepted = 3;
+              options = {
+                urAccepted = 3;
+
+                # Peers are pinned to tailnet names. Nothing is announced,
+                # and nothing outside carries a connection.
+                globalAnnounceEnabled = false;
+                localAnnounceEnabled = false;
+                relaysEnabled = false;
+                natEnabled = false;
+              };
+
               gui.theme = "dark";
 
               folders."${datasets.syncthing}/attic" = {
