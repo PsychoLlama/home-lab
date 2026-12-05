@@ -51,6 +51,7 @@ in
             KbdInteractiveAuthentication = false;
             KexAlgorithms = algorithms.kex;
             HostKeyAlgorithms = algorithms.key;
+            PubkeyAcceptedAlgorithms = algorithms.key;
           };
         };
       })

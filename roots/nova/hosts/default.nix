@@ -37,8 +37,9 @@ in
 
   # Public keys of whoever runs the lab.
   vars.keys = {
-    # Mine. Logs in as root.
-    admin = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIHAMADENOb8Pe0kysfLc6BxK2VUiPMt57IOaDYa7J/M5";
+    # My laptop's. Logs in as root. It makes the key itself:
+    # `~/.ssh/home-lab.pub`.
+    admin = lib.fileContents ./admin-ssh.pub;
 
     # Mine. Decrypts and edits every secret.
     secrets = lib.fileContents ./admin.pub;
