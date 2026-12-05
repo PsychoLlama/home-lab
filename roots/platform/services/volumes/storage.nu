@@ -9,7 +9,7 @@ def units []: list<string> -> list<string> {
 #
 # A pool comes before the datasets under it. The machine's configuration
 # puts them in fstab.
-export def list [] {
+export def 'storage list' [] {
   findmnt --fstab --types zfs --json
   | from json
   | get filesystems.target
@@ -22,17 +22,17 @@ export def list [] {
 # Decrypt and mount the volumes, starting whatever runs from them.
 #
 # Asks for each pool's passphrase.
-export def attach [] {
+export def 'storage attach' [] {
   zpool import -a
   zfs load-key -a
 
   # Through systemd, and not `mount`: a mount unit starts what is bound
   # to it only when it is started itself.
-  systemctl start ...(list | get path | units)
+  systemctl start ...(storage list | get path | units)
 }
 
 # Stop what runs from the volumes, unmount them, and forget their keys.
-export def detach [] {
-  systemctl stop ...(list | get path | reverse | units)
+export def 'storage detach' [] {
+  systemctl stop ...(storage list | get path | reverse | units)
   zfs unload-key -a
 }

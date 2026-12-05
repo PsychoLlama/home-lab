@@ -74,7 +74,7 @@ in
 
                   path = stable.writeText "mod.nu" (
                     lib.concatLines (
-                      [ (lib.readFile ./mod.nu) ] ++ map (command: "export use ${command.name}.nu") commands
+                      [ (lib.readFile ./mod.nu) ] ++ map (command: "export use ${command.name}.nu *") commands
                     )
                   );
                 }
