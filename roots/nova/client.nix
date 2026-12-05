@@ -28,13 +28,16 @@ let
 in
 
 {
+  # The SSH host keys a machine is known by.
+  vars.host-keys = t.list t.str;
+
   # One of the lab's machines, and the SSH host keys it is known by.
   host = define.collection {
     scope = datacenter.scope;
 
     type = {
       name = host.name.type;
-      keys = t.list t.str;
+      keys = client.vars.host-keys;
     };
   };
 
@@ -47,7 +50,7 @@ in
       host-domain = t.str;
 
       # Each machine's SSH host keys, by its name.
-      hosts = t.attrs-of client.host.type.keys;
+      hosts = t.attrs-of client.vars.host-keys;
 
       # The age recipient of whoever runs the lab, who decrypts its secrets.
       admin = t.str;

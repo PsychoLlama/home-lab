@@ -173,7 +173,7 @@ in
       mac = t.optional network.mac.type;
 
       # The SSH host keys it is known by.
-      keys = t.default client.host.type.keys [ ];
+      keys = t.default client.vars.host-keys [ ];
 
       # Offer this machine as a way out to the internet.
       exit-node = t.default t.bool false;
