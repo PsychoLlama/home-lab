@@ -5,10 +5,11 @@ def units []: list<string> -> list<string> {
   systemd-escape --path --suffix=mount ...$in | str trim | split row ' '
 }
 
-# Where each dataset is mounted, and whether it is now. A pool comes
-# before the datasets under it. The machine's configuration puts them
-# in fstab.
-export def mounts [] {
+# Where each dataset is mounted, and whether it is now.
+#
+# A pool comes before the datasets under it. The machine's configuration
+# puts them in fstab.
+export def list [] {
   findmnt --fstab --types zfs --json
   | from json
   | get filesystems.target
@@ -19,6 +20,7 @@ export def mounts [] {
 }
 
 # Decrypt and mount the volumes, starting whatever runs from them.
+#
 # Asks for each pool's passphrase.
 export def attach [] {
   zpool import -a
@@ -26,11 +28,11 @@ export def attach [] {
 
   # Through systemd, and not `mount`: a mount unit starts what is bound
   # to it only when it is started itself.
-  systemctl start ...(mounts | get path | units)
+  systemctl start ...(list | get path | units)
 }
 
-# Stop whatever runs from the volumes, unmount them, and forget their keys.
+# Stop what runs from the volumes, unmount them, and forget their keys.
 export def detach [] {
-  systemctl stop ...(mounts | get path | reverse | units)
+  systemctl stop ...(list | get path | reverse | units)
   zfs unload-key -a
 }

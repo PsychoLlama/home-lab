@@ -1,6 +1,6 @@
 # `lab`: what a machine can be asked to do by hand, as one Nushell
-# module in root's shell. Anything may add a command to it. Run `lab` to
-# see them.
+# module in root's shell. Anything may add a command to it. Run
+# `help modules lab` to see them.
 #
 # Only a shell that reads `config.nu` has it. Over SSH that takes
 # `nu --login --commands 'lab version'`.

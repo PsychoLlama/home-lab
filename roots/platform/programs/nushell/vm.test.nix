@@ -37,9 +37,6 @@ in
     with subtest("Nushell starts with the lab's config"):
       assert machine.succeed(f"{shell} '$env.config.edit_mode'").strip() == "vi"
 
-    with subtest("The lab's library is loaded"):
-      machine.succeed(f"{shell} 'lab'")
-
     with subtest("The system's revisions are reported"):
       def version():
         return json.loads(machine.succeed(f"{shell} 'lab version | to json'"))
