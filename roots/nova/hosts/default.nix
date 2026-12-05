@@ -47,7 +47,7 @@ in
     deploy = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIMkXjJPcjT6vwl1gB9ok8oQ6OiCMzqmeSyOulFyVg+tp";
   };
 
-  # Reached over SSH, built as NixOS, and tidy about its Nix store.
+  # Built as NixOS, tidy about its Nix store, and open to me as root.
   baseline = define.component {
     uses = {
       inherit (datacenter) host-domain;
@@ -112,11 +112,6 @@ in
             '';
 
             boot.loader.generic-extlinux-compatible.configurationLimit = generations;
-
-            services.openssh = {
-              enable = true;
-              settings.PasswordAuthentication = false;
-            };
 
             # Root access for deploys, and for me.
             users.users.root.openssh.authorizedKeys.keys = [
@@ -194,6 +189,7 @@ in
       })
 
       hosts.baseline
+      services.ssh.unit
       firewall.unit
 
       # Every machine is on the tailnet: it is how they are deployed to.
