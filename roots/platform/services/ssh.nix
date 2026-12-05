@@ -21,6 +21,10 @@ in
       "mlkem768x25519-sha256"
       "sntrup761x25519-sha512"
     ];
+
+    # Signatures. Ed25519 beside ML-DSA-44: forging one takes breaking
+    # both.
+    key = "ssh-mldsa44-ed25519";
   };
 
   unit = define.component {
@@ -33,10 +37,20 @@ in
           # home directory years ago does not.
           authorizedKeysInHomedir = false;
 
+          # The one key the machine is known by. NixOS would make and
+          # serve an RSA and an Ed25519 key beside it.
+          hostKeys = [
+            {
+              type = "mldsa44-ed25519";
+              path = "/etc/ssh/ssh_host_mldsa44_ed25519_key";
+            }
+          ];
+
           settings = {
             PasswordAuthentication = false;
             KbdInteractiveAuthentication = false;
             KexAlgorithms = algorithms.kex;
+            HostKeyAlgorithms = algorithms.key;
           };
         };
       })
