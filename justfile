@@ -43,9 +43,9 @@ rebuild action host:
 
   exit "$failed"
 
-# Edit a secret with `-e <file>`, or re-encrypt them all with `-r`. Run `unlock` first.
-secrets *args:
-  agenix --identity "$XDG_RUNTIME_DIR/age/admin" {{ args }}
+# Edit a secret with `-e <file>`, print it with `-d <file>`, or re-encrypt all with `-r`. Run `unlock` first.
+secrets +args:
+  @agenix --identity "$XDG_RUNTIME_DIR/age/admin" {{ args }}
 
 # Format the codebase.
 fmt:
