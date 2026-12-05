@@ -42,9 +42,6 @@ in
 
     # Mine. Decrypts and edits every secret.
     secrets = lib.fileContents ./admin.pub;
-
-    # Logs in as root to deploy.
-    deploy = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIMkXjJPcjT6vwl1gB9ok8oQ6OiCMzqmeSyOulFyVg+tp";
   };
 
   # Built as NixOS, tidy about its Nix store, and open to me as root.
@@ -113,11 +110,8 @@ in
 
             boot.loader.generic-extlinux-compatible.configurationLimit = generations;
 
-            # Root access for deploys, and for me.
-            users.users.root.openssh.authorizedKeys.keys = [
-              hosts.vars.keys.deploy
-              hosts.vars.keys.admin
-            ];
+            # Root access for me, which is also how deploys arrive.
+            users.users.root.openssh.authorizedKeys.keys = [ hosts.vars.keys.admin ];
 
             system = {
               # Read by `lab version`. Not `configurationRevision`: that is
