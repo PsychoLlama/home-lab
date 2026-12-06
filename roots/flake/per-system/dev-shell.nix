@@ -34,7 +34,6 @@ in
               unstable.curl
               unstable.jq
               unstable.just
-              unstable.mcp-grafana
               unstable.nix-prefetch-docker
               unstable.nix-unit
               unstable.nixVersions.latest
