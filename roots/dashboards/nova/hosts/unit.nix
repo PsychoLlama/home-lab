@@ -119,11 +119,11 @@ in
                 series = [
                   {
                     expr = unit.user;
-                    legend = "Its own work";
+                    legend = "User";
                   }
                   {
                     expr = unit.system;
-                    legend = "The kernel's, for it";
+                    legend = "Kernel";
                   }
                 ];
               })
@@ -143,15 +143,15 @@ in
                 series = [
                   {
                     expr = unit.held;
-                    legend = "Couldn't do without";
+                    legend = "Working set";
                   }
                   {
                     expr = unit.anonymous;
-                    legend = "Its own";
+                    legend = "Anonymous";
                   }
                   {
                     expr = unit.files;
-                    legend = "Files kept for it";
+                    legend = "File cache";
                   }
                 ];
               })
