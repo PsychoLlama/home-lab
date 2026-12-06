@@ -1,16 +1,64 @@
 # Home Lab
 
+<!--
+  AGENTS: pls don't edit this file unless there's a mistake, e.g. a broken link.
+  It doesn't have to document everything. It's just an overview meant for humans.
+-->
+
 A set of [NixOS](https://nixos.org/) modules turning cheap hardware into a self-hosting powerhouse of technical debt.
 
 I'm a terrible sysadmin but it's a fun way to burn weekends.
 
+## Structure
+
+The lab's built on [Rhizome](https://github.com/PsychoLlama/rhizome.nix), my Nix meta-framework. It's organized into [`roots/`](https://github.com/PsychoLlama/home-lab/tree/main/roots/):
+
+- `roots/platform`: Core capabilities, testable and unopinionated. It turns concrete implementations into abstract DSLs. For example, Kea is wrapped into a generic interface for DHCP.
+- `roots/nova`: Business logic. It composes the platform into an opinionated deployment.
+
 ## Notable Bits
 
-### The Router
+### Router
 
-The router module configures a router (nat, dhcp, dns, ...) and manages the network for everything else in the lab.
+A raspi 4 with ethernet dongles fools my ISP into trusting me with internet. Turns out NixOS makes a pretty great router. I was inspired by [this blog post](https://francis.begyn.be/blog/nixos-home-router).
 
-Losing the network brings big sadness so those components are heavily tested.
+Components:
+
+- DNS: [CoreDNS](https://coredns.io/)
+- DHCP: [Kea](https://www.isc.org/kea/)
+- Firewall: [nftables](https://netfilter.org/projects/nftables/)
+
+It's hooked to a UniFi AP with a few SSIDs and subnets. VLAN isolation gives a speed bump to any mischievous IoT devices.
+
+### VPN
+
+Self-hosted tailnet built on [Headscale](https://github.com/juanfont/headscale). Pretty much everything routes through it.
+
+### Storage
+
+A [little CM3588 with SSDs](https://blog.psychollama.io/nixos-on-a-cm3588/) cosplaying as a beefy NAS. It's a RAIDZ pool with all the ZFS magic enabled.
+
+I use it for backups, observability data, and a little data warehousing.
+
+### Observability
+
+Grafana on the frontend, [Victoria suite](https://victoriametrics.com/) on the backend for logs, metrics, and traces.
+
+A few janky [ESP32 devices](https://github.com/PsychoLlama/outpost) around the house report sensor data.
+
+### Data Warehouse
+
+ETL jobs copy my data out of the cloud, archive it, and materialize it into Postgres.
+
+### Automation
+
+Home Assistant. Sometimes I feel like the only person alive who _doesn't_ like Home Assistant.
+
+Its days are numbered.
+
+### Testing
+
+NixOS VM tests support my one nine of uptime. They catch subtle breakage before a deploy.
 
 Run 'em with `just test <directory>`:
 
@@ -24,33 +72,6 @@ Each test is a `vm.test.nix` beside the unit it covers, under [`roots/platform`]
 ```bash
 nix flake check
 ```
-
-### File Server
-
-A [little CM3588 with SSDs](https://blog.psychollama.io/nixos-on-a-cm3588/) cosplaying as a file server. Manages a ZFS pool with Syncthing, Restic backups, metrics, logs, and the hopes and dreams of the american people.
-
-### Observability Stack
-
-Grafana in a trenchcoat.
-
-### Home Automation
-
-Home Assistant with permission grants to my most private data, yeeted into Grafana, and thrown with reckless abandon into Claude via MCP.
-
-### VPN
-
-Split-horizon DNS over my `selfhosted.city` domain. I understood how it worked, once.
-
-## Project Structure
-
-- `platform`: What a machine can be given, described with [rhizome](https://github.com/PsychoLlama/rhizome.nix). It knows nothing of this lab.
-  - `hardware`, `services`, `programs`: What a machine can be and run.
-  - The rest: Levels, shared channels, and what turns a description into machines.
-- `nova`: This lab, built from the platform.
-  - `hosts`, `devices`: The datacenter's machines, and the devices on its network.
-  - `stacks`: The roles a machine plays.
-- `dashboards`: What the lab looks like in Grafana, a file for each board.
-- `terraform`: Dashboards, configured from the same description.
 
 ## Inspiration
 
