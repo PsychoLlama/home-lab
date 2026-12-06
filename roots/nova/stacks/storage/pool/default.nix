@@ -18,7 +18,7 @@ let
   pool = self;
   inherit (platform) metrics;
   inherit (host) nixos;
-  inherit (platform.services) volumes;
+  inherit (platform.services) drives volumes;
   inherit (pool.vars) name path datasets;
 in
 
@@ -54,6 +54,9 @@ in
         }
         // lib.mapAttrs' (dataset: mount: lib.nameValuePair mount "${name}/${dataset}") datasets;
       })
+
+      # The pool says when a drive has failed. The drives say sooner.
+      drives.unit
 
       (metrics.alert {
         name = "pool-unhealthy";
