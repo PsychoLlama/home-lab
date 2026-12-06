@@ -76,6 +76,57 @@ let
             (lib.escapeURL (lib.strings.toJSON panes));
     };
 
+  # A link on a panel opening its LogsQL query in Explore, over the time
+  # the board looks back on: to go on from what the panel found. What
+  # the board's variables are chosen as is filled in.
+  explore =
+    query:
+    let
+      panes = {
+        logs = {
+          datasource = datasources.logs;
+
+          queries = [
+            {
+              refId = "A";
+              expr = query;
+              datasource = logs;
+            }
+          ];
+
+          range = {
+            from = "__from__";
+            to = "__to__";
+          };
+        };
+      };
+
+      chosen = map (variable: variable.name) board.variables;
+    in
+    {
+      title = "Open in Explore";
+
+      url =
+        "/explore?schemaVersion=1&panes="
+        +
+          lib.replaceStrings
+            (
+              [
+                "__from__"
+                "__to__"
+              ]
+              ++ map (name: lib.escapeURL "$" + name) chosen
+            )
+            (
+              [
+                "\${__from}"
+                "\${__to}"
+              ]
+              ++ map (name: "\${${name}:percentencode}") chosen
+            )
+            (lib.escapeURL (lib.strings.toJSON panes));
+    };
+
   # A link opening another board, with the cell's value chosen for
   # one of its variables, over the same time. Other columns of the
   # row may choose for more of them.
@@ -541,6 +592,7 @@ let
     "logs.lines" = panel: {
       type = "logs";
       datasource = logs;
+      links = [ (explore panel.query) ];
 
       targets = [
         {
@@ -576,6 +628,9 @@ let
       {
         type = "table";
         datasource = logs;
+
+        # Explore is asked for whole entries.
+        links = [ (explore panel.query) ];
 
         # Only the fields shown are asked for.
         targets = [
@@ -652,7 +707,7 @@ let
         ];
       };
 
-    "logs.table" = counted logs;
+    "logs.table" = panel: counted logs panel // { links = [ (explore panel.query) ]; };
     "traces.table" = counted spans;
 
     "traces.stat" = panel: {
