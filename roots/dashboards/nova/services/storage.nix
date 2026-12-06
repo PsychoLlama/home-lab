@@ -1,20 +1,28 @@
-# Storage: the ZFS pool, what is filling it, and the drives under it.
-# What the kernel reports and no more. Scrubs, checksum errors and drive
-# wear are not measured.
+# Storage: one machine's ZFS pools, what is filling them, and the drives
+# under them. The machine is chosen at the top of the board from those
+# with a pool.
+# What the kernel reports, and what the drives say of their own health.
+# Scrubs and checksum errors are not measured.
 { root, define, ... }:
 
 let
   dashboards = root;
-  inherit (dashboards.lib) stat timeseries;
+  inherit (dashboards.lib) stat table timeseries;
 
   # What each dataset holds. They share the pool's free space, so the
   # pool's size is what they hold and what is left.
-  used = ''(node_filesystem_size_bytes{fstype="zfs"} - node_filesystem_avail_bytes{fstype="zfs"})'';
-  free = ''max(node_filesystem_avail_bytes{fstype="zfs"})'';
+  used = ''(node_filesystem_size_bytes{instance="$host", fstype="zfs"} - node_filesystem_avail_bytes{instance="$host", fstype="zfs"})'';
+  free = ''max(node_filesystem_avail_bytes{instance="$host", fstype="zfs"})'';
   full = "100 * sum(${used}) / (sum(${used}) + ${free})";
 
   # Of what was read, how much the cache already had.
-  cached = "100 * rate(node_zfs_arc_hits[5m]) / (rate(node_zfs_arc_hits[5m]) + rate(node_zfs_arc_misses[5m]))";
+  hits = ''rate(node_zfs_arc_hits{instance="$host"}[5m])'';
+  misses = ''rate(node_zfs_arc_misses{instance="$host"}[5m])'';
+  cached = "100 * ${hits} / (${hits} + ${misses})";
+
+  # What a drive says of itself, a series for each drive.
+  health = metric: ''smartctl_device_${metric}{instance="$host"}'';
+  drive = metric: "sum by (device) (${health metric})";
 
   datasets = expr: [
     {
@@ -43,18 +51,40 @@ in
         title = "Storage";
         folder = "Nova/Services";
 
+        variables = [
+          {
+            name = "host";
+            title = "Host";
+            metric = "node_zfs_zpool_state";
+            label = "instance";
+          }
+        ];
+
         rows = [
           {
             panels = [
               (stat {
                 title = "Pools Online";
-                expr = ''count(node_zfs_zpool_state{state="online"} == 1) or vector(0)'';
+                expr = ''count(node_zfs_zpool_state{instance="$host", state="online"} == 1) or vector(0)'';
                 decimals = 0;
               })
 
               (stat {
                 title = "Pools Not Online";
-                expr = ''count(node_zfs_zpool_state{state!="online"} == 1) or vector(0)'';
+                expr = ''count(node_zfs_zpool_state{instance="$host", state!="online"} == 1) or vector(0)'';
+                decimals = 0;
+
+                thresholds = [
+                  {
+                    above = 1;
+                    color = "red";
+                  }
+                ];
+              })
+
+              (stat {
+                title = "Drives Unwell";
+                expr = "count(${health "smart_status"} == 0 or ${health "critical_warning"} > 0) or vector(0)";
                 decimals = 0;
 
                 thresholds = [
@@ -80,7 +110,7 @@ in
 
               (stat {
                 title = "Cache";
-                expr = "node_zfs_arc_size";
+                expr = ''node_zfs_arc_size{instance="$host"}'';
                 unit = "bytes";
                 trend = true;
               })
@@ -134,13 +164,13 @@ in
               (timeseries {
                 title = "Written";
                 unit = "Bps";
-                series = datasets "rate(node_zfs_zpool_dataset_nwritten[5m])";
+                series = datasets ''rate(node_zfs_zpool_dataset_nwritten{instance="$host"}[5m])'';
               })
 
               (timeseries {
                 title = "Read";
                 unit = "Bps";
-                series = datasets "rate(node_zfs_zpool_dataset_nread[5m])";
+                series = datasets ''rate(node_zfs_zpool_dataset_nread{instance="$host"}[5m])'';
               })
             ];
           }
@@ -155,15 +185,15 @@ in
 
                 series = [
                   {
-                    expr = "node_zfs_arc_size";
+                    expr = ''node_zfs_arc_size{instance="$host"}'';
                     legend = "In use";
                   }
                   {
-                    expr = "node_zfs_arc_c";
+                    expr = ''node_zfs_arc_c{instance="$host"}'';
                     legend = "Aiming for";
                   }
                   {
-                    expr = "node_zfs_arc_c_max";
+                    expr = ''node_zfs_arc_c_max{instance="$host"}'';
                     legend = "At most";
                   }
                 ];
@@ -189,6 +219,56 @@ in
             title = "Drives";
 
             panels = [
+              (table {
+                title = "Health";
+
+                labels = [
+                  {
+                    name = "device";
+                    title = "Drive";
+                  }
+                ];
+
+                values = [
+                  {
+                    expr = drive "smart_status";
+                    title = "Passing";
+                  }
+                  {
+                    expr = drive "critical_warning";
+                    title = "Warnings";
+                  }
+                  {
+                    expr = drive "percentage_used";
+                    title = "Worn";
+                    unit = "percent";
+                  }
+                  {
+                    expr = drive "available_spare";
+                    title = "Spare";
+                    unit = "percent";
+                  }
+                  {
+                    expr = drive "media_errors";
+                    title = "Media Errors";
+                  }
+                  {
+                    expr = drive "bytes_written";
+                    title = "Written";
+                    unit = "bytes";
+                  }
+                  {
+                    expr = drive "power_on_seconds";
+                    title = "Powered";
+                    unit = "s";
+                  }
+                ];
+              })
+            ];
+          }
+
+          {
+            panels = [
               (timeseries {
                 title = "Temperature";
                 unit = "fahrenheit";
@@ -207,7 +287,7 @@ in
 
                 series = [
                   {
-                    expr = ''node_hwmon_temp_celsius{chip=~"nvme.*", sensor="temp1"} * 9/5 + 32'';
+                    expr = ''node_hwmon_temp_celsius{instance="$host", chip=~"nvme.*", sensor="temp1"} * 9/5 + 32'';
                     legend = "{{chip}}";
                   }
                 ];
@@ -219,11 +299,11 @@ in
 
                 series = [
                   {
-                    expr = ''rate(node_disk_read_bytes_total{device=~"nvme[0-9]+n[0-9]+"}[5m])'';
+                    expr = ''rate(node_disk_read_bytes_total{instance="$host", device=~"nvme[0-9]+n[0-9]+"}[5m])'';
                     legend = "Read {{device}}";
                   }
                   {
-                    expr = ''rate(node_disk_written_bytes_total{device=~"nvme[0-9]+n[0-9]+"}[5m])'';
+                    expr = ''rate(node_disk_written_bytes_total{instance="$host", device=~"nvme[0-9]+n[0-9]+"}[5m])'';
                     legend = "Written {{device}}";
                   }
                 ];
