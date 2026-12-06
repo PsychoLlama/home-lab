@@ -1,7 +1,7 @@
 # How the lab's machines are doing: all of them side by side, and each
-# alone. Both are drawn from the same measures, a little of everything:
-# enough to see that something is wrong and where to look, not to find
-# out why.
+# alone. Both are drawn from the same measures and the same events, a
+# little of everything: enough to see that something is wrong and where
+# to look, not to find out why.
 { ... }:
 
 {
@@ -118,5 +118,46 @@
       drives.temperature = "${of "node_hwmon_temp_celsius" ''chip=~"nvme.*", sensor="temp1"''} * 9/5 + 32";
 
       failed = "${over "count" "${of "node_systemd_unit_state" ''state="failed"''} == 1"}";
+    };
+
+  /**
+    LogsQL for what happens to a machine, from its journal. `where`
+    narrows it to some machines, as a stream filter:
+    `{_HOSTNAME="nas-001"}`.
+
+    # Type
+
+    ```
+    events :: { where? :: String } -> { [String] :: String }
+    ```
+  */
+  lib.events =
+    {
+      where ? "",
+    }:
+    {
+      # Each step of an activation: started, then finished or failed.
+      # `activation` is how it was asked for, `test` or `switch`, and
+      # `system` the start of the hash of what was activated.
+      activations = ''
+        ${where} SYSLOG_IDENTIFIER:nixos "system configuration"
+          | extract_regexp "/nix/store/(?P<system>\\w{8})\\w+-nixos-system-.+?-(?P<nixos>\\d+\\.\\d+\\.\\S+)"
+          | extract_regexp "(?P<activation>[a-z-]+)$" from _CMDLINE
+          | format "Started" as step
+          | format if (finished) "Finished" as step
+          | format if (failed) "Failed" as step
+      '';
+
+      # Everyone sshd let in: as whom, from where, and by which key.
+      logins = ''
+        ${where} {_SYSTEMD_UNIT="sshd.service"} Accepted
+          | extract "Accepted <ssh.method> for <ssh.user> from <ssh.from> port <ssh.port> ssh2: <ssh.kind> <ssh.key>"
+      '';
+
+      # Everyone it didn't.
+      refused = ''${where} {_SYSTEMD_UNIT="sshd.service"} (preauth or "Authentication failure")'';
+
+      # What went wrong, or says it might.
+      warnings = "${where} (level:in(warn, error, fatal) or PRIORITY:<5)";
     };
 }

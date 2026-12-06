@@ -13,11 +13,27 @@ let
     table
     timeseries
     ;
-  inherit (root.nova.hosts.lib) measures;
+  inherit (root.nova.hosts.lib) events measures;
   inherit (root.nova.hosts.vars) crowded hot;
 
   all = measures { };
   each = measures { by = "instance"; };
+  journal = events { };
+
+  # A column naming a machine, which opens the board about it alone.
+  machine = {
+    name = "_HOSTNAME";
+    title = "Host";
+
+    opens = {
+      board = "host";
+      variable = "host";
+    };
+  };
+
+  # A line of the journal as `journalctl` writes one, so that those of
+  # every machine can be read together: who said it, then what.
+  named = ''format "<_HOSTNAME> <SYSLOG_IDENTIFIER>: <_msg>"'';
 
   # A line for each machine.
   hosts = expr: [
@@ -106,9 +122,11 @@ in
           }
 
           {
+            title = "CPU";
+
             panels = [
               (timeseries {
-                title = "CPU";
+                title = "Busy";
                 unit = "percent";
                 min = 0;
                 max = 100;
@@ -116,19 +134,6 @@ in
                 series = hosts each.cpu;
               })
 
-              (timeseries {
-                title = "Memory";
-                unit = "percent";
-                min = 0;
-                max = 100;
-                thresholds = crowded;
-                series = hosts each.memory;
-              })
-            ];
-          }
-
-          {
-            panels = [
               (timeseries {
                 title = "Load per Core";
                 decimals = 2;
@@ -140,6 +145,42 @@ in
                 ];
                 series = hosts each.load;
               })
+            ];
+          }
+
+          {
+            title = "Memory";
+
+            panels = [
+              (timeseries {
+                title = "In Use";
+                unit = "percent";
+                min = 0;
+                max = 100;
+                thresholds = crowded;
+                series = hosts each.memory;
+              })
+
+              (timeseries {
+                title = "Left Waiting";
+                unit = "percentunit";
+                series = hosts each.pressure.memory;
+              })
+            ];
+          }
+
+          {
+            title = "Disk";
+
+            panels = [
+              (timeseries {
+                title = "Fullest";
+                unit = "percent";
+                min = 0;
+                max = 100;
+                thresholds = crowded;
+                series = hosts each.disk;
+              })
 
               (timeseries {
                 title = "Waiting on I/O";
@@ -150,18 +191,11 @@ in
           }
 
           {
+            title = "Network";
+
             panels = [
               (timeseries {
-                title = "Fullest Disk";
-                unit = "percent";
-                min = 0;
-                max = 100;
-                thresholds = crowded;
-                series = hosts each.disk;
-              })
-
-              (timeseries {
-                title = "Network";
+                title = "Traffic";
                 unit = "bps";
                 series = hosts each.traffic;
               })
@@ -169,12 +203,117 @@ in
           }
 
           {
+            title = "Temperature";
+
             panels = [
               (timeseries {
-                title = "Temperature";
+                title = "Processor";
                 unit = "fahrenheit";
                 thresholds = hot;
                 series = hosts each.temperature;
+              })
+            ];
+          }
+
+          {
+            title = "Deploys";
+
+            panels = [
+              (logs.table {
+                title = "By Host";
+                width = 8;
+
+                query = ''
+                  ${journal.activations}
+                    | stats by (_HOSTNAME)
+                        count() if (step:Started activation:test) tests,
+                        count() if (step:Started activation:switch) switches,
+                        count() if (step:Failed) failed
+                '';
+
+                labels = [ machine ];
+
+                values = [
+                  {
+                    name = "tests";
+                    title = "Tests";
+                  }
+                  {
+                    name = "switches";
+                    title = "Switches";
+                  }
+                  {
+                    name = "failed";
+                    title = "Failed";
+                  }
+                ];
+              })
+
+              (logs.records {
+                title = "Activations";
+                query = journal.activations;
+
+                fields = [
+                  {
+                    name = "_HOSTNAME";
+                    title = "Host";
+                  }
+                  {
+                    name = "activation";
+                    title = "Activation";
+                  }
+                  {
+                    name = "step";
+                    title = "Step";
+                  }
+                  {
+                    name = "nixos";
+                    title = "NixOS";
+                  }
+                  {
+                    name = "system";
+                    title = "System";
+                  }
+                ];
+              })
+            ];
+          }
+
+          {
+            title = "SSH";
+
+            panels = [
+              (logs.table {
+                title = "Let In";
+                query = "${journal.logins} | stats by (_HOSTNAME, ssh.user, ssh.from, ssh.key) count() logins";
+
+                labels = [
+                  machine
+                  {
+                    name = "ssh.user";
+                    title = "User";
+                  }
+                  {
+                    name = "ssh.from";
+                    title = "From";
+                  }
+                  {
+                    name = "ssh.key";
+                    title = "Key";
+                  }
+                ];
+
+                values = [
+                  {
+                    name = "logins";
+                    title = "Logins";
+                  }
+                ];
+              })
+
+              (logs.lines {
+                title = "Turned Away";
+                query = "${journal.refused} | ${named}";
               })
             ];
           }
@@ -184,17 +323,12 @@ in
 
             panels = [
               (logs.table {
-                title = "Warnings";
-
-                query = ''
-                  (level:in(warn, error, fatal) or PRIORITY:<5) | stats by (_HOSTNAME, _SYSTEMD_UNIT) count() lines
-                '';
+                title = "By Unit";
+                width = 8;
+                query = "${journal.warnings} | stats by (_HOSTNAME, _SYSTEMD_UNIT) count() lines";
 
                 labels = [
-                  {
-                    name = "_HOSTNAME";
-                    title = "Host";
-                  }
+                  machine
                   {
                     name = "_SYSTEMD_UNIT";
                     title = "Unit";
@@ -204,9 +338,14 @@ in
                 values = [
                   {
                     name = "lines";
-                    title = "Lines";
+                    title = "Warnings";
                   }
                 ];
+              })
+
+              (logs.lines {
+                title = "Warnings";
+                query = "${journal.warnings} | ${named}";
               })
             ];
           }

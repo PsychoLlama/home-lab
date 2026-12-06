@@ -9,10 +9,11 @@
 let
   dashboards = root;
   inherit (dashboards.lib) logs stat timeseries;
-  inherit (root.nova.hosts.lib) measures;
+  inherit (root.nova.hosts.lib) events measures;
   inherit (root.nova.hosts.vars) crowded hot;
 
   host = measures { where = ''instance="$host"''; };
+  journal = events { where = ''{_HOSTNAME="$host"}''; };
 in
 
 {
@@ -261,6 +262,74 @@ in
           }
 
           {
+            title = "Deploys";
+
+            panels = [
+              (logs.records {
+                title = "Activations";
+                query = journal.activations;
+
+                fields = [
+                  {
+                    name = "activation";
+                    title = "Activation";
+                  }
+                  {
+                    name = "step";
+                    title = "Step";
+                  }
+                  {
+                    name = "nixos";
+                    title = "NixOS";
+                  }
+                  {
+                    name = "system";
+                    title = "System";
+                  }
+                ];
+              })
+            ];
+          }
+
+          {
+            title = "SSH";
+
+            panels = [
+              (logs.table {
+                title = "Let In";
+                query = "${journal.logins} | stats by (ssh.user, ssh.from, ssh.key) count() logins";
+
+                labels = [
+                  {
+                    name = "ssh.user";
+                    title = "User";
+                  }
+                  {
+                    name = "ssh.from";
+                    title = "From";
+                  }
+                  {
+                    name = "ssh.key";
+                    title = "Key";
+                  }
+                ];
+
+                values = [
+                  {
+                    name = "logins";
+                    title = "Logins";
+                  }
+                ];
+              })
+
+              (logs.lines {
+                title = "Turned Away";
+                query = journal.refused;
+              })
+            ];
+          }
+
+          {
             title = "Logs";
 
             panels = [
@@ -293,7 +362,7 @@ in
 
               (logs.lines {
                 title = "Warnings";
-                query = ''{_HOSTNAME="$host"} (level:in(warn, error, fatal) or PRIORITY:<5)'';
+                query = journal.warnings;
               })
             ];
           }
