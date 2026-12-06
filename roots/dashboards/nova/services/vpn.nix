@@ -122,6 +122,10 @@ in
                 width = 12;
                 decimals = 0;
 
+                # Each machine is or isn't.
+                min = 0;
+                max = 1;
+
                 series = [
                   {
                     expr = "sum by (name) (vpn_node_online)";

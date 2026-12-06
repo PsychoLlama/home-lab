@@ -233,6 +233,10 @@ in
                   title = "Motion";
                   stacked = true;
 
+                  # Seen or not.
+                  min = 0;
+                  max = 1;
+
                   series = [
                     {
                       expr = "max_over_time(${hallway "binary_sensor_state" "binary_sensor.motion_sensor_motion"}[2m])";

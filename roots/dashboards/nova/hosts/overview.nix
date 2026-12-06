@@ -164,6 +164,8 @@ in
               (timeseries {
                 title = "Left Waiting";
                 unit = "percentunit";
+                min = 0;
+                max = 1;
                 series = hosts each.pressure.memory;
               })
             ];
@@ -185,6 +187,8 @@ in
               (timeseries {
                 title = "Waiting on I/O";
                 unit = "percentunit";
+                min = 0;
+                max = 1;
                 series = hosts each.pressure.io;
               })
             ];

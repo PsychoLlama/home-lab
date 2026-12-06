@@ -156,6 +156,9 @@ in
               (timeseries {
                 title = "Left Waiting";
                 unit = "percentunit";
+                # A share of time: at 1, something was always waiting.
+                min = 0;
+                max = 1;
 
                 series = [
                   {
