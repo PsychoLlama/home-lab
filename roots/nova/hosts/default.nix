@@ -35,6 +35,10 @@ in
   # System generations kept on each machine.
   vars.generations = 10;
 
+  # Who an activation says it is in the journal, when it says what it
+  # activated.
+  vars.activation = "lab-activation";
+
   # Public keys of whoever runs the lab.
   vars.keys = {
     # My laptop's. Logs in as root. It makes the key itself:
@@ -56,7 +60,12 @@ in
       { host-domain, name }:
       [
         (nixos.module (
-          { config, lib, ... }:
+          {
+            config,
+            lib,
+            pkgs,
+            ...
+          }:
 
           {
             imports = [ inputs.agenix.nixosModules.default ];
@@ -127,6 +136,24 @@ in
                     }
                   )
                 } > $out/revisions.json
+              '';
+
+              # Says in the journal what was activated, each time something
+              # is: the same revisions, and whether as a `test` or a
+              # `switch`. A boot says nothing. The journal isn't up yet.
+              #
+              # It reads the file, so that its own text never changes and
+              # the system path stays as it was from commit to commit.
+              activationScripts.revisions.text = ''
+                case "''${NIXOS_ACTION-}" in
+                  switch | test)
+                    printf '%s\n' \
+                      "SYSLOG_IDENTIFIER=${hosts.vars.activation}" \
+                      "ACTIVATION=$NIXOS_ACTION" \
+                      "MESSAGE=$(< "$systemConfig/revisions.json")" \
+                      | ${pkgs.util-linux}/bin/logger --journald || true
+                    ;;
+                esac
               '';
 
               # Flake inputs don't write .git-revision into the source tree, so the
