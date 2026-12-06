@@ -186,16 +186,16 @@ in
                 # directory it can no longer write to.
                 plugins.preinstall_disabled = true;
 
-                # Nothing a browser would fetch from elsewhere: Grafana's
-                # blog, and a picture for each user.
                 # Times as the lab keeps them, whatever the browser says.
                 date_formats = {
                   default_timezone = timezone;
                   default_week_start = "monday";
                 };
 
+                # Grafana's blog, which a browser would fetch from elsewhere.
+                # A picture for each user is left on: Grafana fetches those
+                # itself, from Gravatar, and hands them to the browser.
                 news.news_feed_enabled = false;
-                security.disable_gravatar = true;
               };
 
               provision = {
