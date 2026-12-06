@@ -1,8 +1,8 @@
 # Pool Setup
 
 The storage stack keeps everything on one encrypted ZFS pool, with a
-dataset each for Syncthing folders, restic backups, metrics, logs, traces and
-the archive.
+dataset each for Syncthing folders, restic backups, metrics, logs, traces, the
+archive and the warehouse.
 
 ## Initial Setup
 
@@ -46,15 +46,19 @@ zfs set com.sun:auto-snapshot=true pool0/traces
 
 zfs create pool0/archive
 zfs set com.sun:auto-snapshot=true pool0/archive
+
+zfs create pool0/warehouse
 ```
 
-VictoriaMetrics, VictoriaLogs and VictoriaTraces each write to the root of their dataset.
+VictoriaMetrics, VictoriaLogs, VictoriaTraces and PostgreSQL each write to the root of their dataset.
 Once they are mounted:
 
 ```sh
 chown victoriametrics:victoriametrics /mnt/pool0/metrics
 chown victorialogs:victorialogs /mnt/pool0/logs
 chown victoriatraces:victoriatraces /mnt/pool0/traces
+chown postgres:postgres /mnt/pool0/warehouse
+chmod 700 /mnt/pool0/warehouse
 ```
 
 ## The Archive
@@ -66,6 +70,43 @@ deleted. Each source has a directory, and says how it lays out its own:
 - `metrics/<job>/<year>/<date>.jsonl`: every sample a scrape job reported
   in a UTC day, a series to a line, as VictoriaMetrics exports and imports
   them. Written each night for the jobs that state `archive = true`.
+
+## The Warehouse
+
+`pool0/warehouse` holds PostgreSQL's copy of the archive, which Grafana
+reads as the `Warehouse` datasource. It is not snapshotted: nothing is
+only there.
+
+It listens on a socket, and lets in users of the machine by name. To ask
+it something as its owner:
+
+```sh
+sudo -u warehouse psql warehouse
+```
+
+The metrics archive is loaded after it is written each night, and
+whenever the pool is attached. To load now, or see how the last went:
+
+```sh
+systemctl start warehouse-metrics
+journalctl --unit warehouse-metrics
+```
+
+To load everything again, drop what was loaded and load:
+
+```sh
+sudo -u warehouse psql warehouse --command 'drop schema metrics cascade'
+systemctl start warehouse-metrics
+```
+
+To move to a newer PostgreSQL, change the package, then empty the dataset
+and let it start over:
+
+```sh
+systemctl stop postgresql
+rm --recursive /mnt/pool0/warehouse/*
+systemctl start postgresql
+```
 
 ## Daily Operations
 

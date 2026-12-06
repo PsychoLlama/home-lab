@@ -1,7 +1,7 @@
 # Monitoring, logs, traces and Grafana, and where the lab's machines send
 # what they have to say. Metrics, logs and traces are each kept on a
 # volume the host provides, and so are the files of what is archived for
-# good.
+# good, and the warehouse that answers questions of them.
 {
   host,
   platform,
@@ -29,6 +29,7 @@ let
     traces
     volumes
     vpn
+    warehouse
     ;
   inherit (observability.vars)
     datasources
@@ -37,12 +38,14 @@ let
     ;
 
   # The mounts of the encrypted volumes holding the metrics, the logs,
-  # the traces and the archive. What writes to one runs only while it is mounted.
+  # the traces, the archive and the warehouse. What writes to one runs only
+  # while it is mounted.
   volume = {
     data-dir = t.str;
     logs-dir = t.str;
     traces-dir = t.str;
     archive-dir = t.str;
+    warehouse-dir = t.str;
   };
 in
 
@@ -148,6 +151,7 @@ in
         (nixos.module (volumes.lib.bind input.logs-dir logs.vars.systemd))
         (nixos.module (volumes.lib.bind input.traces-dir traces.vars.systemd))
         (nixos.module (volumes.lib.bind input.archive-dir monitoring.vars.archive.systemd))
+        (nixos.module (volumes.lib.bind input.warehouse-dir warehouse.vars.systemd))
 
         (nixos.module (
           { config, pkgs, ... }:
@@ -164,6 +168,18 @@ in
                 pkgs.grafanaPlugins.victoriametrics-logs-datasource
                 pkgs.grafanaPlugins.jaeger
                 pkgs.grafanaPlugins.grafana-metricsdrilldown-app
+
+                # PostgreSQL, which nixpkgs has yet to package. Grafana's
+                # own, and signed by them.
+                (pkgs.grafanaPlugins.grafanaPlugin {
+                  pname = "grafana-postgresql-datasource";
+                  version = "13.0.7";
+
+                  packages.linux-arm64 = {
+                    url = "https://grafana.com/api/plugins/grafana-postgresql-datasource/versions/13.0.7/download?os=linux&arch=arm64";
+                    hash = "sha256-ncU5nyrSm8gbqpWf4kZxbjFGhB8xyvvmO6lKjzpUzH8=";
+                  };
+                })
               ];
 
               settings = {
@@ -236,6 +252,22 @@ in
                     }
 
                     {
+                      # The warehouse, over its socket: Grafana is let
+                      # in as the user it runs as, to read.
+                      name = "Warehouse";
+                      uid = "warehouse";
+                      type = "grafana-postgresql-datasource";
+                      access = "proxy";
+                      url = warehouse.vars.socket;
+                      user = "grafana";
+
+                      jsonData = {
+                        inherit (warehouse.vars) database;
+                        sslmode = "disable";
+                      };
+                    }
+
+                    {
                       # What is firing, and silencing it. The rules are
                       # vmalert's, and reach Grafana through `Metrics`.
                       name = "Alerts";
@@ -279,12 +311,20 @@ in
       (traces.store { data-dir = input.traces-dir; })
       ingest.unit
 
+      (warehouse.store {
+        data-dir = input.warehouse-dir;
+        readers = [ "grafana" ];
+      })
+
+      (warehouse.metrics { dir = "${input.archive-dir}/metrics"; })
+
       (observability.main {
         inherit (input)
           data-dir
           logs-dir
           traces-dir
           archive-dir
+          warehouse-dir
           ;
       })
     ];

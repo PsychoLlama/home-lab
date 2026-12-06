@@ -1,4 +1,5 @@
-# Storage, monitoring, logs and traces: all of it is kept on the pool.
+# Storage, monitoring, logs, traces and the warehouse: all of it is kept on
+# the pool.
 {
   host,
   platform,
@@ -30,6 +31,7 @@ in
           logs-dir = datasets.logs;
           traces-dir = datasets.traces;
           archive-dir = datasets.archive;
+          warehouse-dir = datasets.warehouse;
         })
 
         (nixos.module {

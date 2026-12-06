@@ -3,7 +3,8 @@
 # It is created by hand: see the README. For the record, `pool0` is a
 # raidz1 of nvme0n1, nvme1n1 and nvme2n1, created with xattr=on,
 # acltype=posix, atime=off, keylocation=prompt, compression=on and
-# mountpoint=none. Its datasets set `com.sun:auto-snapshot=true`.
+# mountpoint=none. Its datasets set `com.sun:auto-snapshot=true`, all but
+# the warehouse.
 {
   lib,
   host,
@@ -39,6 +40,9 @@ in
       "restic"
       "syncthing"
       "traces"
+
+      # A copy of the archive, for asking questions of.
+      "warehouse"
     ] (dataset: "${path}/${dataset}");
   };
 
