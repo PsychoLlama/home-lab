@@ -269,27 +269,29 @@ in
 
             panels = [
               (logs.records {
-                title = "Activations";
-                query = journal.activations;
+                title = "Activated";
+                query = journal.deploys;
 
                 fields = [
                   {
-                    name = "activation";
+                    name = "ACTIVATION";
                     title = "Activation";
                   }
                   {
-                    name = "step";
-                    title = "Step";
+                    name = "config";
+                    title = "Lab";
                   }
                   {
-                    name = "nixos";
-                    title = "NixOS";
-                  }
-                  {
-                    name = "system";
-                    title = "System";
+                    name = "nixpkgs";
+                    title = "Nixpkgs";
                   }
                 ];
+              })
+
+              (logs.lines {
+                title = "Failed";
+                width = 8;
+                query = journal.failures;
               })
             ];
           }

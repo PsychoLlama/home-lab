@@ -2,7 +2,11 @@
 # alone. Both are drawn from the same measures and the same events, a
 # little of everything: enough to see that something is wrong and where
 # to look, not to find out why.
-{ ... }:
+{ nova, ... }:
+
+let
+  inherit (nova.hosts.vars) activation;
+in
 
 {
   vars = {
@@ -136,17 +140,19 @@
       where ? "",
     }:
     {
-      # Each step of an activation: started, then finished or failed.
-      # `activation` is how it was asked for, `test` or `switch`, and
-      # `system` the start of the hash of what was activated.
-      activations = ''
-        ${where} SYSLOG_IDENTIFIER:nixos "system configuration"
-          | extract_regexp "/nix/store/(?P<system>\\w{8})\\w+-nixos-system-.+?-(?P<nixos>\\d+\\.\\d+\\.\\S+)"
-          | extract_regexp "(?P<activation>[a-z-]+)$" from _CMDLINE
-          | format "Started" as step
-          | format if (finished) "Finished" as step
-          | format if (failed) "Failed" as step
+      # Each time a machine activated something: how it was asked to,
+      # `test` or `switch`, and the revisions of the lab and of nixpkgs
+      # it was built from, shortened. Said as it starts, so one that
+      # went on to fail is here too.
+      deploys = ''
+        ${where} SYSLOG_IDENTIFIER:${activation}
+          | unpack_json fields (config, nixpkgs)
+          | replace_regexp ("^([0-9a-f]{8})[0-9a-f]*", "$1") at config
+          | replace_regexp ("^([0-9a-f]{8})[0-9a-f]*", "$1") at nixpkgs
       '';
+
+      # Each one that failed, as NixOS says so.
+      failures = ''${where} SYSLOG_IDENTIFIER:nixos "system configuration" failed'';
 
       # Everyone sshd let in: as whom, from where, and by which key.
       logins = ''

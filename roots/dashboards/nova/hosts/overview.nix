@@ -1,5 +1,6 @@
 # Every machine side by side: which one is the odd one out.
 {
+  nova,
   root,
   define,
   ...
@@ -15,6 +16,7 @@ let
     ;
   inherit (root.nova.hosts.lib) events measures;
   inherit (root.nova.hosts.vars) crowded hot;
+  inherit (nova.hosts.vars) activation;
 
   all = measures { };
   each = measures { by = "instance"; };
@@ -225,14 +227,14 @@ in
             panels = [
               (logs.table {
                 title = "By Host";
-                width = 8;
+                width = 6;
 
                 query = ''
-                  ${journal.activations}
+                  (SYSLOG_IDENTIFIER:${activation} or (${journal.failures}))
                     | stats by (_HOSTNAME)
-                        count() if (step:Started activation:test) tests,
-                        count() if (step:Started activation:switch) switches,
-                        count() if (step:Failed) failed
+                        count() if (ACTIVATION:test) tests,
+                        count() if (ACTIVATION:switch) switches,
+                        count() if (SYSLOG_IDENTIFIER:nixos) failed
                 '';
 
                 labels = [ machine ];
@@ -254,8 +256,8 @@ in
               })
 
               (logs.records {
-                title = "Activations";
-                query = journal.activations;
+                title = "Activated";
+                query = journal.deploys;
 
                 fields = [
                   {
@@ -263,22 +265,24 @@ in
                     title = "Host";
                   }
                   {
-                    name = "activation";
+                    name = "ACTIVATION";
                     title = "Activation";
                   }
                   {
-                    name = "step";
-                    title = "Step";
+                    name = "config";
+                    title = "Lab";
                   }
                   {
-                    name = "nixos";
-                    title = "NixOS";
-                  }
-                  {
-                    name = "system";
-                    title = "System";
+                    name = "nixpkgs";
+                    title = "Nixpkgs";
                   }
                 ];
+              })
+
+              (logs.lines {
+                title = "Failed";
+                width = 8;
+                query = "${journal.failures} | ${named}";
               })
             ];
           }
