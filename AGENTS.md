@@ -58,6 +58,12 @@ Stop and discuss if a change would break any of these invariants.
 - `roots/default.nix` loads every root from `inputs`. `flake.nix` returns `roots.flake.vars.outputs`.
 - `rhizome.nix` owns the `rhizome` output: `rhizome.roots`, and each `rhizome.eval` as `rhizome.evaluations`.
 
+### `pkgs/`
+
+- What the lab pins for itself: packages nixpkgs lacks, and images pinned by digest.
+- Read as `platform.pkgs.custom`, built against the stable set.
+- Each is a directory: `default.nix`, a `manifest.json` holding the pin, and an `update.sh` that moves it.
+
 ### `terraform/`
 
 - Manages services outside Nix's control using OpenTofu (`tofu`).
@@ -139,6 +145,7 @@ Stop and discuss if a change would break any of these invariants.
 - Build: `just build [--host <host>]`
 - Deploy: `just deploy <test|switch> [--host <host>]`. Without `--host`, every host at once.
 - Tofu: `just terraform <plan|apply>`.
+- Update: `just update` for flake inputs and `pkgs/`. `just packages update` for `pkgs/` alone.
 - Secrets: `just secrets -e <file>` edits one, `just secrets -r` re-encrypts all. The admin runs `unlock` first.
 - SSH: **Nushell**, the default shell on each host.
 - `doggo`: instead of `dig`.

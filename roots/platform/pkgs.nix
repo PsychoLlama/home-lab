@@ -2,6 +2,7 @@
 {
   inputs,
   nixpkgs,
+  self,
   define,
   ...
 }:
@@ -24,5 +25,15 @@
     scope = nixpkgs.scope;
     uses = { inherit (nixpkgs) options; };
     value = { options }: import inputs.nixpkgs-unstable options;
+  };
+
+  # What `pkgs/` builds, against the stable set: what the lab pins for
+  # itself, because nixpkgs has none or follows upstream too freely.
+  custom = define.derived {
+    scope = nixpkgs.scope;
+    uses = {
+      pkgs = self.stable;
+    };
+    value = import ../../pkgs;
   };
 }

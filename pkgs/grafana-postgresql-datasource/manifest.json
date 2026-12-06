@@ -1,0 +1,5 @@
+{
+  "plugin": "grafana-postgresql-datasource",
+  "version": "13.0.7",
+  "hash": "sha256-ncU5nyrSm8gbqpWf4kZxbjFGhB8xyvvmO6lKjzpUzH8="
+}

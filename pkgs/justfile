@@ -1,0 +1,13 @@
+set default-list
+set indentation := "  "
+
+# Update Grafana's PostgreSQL datasource.
+update-grafana-postgresql-datasource:
+  ./grafana-postgresql-datasource/update.sh
+
+# Pin the latest UniFi controller image by digest. Downloads it.
+update-unifi-image:
+  ./unifi-image/update.sh
+
+# Update everything the lab pins for itself.
+update: update-grafana-postgresql-datasource update-unifi-image

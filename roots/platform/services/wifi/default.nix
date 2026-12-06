@@ -1,6 +1,5 @@
 # Wi-Fi: the UniFi Network Controller, which manages UniFi access points.
 {
-  lib,
   types,
   host,
   root,
@@ -12,23 +11,15 @@
 let
   t = types;
   wifi = self;
-  inherit (root) datacenter firewall;
+  inherit (root) datacenter firewall pkgs;
   inherit (host) nixos;
-  inherit (wifi.vars) image port;
+  inherit (wifi.vars) port;
 in
 
 {
   vars = {
     # Where the web UI listens.
     port = 8443;
-
-    # The controller's image, pinned by digest: a system is the same
-    # wherever and whenever it is built, and rolling one back brings its
-    # image back with it. `just update` moves the pin.
-    #
-    # The hash is of the arm64 image. Another architecture fails to build
-    # rather than run something that was never pinned.
-    image = lib.importJSON ./image.json;
   };
 
   unit = define.component (input: {
@@ -42,12 +33,22 @@ in
       tailnet-address = t.str;
     };
 
-    uses = { inherit (datacenter) networks timezone; };
+    uses = {
+      inherit (datacenter) networks timezone;
+      inherit (pkgs) custom;
+    };
 
     provides =
-      { networks, timezone }:
+      {
+        networks,
+        timezone,
+        custom,
+      }:
       let
         address = networks.${input.network}.gateway;
+
+        # The controller's image, pinned by digest: see `pkgs/`.
+        image = custom.unifi-image;
       in
       [
         # Only what the access points need. The web UI is reached through
@@ -68,72 +69,69 @@ in
           }
         ])
 
-        (nixos.module (
-          { pkgs, ... }:
-          {
-            # Using a container because I don't want to compile MongoDB from source.
-            # The packages aren't in hydra.
-            virtualisation.oci-containers.backend = "podman";
-            virtualisation.oci-containers.containers.unifi = {
-              # Loaded from the Nix store, and never fetched when it starts.
-              image = "docker.io/${image.finalImageName}:${image.finalImageTag}";
-              imageFile = pkgs.dockerTools.pullImage image;
-              pull = "never";
-              environment = {
-                TZ = timezone;
-                # Container has no IPv6 route; force IPv4 so SSO calls reach sso.ui.com.
-                JVM_EXTRA_OPTS = "-Djava.net.preferIPv4Stack=true";
-              };
-              # Bind to specific interfaces - not exposed to WAN
-              ports = [
-                # Device inform: APs phone home to report status and receive config
-                "${address}:8080:8080"
-
-                # STUN: NAT traversal for guest portal hotspot functionality
-                "${address}:3478:3478/udp"
-
-                # AP discovery: L3 adoption when APs aren't on the same L2 network
-                "${address}:10001:10001/udp"
-
-                # Web UI: HTTPS management interface, exposed only on the tailnet
-                # so ingress can proxy it.
-                "${input.tailnet-address}:${toString port}:8443"
-              ];
-              volumes = [
-                "unifi-data:/unifi"
-              ];
+        (nixos.module {
+          # Using a container because I don't want to compile MongoDB from source.
+          # The packages aren't in hydra.
+          virtualisation.oci-containers.backend = "podman";
+          virtualisation.oci-containers.containers.unifi = {
+            # Loaded from the Nix store, and never fetched when it starts.
+            image = "docker.io/${image.imageName}:${image.imageTag}";
+            imageFile = image;
+            pull = "never";
+            environment = {
+              TZ = timezone;
+              # Container has no IPv6 route; force IPv4 so SSO calls reach sso.ui.com.
+              JVM_EXTRA_OPTS = "-Djava.net.preferIPv4Stack=true";
             };
+            # Bind to specific interfaces - not exposed to WAN
+            ports = [
+              # Device inform: APs phone home to report status and receive config
+              "${address}:8080:8080"
 
-            networking.nftables.enable = true;
+              # STUN: NAT traversal for guest portal hotspot functionality
+              "${address}:3478:3478/udp"
 
-            # Podman keeps its rules in a table of its own. Reloading the
-            # firewall must leave it be, and a machine with an old
-            # `stateVersion` defaults to flushing everything.
-            networking.nftables.flushRuleset = false;
+              # AP discovery: L3 adoption when APs aren't on the same L2 network
+              "${address}:10001:10001/udp"
 
-            # A gateway that filters what it forwards would otherwise drop
-            # what the container sends out.
-            networking.firewall.extraForwardRules = ''
-              iifname "podman0" accept comment "from containers"
+              # Web UI: HTTPS management interface, exposed only on the tailnet
+              # so ingress can proxy it.
+              "${input.tailnet-address}:${toString port}:8443"
+            ];
+            volumes = [
+              "unifi-data:/unifi"
+            ];
+          };
+
+          networking.nftables.enable = true;
+
+          # Podman keeps its rules in a table of its own. Reloading the
+          # firewall must leave it be, and a machine with an old
+          # `stateVersion` defaults to flushing everything.
+          networking.nftables.flushRuleset = false;
+
+          # A gateway that filters what it forwards would otherwise drop
+          # what the container sends out.
+          networking.firewall.extraForwardRules = ''
+            iifname "podman0" accept comment "from containers"
+          '';
+
+          # Podman publishes a port by rewriting where it goes, and the
+          # firewall lets through whatever was rewritten, from anywhere.
+          # So what is published at the network's address is dropped
+          # unless it arrived from that network. The firewall's own
+          # rules come too late: this runs ahead of them.
+          networking.nftables.tables.wifi = {
+            family = "inet";
+
+            content = ''
+              chain forward {
+                type filter hook forward priority filter - 1; policy accept;
+                ct direction original ct original ip daddr ${address} iifname != "${input.interface}" drop comment "access points only"
+              }
             '';
-
-            # Podman publishes a port by rewriting where it goes, and the
-            # firewall lets through whatever was rewritten, from anywhere.
-            # So what is published at the network's address is dropped
-            # unless it arrived from that network. The firewall's own
-            # rules come too late: this runs ahead of them.
-            networking.nftables.tables.wifi = {
-              family = "inet";
-
-              content = ''
-                chain forward {
-                  type filter hook forward priority filter - 1; policy accept;
-                  ct direction original ct original ip daddr ${address} iifname != "${input.interface}" drop comment "access points only"
-                }
-              '';
-            };
-          }
-        ))
+          };
+        })
       ];
   });
 }

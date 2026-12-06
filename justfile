@@ -4,6 +4,9 @@ set default-list
 # Infrastructure recipes live in `terraform/justfile`.
 mod terraform
 
+# What the lab pins for itself is updated from `pkgs/justfile`.
+mod packages 'pkgs/justfile'
+
 # Build each host's system on that host: all of them, or `--host` alone.
 [arg("host", long="host")]
 build host="": (rebuild "build" host)
@@ -67,19 +70,10 @@ test-unit file="":
 graph:
   nix build '.#graph' --out-link nova.svg
 
-# Update all flake inputs and pinned container images.
-update: update-images
+# Update all flake inputs and custom packages.
+update:
   nix flake update
-
-# Pin the latest container images by digest. Downloads each one.
-update-images:
-  #!/usr/bin/env bash
-  set -euo pipefail
-
-  pin="$(nix-prefetch-docker --quiet --json --os linux --arch arm64 \
-    --image-name jacobalberty/unifi --image-tag latest --final-image-tag pinned)"
-
-  echo "$pin" > roots/platform/services/wifi/image.json
+  @just packages update
 
 # Run all checks.
 check:

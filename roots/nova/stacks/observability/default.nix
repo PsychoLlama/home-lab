@@ -95,6 +95,7 @@ in
     uses = {
       inherit (datacenter) timezone zone;
       inherit (host) name;
+      inherit (platform.pkgs) custom;
     };
 
     provides =
@@ -102,6 +103,7 @@ in
         timezone,
         zone,
         name,
+        custom,
       }:
       [
         (vpn.tag "monitoring")
@@ -168,18 +170,7 @@ in
                 pkgs.grafanaPlugins.victoriametrics-logs-datasource
                 pkgs.grafanaPlugins.jaeger
                 pkgs.grafanaPlugins.grafana-metricsdrilldown-app
-
-                # PostgreSQL, which nixpkgs has yet to package. Grafana's
-                # own, and signed by them.
-                (pkgs.grafanaPlugins.grafanaPlugin {
-                  pname = "grafana-postgresql-datasource";
-                  version = "13.0.7";
-
-                  packages.linux-arm64 = {
-                    url = "https://grafana.com/api/plugins/grafana-postgresql-datasource/versions/13.0.7/download?os=linux&arch=arm64";
-                    hash = "sha256-ncU5nyrSm8gbqpWf4kZxbjFGhB8xyvvmO6lKjzpUzH8=";
-                  };
-                })
+                custom.grafana-postgresql-datasource
               ];
 
               settings = {

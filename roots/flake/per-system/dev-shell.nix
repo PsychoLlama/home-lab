@@ -31,6 +31,8 @@ in
           default = unstable.mkShell {
             packages = [
               inputs.agenix.packages.${system}.default
+              unstable.curl
+              unstable.jq
               unstable.just
               unstable.mcp-grafana
               unstable.nix-prefetch-docker
