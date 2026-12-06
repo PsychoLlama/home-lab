@@ -186,12 +186,13 @@ in
 
     A label with `opens` is a link: to another board, with the label's
     value chosen for one of that board's variables. `also` chooses for
-    more of them, each from another column of the row, by its title.
+    more of them, each from another column of the row, by its title,
+    and `keeps` for those this board has too, as they are chosen here.
 
     # Type
 
     ```
-    table :: { title :: String, labels :: [{ name :: String, title :: String, opens? :: { board :: String, variable :: String, also? :: { [String] :: String } } }], values :: [{ expr :: String, title :: String, unit? :: String }], width? :: Int } -> Panel
+    table :: { title :: String, labels :: [{ name :: String, title :: String, opens? :: { board :: String, variable :: String, also? :: { [String] :: String }, keeps? :: [String] } }], values :: [{ expr :: String, title :: String, unit? :: String }], width? :: Int } -> Panel
     ```
   */
   table = panel "table" {
@@ -203,6 +204,7 @@ in
         board = t.str;
         variable = t.str;
         also = t.default (t.attrs-of t.str) { };
+        keeps = t.default (t.list t.str) [ ];
       };
     };
 
@@ -301,6 +303,7 @@ in
           board = t.str;
           variable = t.str;
           also = t.default (t.attrs-of t.str) { };
+          keeps = t.default (t.list t.str) [ ];
         };
       };
 
@@ -402,6 +405,7 @@ in
           board = t.str;
           variable = t.str;
           also = t.default (t.attrs-of t.str) { };
+          keeps = t.default (t.list t.str) [ ];
         };
       };
 

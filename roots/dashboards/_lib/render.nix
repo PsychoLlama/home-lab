@@ -129,7 +129,8 @@ let
 
   # A link opening another board, with the cell's value chosen for
   # one of its variables, over the same time. Other columns of the
-  # row may choose for more of them.
+  # row may choose for more of them, and what is chosen on this board
+  # for others still.
   board-link = opens: {
     title = "Open \${__value.text}";
 
@@ -140,6 +141,7 @@ let
           variable: column: "&var-${variable}=\${__data.fields[\"${column}\"]}"
         ) opens.also
       )
+      + lib.concatMapStrings (variable: "&\${${variable}:queryparam}") opens.keeps
       + "&\${__url_time_range}";
   };
 

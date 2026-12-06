@@ -249,6 +249,58 @@ in
   };
 
   /**
+    A link can carry what this board's variables are chosen as to the
+    board it opens.
+  */
+  testTableLinkKeepsVariables = {
+    expr =
+      (lib.head
+        (lib.head
+          (lib.head
+            (render
+              {
+                metrics = "m";
+                logs = "l";
+              }
+              (board [
+                (table {
+                  title = "t";
+
+                  labels = [
+                    {
+                      name = "id";
+                      title = "Unit";
+
+                      opens = {
+                        board = "unit";
+                        variable = "unit";
+                        keeps = [ "host" ];
+                      };
+                    }
+                  ];
+
+                  values = [
+                    {
+                      expr = "up";
+                      title = "Up";
+                    }
+                  ];
+                })
+              ])
+            ).panels
+          ).fieldConfig.overrides
+        ).properties
+      ).value;
+
+    expected = [
+      {
+        title = "Open \${__value.text}";
+        url = "/d/unit?var-unit=\${__value.raw}&\${host:queryparam}&\${__url_time_range}";
+      }
+    ];
+  };
+
+  /**
     A table of what the logs count names its columns as the query does:
     the fields it is by, then each number, the largest of the first on
     top.

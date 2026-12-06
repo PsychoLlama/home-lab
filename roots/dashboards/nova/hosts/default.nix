@@ -1,7 +1,8 @@
 # How the lab's machines are doing: all of them side by side, and each
 # alone. Both are drawn from the same measures and the same events, a
 # little of everything: enough to see that something is wrong and where
-# to look, not to find out why.
+# to look, not to find out why. One of a machine's units alone is where
+# that starts.
 { nova, ... }:
 
 let
@@ -122,6 +123,69 @@ in
       drives.temperature = "${of "node_hwmon_temp_celsius" ''chip=~"nvme.*", sensor="temp1"''} * 9/5 + 32";
 
       failed = "${over "count" "${of "node_systemd_unit_state" ''state="failed"''} == 1"}";
+    };
+
+  /**
+    PromQL for what the systemd units of a machine take of it, from the
+    kernel's accounting of each one's control group. A group is known by
+    its path among the others, as `id`: `/system.slice/coredns.service`.
+    A slice is the sum of what is in it, and `/` of everything.
+
+    `where` narrows it to some groups, as label matchers:
+    `instance="nas-001", id="/system.slice"`. Each answer is by machine
+    and group.
+
+    # Type
+
+    ```
+    units :: { where? :: String } -> { [String] :: String }
+    ```
+  */
+  lib.units =
+    {
+      where ? "",
+    }:
+    let
+      of = metric: "${metric}{${where}}";
+      each = expr: "sum by (instance, id) (${expr})";
+
+      # A share of the machine it is on, of what `whole` says that has.
+      share = expr: whole: "100 * ${each expr} / on (instance) group_left () ${whole}";
+
+      cores = ''count by (instance) (node_cpu_seconds_total{mode="idle"})'';
+      memory = "max by (instance) (machine_memory_bytes)";
+
+      waiting = resource: each "rate(${of "container_pressure_${resource}_waiting_seconds_total"}[5m])";
+    in
+    {
+      # Of every core, as the machine's own is.
+      cpu = share "rate(${of "container_cpu_usage_seconds_total"}[5m])" cores;
+      user = share "rate(${of "container_cpu_user_seconds_total"}[5m])" cores;
+      system = share "rate(${of "container_cpu_system_seconds_total"}[5m])" cores;
+
+      # What it couldn't do without: what it holds, less the files the
+      # kernel keeps for it and could let go of.
+      memory = share (of "container_memory_working_set_bytes") memory;
+      held = each (of "container_memory_working_set_bytes");
+      anonymous = each (of "container_memory_rss");
+      files = each (of "container_memory_cache");
+
+      read = each "rate(${of "container_fs_reads_bytes_total"}[5m])";
+      written = each "rate(${of "container_fs_writes_bytes_total"}[5m])";
+
+      # The share of time something in it was left waiting for each.
+      pressure = {
+        cpu = waiting "cpu";
+        memory = waiting "memory";
+        io = waiting "io";
+      };
+
+      # Times the kernel killed something in it to free memory, over the
+      # time the board looks back on.
+      killed = each "increase(${of "container_oom_events_total"}[$__range])";
+
+      # How long ago the group was made: for a service, since it started.
+      age = "time() - ${each (of "container_start_time_seconds")}";
     };
 
   /**

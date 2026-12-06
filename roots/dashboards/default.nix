@@ -76,6 +76,7 @@ in
 
       nova.hosts.host.unit
       nova.hosts.overview.unit
+      nova.hosts.unit.unit
 
       nova.services.dhcp.unit
       nova.services.dns.unit

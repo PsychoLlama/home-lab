@@ -8,12 +8,30 @@
 
 let
   dashboards = root;
-  inherit (dashboards.lib) logs stat timeseries;
-  inherit (root.nova.hosts.lib) events measures;
+  inherit (dashboards.lib)
+    logs
+    stat
+    table
+    timeseries
+    ;
+  inherit (root.nova.hosts.lib) events measures units;
   inherit (root.nova.hosts.vars) crowded hot;
 
   host = measures { where = ''instance="$host"''; };
   journal = events { where = ''{_HOSTNAME="$host"}''; };
+
+  # Every control group, and those that are a unit: neither everything
+  # nor a slice, which would be drawn over what is in it.
+  groups = units { where = ''instance="$host"''; };
+  leaves = units { where = ''instance="$host", id!~"/|.+[.]slice"''; };
+
+  # A line for each unit.
+  each = expr: [
+    {
+      inherit expr;
+      legend = "{{id}}";
+    }
+  ];
 in
 
 {
@@ -260,6 +278,70 @@ in
                     legend = "{{chip}}";
                   }
                 ];
+              })
+            ];
+          }
+
+          {
+            title = "Units";
+
+            panels = [
+              # In the order of their paths, so a slice is followed by
+              # what is in it.
+              (table {
+                title = "Now";
+
+                labels = [
+                  {
+                    name = "id";
+                    title = "Unit";
+
+                    opens = {
+                      board = "unit";
+                      variable = "unit";
+                      keeps = [ "host" ];
+                    };
+                  }
+                ];
+
+                values = [
+                  {
+                    expr = groups.cpu;
+                    title = "CPU";
+                    unit = "percent";
+                  }
+                  {
+                    expr = groups.memory;
+                    title = "Memory";
+                    unit = "percent";
+                  }
+                  {
+                    expr = groups.held;
+                    title = "Held";
+                    unit = "bytes";
+                  }
+                  {
+                    expr = groups.age;
+                    title = "Running";
+                    unit = "s";
+                  }
+                ];
+              })
+            ];
+          }
+
+          {
+            panels = [
+              (timeseries {
+                title = "CPU";
+                unit = "percent";
+                series = each leaves.cpu;
+              })
+
+              (timeseries {
+                title = "Memory";
+                unit = "percent";
+                series = each leaves.memory;
               })
             ];
           }
