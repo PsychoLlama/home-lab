@@ -31,7 +31,7 @@ in
     # Type
 
     ```
-    bind :: String -> { services :: [String]?; sockets :: [String]?; } -> Module
+    bind :: String -> { services :: [String]?; sockets :: [String]?; targets :: [String]?; } -> Module
     ```
   */
   lib.bind =
@@ -39,6 +39,7 @@ in
     {
       services ? [ ],
       sockets ? [ ],
+      targets ? [ ],
     }:
     { utils, ... }:
     let
@@ -55,6 +56,7 @@ in
     {
       systemd.services = lib.genAttrs services (_: bound);
       systemd.sockets = lib.genAttrs sockets (_: bound);
+      systemd.targets = lib.genAttrs targets (_: bound);
     };
 
   unit = define.component (input: {
