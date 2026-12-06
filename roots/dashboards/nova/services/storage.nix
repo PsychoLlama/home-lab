@@ -7,7 +7,12 @@
 
 let
   dashboards = root;
-  inherit (dashboards.lib) stat table timeseries;
+  inherit (dashboards.lib)
+    pie
+    stat
+    table
+    timeseries
+    ;
 
   # What each dataset holds. They share the pool's free space, so the
   # pool's size is what they hold and what is left.
@@ -128,6 +133,19 @@ in
             title = "Space";
 
             panels = [
+              (pie {
+                title = "Share by Dataset";
+                unit = "bytes";
+                width = 6;
+
+                series = [
+                  {
+                    expr = used;
+                    legend = "{{device}}";
+                  }
+                ];
+              })
+
               (timeseries {
                 title = "Held by Dataset";
                 unit = "bytes";
