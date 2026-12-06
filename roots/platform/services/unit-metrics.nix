@@ -71,6 +71,11 @@ in
                 targets         = discovery.relabel.units.output
                 scrape_interval = ${string collector.vars.interval}
                 scrape_timeout  = ${string collector.vars.timeout}
+
+                // Each sample says when it was read, which is not when it
+                // was scraped: some arrive twice, and then none for two
+                // scrapes. A graph of them is dots.
+                honor_timestamps = false
                 forward_to      = [prometheus.remote_write.ingest.receiver]
               }
             '';
