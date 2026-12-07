@@ -25,6 +25,18 @@ in
     # Signatures. Ed25519 beside ML-DSA-44: forging one takes breaking
     # both.
     key = "ssh-mldsa44-ed25519";
+
+    # Encryption, under 256-bit keys alone: a quantum search halves a
+    # key's strength. Each authenticates what it encrypts, so no MAC is
+    # negotiated beside it.
+    ciphers = [
+      "chacha20-poly1305@openssh.com"
+      "aes256-gcm@openssh.com"
+    ];
+
+    # Never negotiated with those ciphers. Stated so that what sshd
+    # offers holds to the same strength throughout.
+    macs = [ "hmac-sha2-512-etm@openssh.com" ];
   };
 
   unit = define.component {
@@ -50,6 +62,8 @@ in
             PasswordAuthentication = false;
             KbdInteractiveAuthentication = false;
             KexAlgorithms = algorithms.kex;
+            Ciphers = algorithms.ciphers;
+            Macs = algorithms.macs;
             HostKeyAlgorithms = algorithms.key;
             PubkeyAcceptedAlgorithms = algorithms.key;
           };
