@@ -196,6 +196,33 @@ in
                 # A picture for each user is left on: Grafana fetches those
                 # itself, from Gravatar, and hands them to the browser.
                 news.news_feed_enabled = false;
+
+                # What the lab has no use for, and Grafana's menu is
+                # shorter without: moving to its cloud, its help, sharing
+                # a board with whoever has the link or as a snapshot, and
+                # installing plugins, which are all declared above.
+                cloud_migration.enabled = false;
+                help.enabled = false;
+                public_dashboards.enabled = false;
+                snapshots.enabled = false;
+                plugins.plugin_admin_enabled = false;
+
+                # Syncing boards with a Git repository of Grafana's own
+                # choosing: they are written here, and Terraform's to
+                # send. Datasources are still read from files, which
+                # this doesn't govern.
+                provisioning.enabled = false;
+
+                # Nothing is told to grafana.com, nor asked of it: how
+                # the lab is used, and whether anything is out of date,
+                # which Nix would know first. Links asking what I think
+                # of a feature go with them.
+                analytics = {
+                  reporting_enabled = false;
+                  check_for_updates = false;
+                  check_for_plugin_updates = false;
+                  feedback_links_enabled = false;
+                };
               };
 
               provision = {
