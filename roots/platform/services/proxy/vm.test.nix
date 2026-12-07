@@ -58,6 +58,17 @@ in
       };
     })
 
+    # Served to the internet, to a caller that knows no post-quantum
+    # key exchange.
+    (ingress.public {
+      name = "classical.example.com";
+      classical-tls = true;
+      backend = {
+        host = "proxy";
+        port = public-port;
+      };
+    })
+
     (test.host { name = "proxy"; } [
       (proxy.unit { issuers = [ { module = "internal"; } ]; })
       (proxy.public { interfaces = [ "eth1" ]; })
@@ -177,6 +188,31 @@ in
         client.fail(
           f"curl --silent --insecure --max-time 10 --resolve unknown.example.com:443:{internet} https://unknown.example.com/"
         )
+
+      with subtest("only a post-quantum key exchange is agreed to"):
+        def handshake(via, name, *options):
+          return (
+            f"curl --silent --insecure --max-time 10 --resolve {name}:443:{via}"
+            f" {' '.join(options)} https://{name}/"
+          )
+
+        classical = ["--curves X25519", "--curves P-256", "--curves P-384", "--tls-max 1.2"]
+
+        for via, name in [(internet, "public.example.com"), (trusted, "private.example.com")]:
+          client.succeed(handshake(via, name, "--curves X25519MLKEM768"))
+
+          for options in classical:
+            client.fail(handshake(via, name, options))
+
+      with subtest("a name that asked still takes the internet's classical callers"):
+        client.wait_until_succeeds(handshake(internet, "classical.example.com"))
+
+        for options in ["--curves X25519", "--curves P-256", "--tls-max 1.2"]:
+          assert client.succeed(handshake(internet, "classical.example.com", options)) == "public"
+
+        # The exception is the internet's. Nobody inside gets it.
+        client.succeed(handshake(trusted, "classical.example.com", "--curves X25519MLKEM768"))
+        client.fail(handshake(trusted, "classical.example.com", "--curves X25519"))
 
       with subtest("metrics are served without the admin API"):
         metrics = ${toString proxy.vars.metrics-port}

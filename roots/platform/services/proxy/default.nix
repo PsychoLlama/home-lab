@@ -36,6 +36,7 @@ let
     admin-port
     secret
     not-found
+    post-quantum
     input-type
     ;
 
@@ -67,6 +68,14 @@ in
           status_code = 404;
         }
       ];
+    };
+
+    # How a connection is secured: the one key exchange that pairs
+    # X25519 with ML-KEM, over TLS 1.3. A recorded session stays closed
+    # while either half holds, and whoever offers neither is refused.
+    post-quantum = {
+      curves = [ "x25519mlkem768" ];
+      protocol_min = "tls1.3";
     };
 
     # What both `main` and `unit` take.
@@ -182,6 +191,11 @@ in
       let
         by-name = lib.sort (a: b: a.name < b.name);
 
+        # Public names whose callers cannot do better.
+        classical = lib.unique (
+          map (route: route.name) (lib.filter (route: route.classical-tls) (by-name public))
+        );
+
         # Only names inside the datacenter's zone can be served.
         outside = lib.filter (
           route: route.name != zone.domain && !lib.hasSuffix ".${zone.domain}" route.name
@@ -247,6 +261,7 @@ in
                     # for metrics, asked every few seconds, doesn't.
                     main = {
                       listen = [ ":${toString port}" ];
+                      tls_connection_policies = [ post-quantum ];
 
                       # What the internet may ask for, so may whoever got
                       # this far: this machine among them, which reaches
@@ -263,6 +278,14 @@ in
 
                     public = {
                       listen = [ ":${toString public-port}" ];
+
+                      # Caddy takes the first that matches. Names that
+                      # asked are left Caddy's defaults, and only here:
+                      # nobody inside gets the exception.
+                      tls_connection_policies = lib.optional (classical != [ ]) { match.sni = classical; } ++ [
+                        post-quantum
+                      ];
+
                       routes = map (public-route name) (by-name public) ++ [ not-found ];
                       logs = { };
                     };

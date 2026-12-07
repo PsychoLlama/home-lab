@@ -59,6 +59,11 @@ in
       # Only paths this regex matches in full, when given. The rest of the
       # name is not served.
       path = t.optional t.str;
+
+      # Whether the internet may still agree keys with the name in a way
+      # a quantum computer could undo, or over TLS before 1.3. For a
+      # caller that cannot be made to do better.
+      classical-tls = t.default t.bool false;
     };
 
   };

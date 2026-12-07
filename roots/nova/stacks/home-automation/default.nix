@@ -64,9 +64,13 @@ in
 
         # Webhook IDs are the secret, not the endpoint. IDs are random UUIDs
         # stored in Home Assistant, not this repo.
+        #
+        # Withings calls one, and offers no post-quantum key exchange
+        # (seen 2026-12-07: X25519 and older, from `GuzzleHttp/7`).
         (ingress.public {
           name = address;
           path = "/api/webhook/[^/]+";
+          classical-tls = true;
           backend = {
             host = name;
             inherit port;
