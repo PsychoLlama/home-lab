@@ -7,7 +7,12 @@ let
   dashboards = root;
   inherit (dashboards) claude;
 
-  inherit (claude.vars) boards folder repository;
+  inherit (claude.vars)
+    boards
+    folder
+    repository
+    tags
+    ;
 
   inherit (dashboards.lib)
     logs
@@ -42,7 +47,7 @@ in
       (dashboards.board {
         name = boards.overview;
         title = "Overview";
-        inherit folder;
+        inherit folder tags;
         period = "7d";
         refresh = "1m";
 

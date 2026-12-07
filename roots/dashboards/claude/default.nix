@@ -36,6 +36,9 @@ in
     # The folder the boards are filed under.
     folder = "Claude";
 
+    # What each is tagged, for whatever lists them.
+    tags = [ "claude" ];
+
     # Each board, by the name in its link.
     boards = {
       overview = "claude";

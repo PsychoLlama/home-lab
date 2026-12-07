@@ -33,6 +33,11 @@ in
         title = "File Sync";
         folder = "Nova/Services";
 
+        tags = [
+          "nova"
+          "service"
+        ];
+
         rows = [
           {
             panels = [

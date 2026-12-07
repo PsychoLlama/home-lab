@@ -5,7 +5,12 @@
 let
   dashboards = root;
   inherit (dashboards) claude;
-  inherit (claude.vars) boards folder listed;
+  inherit (claude.vars)
+    boards
+    folder
+    listed
+    tags
+    ;
 
   inherit
     (claude.lib.within {
@@ -26,7 +31,7 @@ in
       (dashboards.board {
         name = boards.session;
         title = "Session";
-        inherit folder;
+        inherit folder tags;
         period = "7d";
         refresh = "1m";
 

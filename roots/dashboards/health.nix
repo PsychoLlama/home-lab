@@ -34,6 +34,7 @@ in
       (dashboards.board {
         name = "health";
         title = "Health";
+        tags = [ "personal" ];
 
         # Measured a few times a day at most.
         period = "30d";

@@ -31,5 +31,5 @@ resource "grafana_dashboard" "dashboard" {
 
 # What Grafana opens to.
 resource "grafana_organization_preferences" "preferences" {
-  home_dashboard_uid = grafana_dashboard.dashboard["hosts"].uid
+  home_dashboard_uid = grafana_dashboard.dashboard["main"].uid
 }

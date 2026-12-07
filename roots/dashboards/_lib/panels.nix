@@ -234,6 +234,48 @@ in
     unit = t.optional t.str;
   };
 
+  /**
+    A panel listing the boards with every one of `tags`, by title, each
+    a link to it.
+
+    # Type
+
+    ```
+    boards :: { title :: String, tags :: [String], width? :: Int } -> Panel
+    ```
+  */
+  boards = panel "boards" { tags = t.list t.str; };
+
+  /**
+    A panel of places to go: `links` side by side across the middle, in
+    order, with nothing drawn around them. `url` is a path within
+    Grafana, `/d/dns`, or an address elsewhere.
+
+    # Type
+
+    ```
+    links :: { title :: String, links :: [{ title :: String, url :: String }], width? :: Int } -> Panel
+    ```
+  */
+  links = panel "links" {
+    links = t.list {
+      title = t.str;
+      url = t.str;
+    };
+  };
+
+  /**
+    A panel listing the alerts firing or about to, of every rule
+    Grafana knows of. Each opens to its rule. Empty while all is well.
+
+    # Type
+
+    ```
+    alerts :: { title :: String, width? :: Int } -> Panel
+    ```
+  */
+  alerts = panel "alerts" { };
+
   logs = {
     /**
       A panel listing what a LogsQL query finds, newest first, a line

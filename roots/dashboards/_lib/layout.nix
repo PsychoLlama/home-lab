@@ -15,6 +15,9 @@ let
     table = 8;
     timeseries = 8;
     heatmap = 8;
+    boards = 15;
+    links = 2;
+    alerts = 4;
     "logs.lines" = 12;
     "logs.records" = 10;
     "logs.table" = 8;

@@ -54,6 +54,11 @@ in
         title = "Overview";
         folder = "Nova/Hosts";
 
+        tags = [
+          "nova"
+          "host"
+        ];
+
         rows = [
           {
             panels = [

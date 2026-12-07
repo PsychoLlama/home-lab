@@ -20,6 +20,7 @@ let
     claude
     health
     home
+    main
     nova
     terraform
     ;
@@ -39,6 +40,10 @@ in
       # The folder it is filed under, by title, and the folders that one
       # is inside: `Nova/Services`. Without one it is filed under nothing.
       folder = t.optional t.str;
+
+      # What it is, a word each: `[ "nova" "service" ]`. Boards are
+      # listed by these, on `main`.
+      tags = t.default (t.list t.str) [ ];
 
       # How far back it looks when opened, and how often it looks again.
       period = t.default t.str "6h";
@@ -73,6 +78,7 @@ in
       claude.session.unit
       health.unit
       home.unit
+      main.unit
 
       nova.hosts.host.unit
       nova.hosts.overview.unit

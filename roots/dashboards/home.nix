@@ -68,6 +68,7 @@ in
         (dashboards.board {
           name = "home";
           title = "Home";
+          tags = [ "personal" ];
           period = "24h";
           refresh = "1m";
 

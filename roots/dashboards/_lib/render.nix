@@ -387,6 +387,9 @@ let
         }
     );
 
+  # In the middle of whatever holds it, both ways.
+  links-style = "display: flex; align-items: center; justify-content: center; gap: 0.5ch; height: 100%; margin: 0";
+
   kinds = {
     heading = panel: {
       type = "row";
@@ -588,6 +591,76 @@ let
         cellGap = 2;
         yAxis = withoutNulls { inherit (panel) unit; };
         legend.show = true;
+      };
+    };
+
+    boards = panel: {
+      type = "dashlist";
+
+      # Only what the tags find, under the panel's title: no headings,
+      # and no folder beside each.
+      options = {
+        showSearch = true;
+        inherit (panel) tags;
+        query = "";
+        showStarred = false;
+        showRecentlyViewed = false;
+        showHeadings = false;
+        showFolderNames = false;
+        maxItems = 30;
+        keepTime = false;
+        includeVars = false;
+      };
+    };
+
+    # One line in the middle of the panel, as a heading: large enough
+    # to aim at. Nothing is drawn around it. Neither Markdown nor the
+    # panel has a way to say where a line sits, so it is written as
+    # HTML, and styled.
+    links = panel: {
+      type = "text";
+      transparent = true;
+
+      options = {
+        mode = "html";
+
+        content = ''<h2 style="${links-style}">${
+          lib.concatMapStringsSep " · " (
+            link: ''<a href="${lib.escapeXML link.url}">${lib.escapeXML link.title}</a>''
+          ) panel.links
+        }</h2>'';
+      };
+    };
+
+    # Of every source: the lab keeps no rules in Grafana, so these are
+    # vmalert's, which it lists through the metrics.
+    alerts = panel: {
+      type = "alertlist";
+
+      options = {
+        viewMode = "list";
+        groupMode = "default";
+        maxItems = 100;
+
+        # By how much each matters: firing, then pending.
+        sortOrder = 3;
+
+        # Nothing is left out by name, label or board.
+        alertName = "";
+        alertInstanceLabelFilter = "";
+        dashboardAlerts = false;
+
+        # Rules with nothing wrong are left out.
+        showInactiveAlerts = false;
+
+        stateFilter = {
+          firing = true;
+          pending = true;
+          recovering = true;
+          normal = false;
+          noData = true;
+          error = true;
+        };
       };
     };
 
@@ -932,7 +1005,7 @@ let
 in
 {
   uid = board.name;
-  inherit (board) title refresh;
+  inherit (board) title tags refresh;
   schemaVersion = schema;
 
   time = {

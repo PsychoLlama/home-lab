@@ -14,6 +14,11 @@ in
         title = "Notifications";
         folder = "Nova/Services";
 
+        tags = [
+          "nova"
+          "service"
+        ];
+
         rows = [
           {
             panels = [

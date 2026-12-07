@@ -2,6 +2,7 @@
 
 let
   inherit (root.lib)
+    links
     logs
     pie
     render
@@ -15,6 +16,7 @@ let
     title = "Board";
     refresh = "30s";
     period = "6h";
+    tags = [ ];
     variables = [ ];
 
     rows = [
@@ -631,5 +633,33 @@ in
         "organize"
       ];
     };
+  };
+
+  /**
+    Links are one heading, side by side in the order given. What an
+    address holds is escaped.
+  */
+  testLinksAreAMarkdownList = {
+    expr =
+      (lib.head
+        (render { } (board [
+          (links {
+            title = "Boards";
+
+            links = [
+              {
+                title = "DNS";
+                url = "/d/dns";
+              }
+              {
+                title = "VPN";
+                url = "/d/vpn?a=1&b=2";
+              }
+            ];
+          })
+        ])).panels
+      ).options.content;
+
+    expected = ''<h2 style="display: flex; align-items: center; justify-content: center; gap: 0.5ch; height: 100%; margin: 0"><a href="/d/dns">DNS</a> · <a href="/d/vpn?a=1&amp;b=2">VPN</a></h2>'';
   };
 }

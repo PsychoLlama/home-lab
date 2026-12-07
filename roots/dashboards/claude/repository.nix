@@ -11,7 +11,12 @@
 let
   dashboards = root;
   inherit (dashboards) claude;
-  inherit (claude.vars) boards folder listed;
+  inherit (claude.vars)
+    boards
+    folder
+    listed
+    tags
+    ;
   inherit
     (claude.lib.within {
       metrics = ''vcs_owner_name="$owner", vcs_repository_name="$repository"'';
@@ -28,7 +33,7 @@ in
       (dashboards.board {
         name = boards.repository;
         title = "Repository";
-        inherit folder;
+        inherit folder tags;
         period = "7d";
         refresh = "1m";
 

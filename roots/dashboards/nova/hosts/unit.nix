@@ -41,6 +41,11 @@ in
         title = "Unit";
         folder = "Nova/Hosts";
 
+        tags = [
+          "nova"
+          "host"
+        ];
+
         variables = [
           {
             name = "host";

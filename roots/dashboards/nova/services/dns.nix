@@ -39,6 +39,11 @@ in
         title = "DNS";
         folder = "Nova/Services";
 
+        tags = [
+          "nova"
+          "service"
+        ];
+
         rows = [
           {
             panels = [

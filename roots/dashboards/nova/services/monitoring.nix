@@ -31,6 +31,11 @@ in
         title = "Monitoring";
         folder = "Nova/Services";
 
+        tags = [
+          "nova"
+          "service"
+        ];
+
         rows = [
           {
             panels = [

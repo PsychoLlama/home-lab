@@ -23,6 +23,11 @@ in
         title = "VPN";
         folder = "Nova/Services";
 
+        tags = [
+          "nova"
+          "service"
+        ];
+
         rows = [
           {
             panels = [

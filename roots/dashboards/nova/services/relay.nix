@@ -15,6 +15,11 @@ in
         title = "Relay";
         folder = "Nova/Services";
 
+        tags = [
+          "nova"
+          "service"
+        ];
+
         rows = [
           {
             panels = [

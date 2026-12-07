@@ -56,6 +56,11 @@ in
         title = "Storage";
         folder = "Nova/Services";
 
+        tags = [
+          "nova"
+          "service"
+        ];
+
         variables = [
           {
             name = "host";
