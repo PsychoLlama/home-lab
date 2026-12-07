@@ -11,6 +11,11 @@ in
       (notifications.unit {
         subdomain = "ntfy";
         metrics = true;
+
+        # The ntfy app on Android offers no post-quantum key exchange
+        # (seen 2026-12-07, when the proxy began to insist on one). It
+        # only ever arrives through the tailnet.
+        classical-tls = true;
       })
     ];
   };

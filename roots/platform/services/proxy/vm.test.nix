@@ -69,6 +69,16 @@ in
       };
     })
 
+    # Kept private, for a client that knows no post-quantum key exchange.
+    (ingress.private {
+      name = "legacy.example.com";
+      classical-tls = true;
+      backend = {
+        host = "proxy";
+        port = private-port;
+      };
+    })
+
     (test.host { name = "proxy"; } [
       (proxy.unit { issuers = [ { module = "internal"; } ]; })
       (proxy.public { interfaces = [ "eth1" ]; })
@@ -204,13 +214,18 @@ in
           for options in classical:
             client.fail(handshake(via, name, options))
 
-      with subtest("a name that asked still takes the internet's classical callers"):
+      with subtest("a name that asked still takes classical callers"):
         client.wait_until_succeeds(handshake(internet, "classical.example.com"))
 
         for options in ["--curves X25519", "--curves P-256", "--tls-max 1.2"]:
           assert client.succeed(handshake(internet, "classical.example.com", options)) == "public"
 
-        # The exception is the internet's. Nobody inside gets it.
+        client.wait_until_succeeds(handshake(trusted, "legacy.example.com"))
+
+        for options in ["--curves X25519", "--curves P-256", "--tls-max 1.2"]:
+          assert client.succeed(handshake(trusted, "legacy.example.com", options)) == "private"
+
+        # A public name's exception is the internet's. Nobody inside gets it.
         client.succeed(handshake(trusted, "classical.example.com", "--curves X25519MLKEM768"))
         client.fail(handshake(trusted, "classical.example.com", "--curves X25519"))
 

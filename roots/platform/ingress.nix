@@ -38,6 +38,11 @@ in
 
       # WebSocket and SSE backends. Disables timeouts.
       streaming = t.default t.bool false;
+
+      # Whether keys may still be agreed with the name in a way a quantum
+      # computer could undo, or over TLS before 1.3. For a client that
+      # cannot be made to do better.
+      classical-tls = t.default t.bool false;
     };
 
   };

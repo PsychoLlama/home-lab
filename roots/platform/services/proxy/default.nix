@@ -191,10 +191,17 @@ in
       let
         by-name = lib.sort (a: b: a.name < b.name);
 
-        # Public names whose callers cannot do better.
-        classical = lib.unique (
-          map (route: route.name) (lib.filter (route: route.classical-tls) (by-name public))
-        );
+        # The names among some routes whose clients cannot do better.
+        classical =
+          routes:
+          lib.unique (map (route: route.name) (lib.filter (route: route.classical-tls) (by-name routes)));
+
+        # How a listener's connections are secured. Caddy takes the first
+        # policy that matches: names that asked are left Caddy's
+        # defaults, and everyone else agrees post-quantum keys or none.
+        policies =
+          routes:
+          lib.optional (classical routes != [ ]) { match.sni = classical routes; } ++ [ post-quantum ];
 
         # Only names inside the datacenter's zone can be served.
         outside = lib.filter (
@@ -261,7 +268,10 @@ in
                     # for metrics, asked every few seconds, doesn't.
                     main = {
                       listen = [ ":${toString port}" ];
-                      tls_connection_policies = [ post-quantum ];
+
+                      # A public name's exception is not made here: it
+                      # is the internet's, and nobody inside gets it.
+                      tls_connection_policies = policies private;
 
                       # What the internet may ask for, so may whoever got
                       # this far: this machine among them, which reaches
@@ -279,12 +289,7 @@ in
                     public = {
                       listen = [ ":${toString public-port}" ];
 
-                      # Caddy takes the first that matches. Names that
-                      # asked are left Caddy's defaults, and only here:
-                      # nobody inside gets the exception.
-                      tls_connection_policies = lib.optional (classical != [ ]) { match.sni = classical; } ++ [
-                        post-quantum
-                      ];
+                      tls_connection_policies = policies public;
 
                       routes = map (public-route name) (by-name public) ++ [ not-found ];
                       logs = { };

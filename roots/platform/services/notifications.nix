@@ -43,6 +43,10 @@ in
 
       # Serve Prometheus metrics, and say so with a `metrics.scrape`.
       metrics = t.default t.bool false;
+
+      # Whether a client that knows no post-quantum key exchange may
+      # still subscribe: see `ingress.private`.
+      classical-tls = t.default t.bool false;
     };
 
     uses = {
@@ -65,6 +69,7 @@ in
             inherit port;
           };
           streaming = true;
+          inherit (input) classical-tls;
         })
 
         # A date, a time, and how severe.
