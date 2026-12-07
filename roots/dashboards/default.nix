@@ -1,6 +1,6 @@
 # Dashboards: what the lab looks like from the outside. A file each, laid
-# out as Grafana's folders are: `nova/services/dns.nix` is filed under
-# Nova/Services, and `home.nix` under nothing.
+# out as Grafana's folders are: `services/dns.nix` is filed under
+# Services, and `home.nix` under nothing.
 #
 # They are a tree of their own, evaluated only when Terraform asks. A
 # deploy never reads them, and changing one needs no deploy.
@@ -20,8 +20,9 @@ let
     claude
     health
     home
+    hosts
     main
-    nova
+    services
     terraform
     ;
 in
@@ -37,8 +38,8 @@ in
 
       title = t.str;
 
-      # The folder it is filed under, by title, and the folders that one
-      # is inside: `Nova/Services`. Without one it is filed under nothing.
+      # The folder it is filed under, by title: `Services`. Without one
+      # it is filed under nothing.
       folder = t.optional t.str;
 
       # What it is, a word each: `[ "nova" "service" ]`. Boards are
@@ -80,20 +81,20 @@ in
       home.unit
       main.unit
 
-      nova.hosts.host.unit
-      nova.hosts.overview.unit
-      nova.hosts.unit.unit
+      hosts.host.unit
+      hosts.overview.unit
+      hosts.unit.unit
 
-      nova.services.dhcp.unit
-      nova.services.dns.unit
-      nova.services.home-automation.unit
-      nova.services.monitoring.unit
-      nova.services.notifications.unit
-      nova.services.proxy.unit
-      nova.services.relay.unit
-      nova.services.storage.unit
-      nova.services.sync.unit
-      nova.services.vpn.unit
+      services.dhcp.unit
+      services.dns.unit
+      services.home-automation.unit
+      services.monitoring.unit
+      services.notifications.unit
+      services.proxy.unit
+      services.relay.unit
+      services.storage.unit
+      services.sync.unit
+      services.vpn.unit
     ];
   };
 }

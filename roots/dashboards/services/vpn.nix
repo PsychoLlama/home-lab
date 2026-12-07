@@ -21,7 +21,7 @@ in
       (dashboards.board {
         name = "vpn";
         title = "VPN";
-        folder = "Nova/Services";
+        folder = "Services";
 
         tags = [
           "nova"

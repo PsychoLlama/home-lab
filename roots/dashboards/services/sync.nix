@@ -31,7 +31,7 @@ in
       (dashboards.board {
         name = "sync";
         title = "File Sync";
-        folder = "Nova/Services";
+        folder = "Services";
 
         tags = [
           "nova"

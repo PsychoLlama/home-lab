@@ -13,7 +13,7 @@ in
       (dashboards.board {
         name = "relay";
         title = "Relay";
-        folder = "Nova/Services";
+        folder = "Services";
 
         tags = [
           "nova"

@@ -1,7 +1,7 @@
 # Developing
 
 - Built on the DSL in `_lib/`, read as `dashboards.lib`.
-- File structure mirrors Grafana folders by convention: `nova/services/dns.nix` states `folder = "Nova/Services"`.
+- File structure mirrors Grafana folders by convention: `services/dns.nix` states `folder = "Services"`.
 - Dashboards are named for the role, not the implementation: `dns.nix`, not `coredns.nix`.
 
 # Prototyping

@@ -29,7 +29,7 @@ in
       (dashboards.board {
         name = "monitoring";
         title = "Monitoring";
-        folder = "Nova/Services";
+        folder = "Services";
 
         tags = [
           "nova"

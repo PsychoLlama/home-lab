@@ -54,7 +54,7 @@ in
       (dashboards.board {
         name = "storage";
         title = "Storage";
-        folder = "Nova/Services";
+        folder = "Services";
 
         tags = [
           "nova"

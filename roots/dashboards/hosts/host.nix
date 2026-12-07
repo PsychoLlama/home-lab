@@ -14,8 +14,8 @@ let
     table
     timeseries
     ;
-  inherit (root.nova.hosts.lib) events measures units;
-  inherit (root.nova.hosts.vars) crowded hot;
+  inherit (root.hosts.lib) events measures units;
+  inherit (root.hosts.vars) crowded hot;
 
   host = measures { where = ''instance="$host"''; };
   journal = events { where = ''{_HOSTNAME="$host"}''; };
@@ -40,7 +40,7 @@ in
       (dashboards.board {
         name = "host";
         title = "Host";
-        folder = "Nova/Hosts";
+        folder = "Hosts";
 
         tags = [
           "nova"

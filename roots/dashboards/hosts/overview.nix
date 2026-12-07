@@ -14,8 +14,8 @@ let
     table
     timeseries
     ;
-  inherit (root.nova.hosts.lib) events measures;
-  inherit (root.nova.hosts.vars) crowded hot;
+  inherit (root.hosts.lib) events measures;
+  inherit (root.hosts.vars) crowded hot;
   inherit (nova.hosts.vars) activation;
 
   all = measures { };
@@ -52,7 +52,7 @@ in
       (dashboards.board {
         name = "hosts";
         title = "Overview";
-        folder = "Nova/Hosts";
+        folder = "Hosts";
 
         tags = [
           "nova"

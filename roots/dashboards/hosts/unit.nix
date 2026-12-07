@@ -10,8 +10,8 @@
 let
   dashboards = root;
   inherit (dashboards.lib) logs stat timeseries;
-  inherit (root.nova.hosts.lib) units;
-  inherit (root.nova.hosts.vars) crowded;
+  inherit (root.hosts.lib) units;
+  inherit (root.hosts.vars) crowded;
 
   unit = units { where = ''instance="$host", id="$unit"''; };
 
@@ -39,7 +39,7 @@ in
       (dashboards.board {
         name = "unit";
         title = "Unit";
-        folder = "Nova/Hosts";
+        folder = "Hosts";
 
         tags = [
           "nova"

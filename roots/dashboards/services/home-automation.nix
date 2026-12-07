@@ -19,7 +19,7 @@ in
       (dashboards.board {
         name = "home-automation";
         title = "Home Automation";
-        folder = "Nova/Services";
+        folder = "Services";
 
         tags = [
           "nova"
