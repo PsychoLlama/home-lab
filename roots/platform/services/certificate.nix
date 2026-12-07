@@ -80,6 +80,10 @@ in
 
               defaults = {
                 inherit group;
+
+                # P-384 keys. No issuer signs for a post-quantum key yet,
+                # and this is the strongest it does sign for.
+                keyType = "ec384";
                 dnsProvider = "cloudflare";
                 environmentFile = config.age.secrets.${secret}.path;
 

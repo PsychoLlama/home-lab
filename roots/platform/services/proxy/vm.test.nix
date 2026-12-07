@@ -101,12 +101,16 @@ in
     ])
 
     (test.host { name = "client"; } [
-      (nixos.module {
-        virtualisation.vlans = [
-          1
-          2
-        ];
-      })
+      (nixos.module (
+        { pkgs, ... }:
+        {
+          environment.systemPackages = [ pkgs.openssl ];
+          virtualisation.vlans = [
+            1
+            2
+          ];
+        }
+      ))
     ])
   ];
 
@@ -136,6 +140,13 @@ in
       client.wait_until_succeeds(
         f"curl --silent --insecure --resolve private.example.com:443:{trusted} https://private.example.com/"
       )
+
+      with subtest("certificates are for P-384 keys"):
+        key = client.succeed(
+          f"openssl s_client -connect {trusted}:443 -servername private.example.com </dev/null"
+          " | openssl x509 -noout -text"
+        )
+        assert "NIST CURVE: P-384" in key, key
 
       with subtest("a private name is served to who is trusted"):
         assert get(trusted, "private.example.com") == "private 200"

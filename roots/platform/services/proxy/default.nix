@@ -287,6 +287,11 @@ in
                     {
                       subjects = lib.unique (map (route: route.name) (by-name (private ++ public)));
                       inherit (input) issuers;
+
+                      # P-384 keys. No issuer signs for a post-quantum
+                      # key yet, and this is the strongest it does sign
+                      # for.
+                      key_type = "p384";
                     }
                   ];
                 };
