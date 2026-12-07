@@ -144,12 +144,6 @@ in
                   internal_url = "http://localhost:${toString port}";
                 };
 
-                # Trust the reverse proxy, which arrives from the tailnet.
-                http = {
-                  use_x_forwarded_for = true;
-                  trusted_proxies = vpn.vars.networks;
-                };
-
                 # Enable UI-based configuration
                 config = { };
                 frontend = { };
