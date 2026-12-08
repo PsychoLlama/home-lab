@@ -109,9 +109,6 @@ in
           # ceiling (20-bit counter at 65536 Hz). Distinct from the default
           # RebootWatchdogSec, which only guards a hung shutdown, not a live hang.
           systemd.settings.Manager.RuntimeWatchdogSec = "15s";
-
-          # Enable audio.
-          services.pulseaudio.enable = true;
         }
       ))
     ];
