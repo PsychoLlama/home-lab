@@ -26,7 +26,6 @@ in
 
         stacks.home-automation.unit
         stacks.notifications.unit
-        stacks.speaker.unit
 
         (nixos.module {
           system.stateVersion = "21.11";
