@@ -4,7 +4,7 @@
 # raidz1 of nvme0n1, nvme1n1 and nvme2n1, created with xattr=on,
 # acltype=posix, atime=off, keylocation=prompt, compression=on and
 # mountpoint=none. Its datasets set `com.sun:auto-snapshot=true`, all but
-# the warehouse.
+# the warehouse and the Wi-Fi controller's.
 {
   lib,
   host,
@@ -43,6 +43,9 @@ in
 
       # A copy of the archive, for asking questions of.
       "warehouse"
+
+      # The Wi-Fi controller and its database.
+      "wifi"
     ] (dataset: "${path}/${dataset}");
   };
 

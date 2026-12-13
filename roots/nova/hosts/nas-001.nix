@@ -1,5 +1,5 @@
-# Storage, monitoring, logs, traces and the warehouse: all of it is kept on
-# the pool.
+# Storage, monitoring, logs, traces, the warehouse and the access point's
+# controller: all of it is kept on the pool.
 {
   host,
   platform,
@@ -33,6 +33,8 @@ in
           archive-dir = datasets.archive;
           warehouse-dir = datasets.warehouse;
         })
+
+        (stacks.wifi.unit { data-dir = datasets.wifi; })
 
         (nixos.module {
           system.stateVersion = "25.05";

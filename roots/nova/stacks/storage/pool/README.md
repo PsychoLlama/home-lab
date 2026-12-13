@@ -2,7 +2,7 @@
 
 The storage stack keeps everything on one encrypted ZFS pool, with a
 dataset each for Syncthing folders, restic backups, metrics, logs, traces, the
-archive and the warehouse.
+archive, the warehouse and the Wi-Fi controller.
 
 ## Initial Setup
 
@@ -48,6 +48,8 @@ zfs create pool0/archive
 zfs set com.sun:auto-snapshot=true pool0/archive
 
 zfs create pool0/warehouse
+
+zfs create pool0/wifi
 ```
 
 VictoriaMetrics, VictoriaLogs, VictoriaTraces and PostgreSQL each write to the root of their dataset.
@@ -59,6 +61,15 @@ chown victorialogs:victorialogs /mnt/pool0/logs
 chown victoriatraces:victoriatraces /mnt/pool0/traces
 chown postgres:postgres /mnt/pool0/warehouse
 chmod 700 /mnt/pool0/warehouse
+```
+
+The Wi-Fi controller and its database each keep a directory of the same
+dataset, and own what is in it as users only their containers know. So
+the dataset is closed to everyone else:
+
+```sh
+chmod 700 /mnt/pool0/wifi
+mkdir /mnt/pool0/wifi/config /mnt/pool0/wifi/db
 ```
 
 ## The Archive

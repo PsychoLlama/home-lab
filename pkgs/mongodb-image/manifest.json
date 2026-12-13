@@ -1,0 +1,7 @@
+{
+  "imageName": "mongo",
+  "imageDigest": "sha256:a41c17abd625b1417858c7c316906cf295f219a8d2fa19340b96be04b3233908",
+  "hash": "sha256-K3WNj7UnhD35Y+386k0Z2pyMxqrL9e/HPI+lqaUBnkY=",
+  "finalImageName": "mongo",
+  "finalImageTag": "pinned"
+}

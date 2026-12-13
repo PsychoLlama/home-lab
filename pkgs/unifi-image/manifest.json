@@ -1,7 +1,7 @@
 {
-  "imageName": "jacobalberty/unifi",
-  "imageDigest": "sha256:896c0ab82d33300694dae82982fd7094497afcbea0be92cadc1e94bfead731d3",
-  "hash": "sha256-fQhi6WHShK+DCT/WfvPxHamtkZEHkV2zIwj9WD8l5zw=",
-  "finalImageName": "jacobalberty/unifi",
+  "imageName": "linuxserver/unifi-network-application",
+  "imageDigest": "sha256:a353d997851307c29c86e2b9758c66f53711e18b6c1e8da7a3c2d4f6a1a1ac7d",
+  "hash": "sha256-znJql9VF6qWQt00SyoO1AuRKt+K9+NHHSLgRHRTi3YQ=",
+  "finalImageName": "linuxserver/unifi-network-application",
   "finalImageTag": "pinned"
 }

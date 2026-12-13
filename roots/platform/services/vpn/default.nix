@@ -25,7 +25,7 @@ let
   #     --tags tag:host.<name>
   auth-key = t.path;
 
-  inherit (vpn.vars) secret;
+  inherit (vpn.vars) interface secret;
 in
 
 {
@@ -38,6 +38,9 @@ in
 
   # The name the auth key is decrypted under.
   vars.secret = "vpn-key";
+
+  # The interface the tailnet arrives on.
+  vars.interface = "tailscale0";
 
   # A role this machine holds, written by whatever gives it the role.
   # Grants are made to roles, and the tailnet never hears of them.
@@ -102,7 +105,7 @@ in
             # is filtered here. The iptables firewall did this by accident:
             # tailscaled's accept came first. With nftables each table gets
             # its own verdict, and ours would drop.
-            networking.firewall.trustedInterfaces = [ "tailscale0" ];
+            networking.firewall.trustedInterfaces = [ interface ];
 
             # tailscaled keeps its rules in tables of its own. Reloading the
             # firewall must leave them be, and a machine with an old

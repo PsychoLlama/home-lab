@@ -4,5 +4,6 @@
 
 {
   grafana-postgresql-datasource = pkgs.callPackage ./grafana-postgresql-datasource { };
+  mongodb-image = pkgs.callPackage ./mongodb-image { };
   unifi-image = pkgs.callPackage ./unifi-image { };
 }

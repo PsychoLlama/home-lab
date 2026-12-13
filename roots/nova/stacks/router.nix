@@ -1,5 +1,4 @@
-# Turns a machine into the lab's router: gateway, DHCP, DNS, and the
-# controller for the access point.
+# Turns a machine into the lab's router: gateway, DHCP and DNS.
 #
 # The network interfaces MUST exist under the names in `interfaces`. Name
 # them with udev on the host before adopting this.
@@ -15,11 +14,7 @@
 
 let
   router = self;
-  inherit (platform)
-    datacenter
-    firewall
-    ingress
-    ;
+  inherit (platform) firewall;
   inherit (host) nixos;
   inherit (platform.pkgs) stable;
   inherit (platform.services) vpn;
@@ -28,7 +23,6 @@ let
     dhcp
     dns
     gateway
-    wifi
     ;
 
   inherit (router.vars) interfaces wan discoverable;
@@ -60,35 +54,16 @@ in
   # component below, which reads what the lab offers it: one component
   # doing both would make every channel here depend on every channel there.
   offers = define.component {
-    uses = {
-      inherit (datacenter) zone;
-      inherit (host) name;
-    };
+    provides = [
+      (vpn.tag "router")
 
-    provides =
-      { zone, name }:
-      [
-        (vpn.tag "router")
-
-        # Everyone asks the router for the lab's names.
-        (vpn.server.grant {
-          from.everyone = true;
-          to.role = "router";
-          ports = [ 53 ];
-        })
-
-        (ingress.private {
-          name = "unifi.${zone.domain}";
-          backend = {
-            host = name;
-            inherit (wifi.vars) port;
-          };
-          tls-verify = false;
-
-          # UniFi checks Origin/Referer against its local address.
-          strip-origin = true;
-        })
-      ];
+      # Everyone asks the router for the lab's names.
+      (vpn.server.grant {
+        from.everyone = true;
+        to.role = "router";
+        ports = [ 53 ];
+      })
+    ];
   };
 
   main = define.component {
@@ -202,7 +177,7 @@ in
       })
 
       (dns.unit {
-        interfaces = lib.attrValues interfaces ++ [ "tailscale0" ];
+        interfaces = lib.attrValues interfaces ++ [ vpn.vars.interface ];
         clients = vpn.vars.networks;
         metrics = true;
         forward = [
@@ -218,13 +193,6 @@ in
             servername = "cloudflare-dns.com";
           }
         ];
-      })
-
-      # For managing the U6-Lite access point.
-      (wifi.unit {
-        network = "home";
-        interface = interfaces.home;
-        tailnet-address = root.stacks.tailnet.vars.router;
       })
 
       router.offers

@@ -1,4 +1,9 @@
-# Wi-Fi: the UniFi Network Controller, which manages UniFi access points.
+# Wi-Fi: the UniFi Network Controller, which manages UniFi access points,
+# and the MongoDB it keeps what it knows in.
+#
+# Both are containers. Neither is in the binary cache, and MongoDB would
+# take a small machine hours to compile. The database only runs on
+# ARMv8.2 or newer: not on a Raspberry Pi 4.
 {
   types,
   host,
@@ -11,127 +16,198 @@
 let
   t = types;
   wifi = self;
-  inherit (root) datacenter firewall pkgs;
+  inherit (root)
+    datacenter
+    network
+    pkgs
+    secrets
+    ;
   inherit (host) nixos;
-  inherit (wifi.vars) port;
+  inherit (root.services) vpn;
+  inherit (wifi.vars) port ports secret;
+
+  # Where the controller and its database keep everything, in a `config`
+  # and a `db` that are already there.
+  data-dir = t.str;
 in
 
 {
   vars = {
     # Where the web UI listens.
     port = 8443;
-  };
 
-  unit = define.component (input: {
-    type = {
-      # The network the access points are on, and the interface it is
-      # reached by. Nothing is exposed anywhere else.
-      network = t.str;
-      interface = t.str;
+    # What the access points talk to.
+    ports = {
+      # Where they report, and are told what to be. UniFi allows no other
+      # port.
+      inform = 8080;
 
-      # This machine's address on the tailnet, for the web UI.
-      tailnet-address = t.str;
+      # Lets the controller reach back to one.
+      stun = 3478;
     };
 
+    # The name the database's passwords are decrypted under.
+    secret = "unifi-database";
+
+    # The systemd units that need the data directory, for whoever must
+    # hold them back until it is there.
+    systemd.services = [
+      "podman-unifi"
+      "podman-unifi-db"
+    ];
+  };
+
+  controller = define.component (input: {
+    type = { inherit data-dir; };
+
     uses = {
-      inherit (datacenter) networks timezone;
+      inherit (datacenter) timezone;
+      inherit (network) interface;
       inherit (pkgs) custom;
     };
 
     provides =
       {
-        networks,
         timezone,
+        interface,
         custom,
       }:
       let
-        address = networks.${input.network}.gateway;
+        # Pinned by digest: see `pkgs/`. Loaded from the Nix store, and
+        # never fetched when a container starts.
+        pinned = image: {
+          image = "docker.io/${image.imageName}:${image.imageTag}";
+          imageFile = image;
+          pull = "never";
+        };
 
-        # The controller's image, pinned by digest: see `pkgs/`.
-        image = custom.unifi-image;
+        # What both are told of the database: the controller to log in,
+        # MongoDB to make the user it logs in as.
+        database = {
+          MONGO_USER = "unifi";
+          MONGO_DBNAME = "unifi";
+          MONGO_AUTHSOURCE = "admin";
+        };
       in
       [
-        # Only what the access points need. The web UI is reached through
-        # the tailnet's proxy.
-        (firewall.tcp {
-          port = 8080; # Device inform
-          interfaces = [ input.interface ];
-        })
+        (nixos.module (
+          { config, ... }:
 
-        (firewall.udp.each [
           {
-            port = 3478; # STUN
-            interfaces = [ input.interface ];
-          }
-          {
-            port = 10001; # Discovery
-            interfaces = [ input.interface ];
-          }
-        ])
+            virtualisation.oci-containers.backend = "podman";
 
-        (nixos.module {
-          # Using a container because I don't want to compile MongoDB from source.
-          # The packages aren't in hydra.
-          virtualisation.oci-containers.backend = "podman";
-          virtualisation.oci-containers.containers.unifi = {
-            # Loaded from the Nix store, and never fetched when it starts.
-            image = "docker.io/${image.imageName}:${image.imageTag}";
-            imageFile = image;
-            pull = "never";
-            environment = {
-              TZ = timezone;
-              # Container has no IPv6 route; force IPv4 so SSO calls reach sso.ui.com.
-              JVM_EXTRA_OPTS = "-Djava.net.preferIPv4Stack=true";
+            # The controller finds the database by its container's name.
+            virtualisation.podman.defaultNetwork.settings.dns_enabled = true;
+
+            virtualisation.oci-containers.containers = {
+              unifi-db = pinned custom.mongodb-image // {
+                # Half the machine's memory, left to itself. This is the
+                # least it accepts, and a few access points need no more.
+                cmd = [
+                  "--wiredTigerCacheSizeGB"
+                  "0.25"
+                ];
+
+                environment = database // {
+                  MONGO_INITDB_ROOT_USERNAME = "root";
+                };
+
+                environmentFiles = [ config.age.secrets.${secret}.path ];
+
+                volumes = [
+                  "${input.data-dir}/db:/data/db"
+
+                  # Makes the controller's user, the first time it starts.
+                  "${./init-mongo.sh}:/docker-entrypoint-initdb.d/init-mongo.sh:ro"
+                ];
+              };
+
+              unifi = pinned custom.unifi-image // {
+                dependsOn = [ "unifi-db" ];
+
+                environment = database // {
+                  TZ = timezone;
+                  MONGO_HOST = "unifi-db";
+                  MONGO_PORT = "27017";
+
+                  # Container has no IPv6 route; force IPv4 so SSO calls reach sso.ui.com.
+                  JAVA_TOOL_OPTIONS = "-Djava.net.preferIPv4Stack=true";
+                };
+
+                environmentFiles = [ config.age.secrets.${secret}.path ];
+
+                # On every interface, as far as Podman is concerned. The
+                # table below says which.
+                ports = [
+                  "${toString ports.inform}:8080"
+                  "${toString ports.stun}:3478/udp"
+                  "${toString port}:8443"
+                ];
+
+                volumes = [
+                  "${input.data-dir}/config:/config"
+                ];
+              };
             };
-            # Bind to specific interfaces - not exposed to WAN
-            ports = [
-              # Device inform: APs phone home to report status and receive config
-              "${address}:8080:8080"
 
-              # STUN: NAT traversal for guest portal hotspot functionality
-              "${address}:3478:3478/udp"
+            networking.nftables.enable = true;
 
-              # AP discovery: L3 adoption when APs aren't on the same L2 network
-              "${address}:10001:10001/udp"
+            # Podman keeps its rules in a table of its own. Reloading the
+            # firewall must leave it be, and a machine with an old
+            # `stateVersion` defaults to flushing everything.
+            networking.nftables.flushRuleset = false;
 
-              # Web UI: HTTPS management interface, exposed only on the tailnet
-              # so ingress can proxy it.
-              "${input.tailnet-address}:${toString port}:8443"
-            ];
-            volumes = [
-              "unifi-data:/unifi"
-            ];
-          };
-
-          networking.nftables.enable = true;
-
-          # Podman keeps its rules in a table of its own. Reloading the
-          # firewall must leave it be, and a machine with an old
-          # `stateVersion` defaults to flushing everything.
-          networking.nftables.flushRuleset = false;
-
-          # A gateway that filters what it forwards would otherwise drop
-          # what the container sends out.
-          networking.firewall.extraForwardRules = ''
-            iifname "podman0" accept comment "from containers"
-          '';
-
-          # Podman publishes a port by rewriting where it goes, and the
-          # firewall lets through whatever was rewritten, from anywhere.
-          # So what is published at the network's address is dropped
-          # unless it arrived from that network. The firewall's own
-          # rules come too late: this runs ahead of them.
-          networking.nftables.tables.wifi = {
-            family = "inet";
-
-            content = ''
-              chain forward {
-                type filter hook forward priority filter - 1; policy accept;
-                ct direction original ct original ip daddr ${address} iifname != "${input.interface}" drop comment "access points only"
-              }
+            # A gateway that filters what it forwards would otherwise drop
+            # what the container sends out.
+            networking.firewall.extraForwardRules = ''
+              iifname "podman0" accept comment "from containers"
             '';
-          };
-        })
+
+            # Podman publishes a port by rewriting where it goes, and the
+            # firewall lets through whatever was rewritten, from anywhere.
+            # So nothing reaches a container but what is named here:
+            # access points from the machine's network, and the web UI
+            # from the tailnet, where the proxy is. The firewall's own
+            # rules come too late: this runs ahead of them.
+            networking.nftables.tables.wifi = {
+              family = "inet";
+
+              content = ''
+                chain forward {
+                  type filter hook forward priority filter - 1; policy accept;
+                  oifname != "podman0" accept
+                  iifname "podman0" accept comment "between containers"
+                  ct state established,related accept
+                  iifname "${interface}" tcp dport ${toString ports.inform} accept comment "inform"
+                  iifname "${interface}" udp dport ${toString ports.stun} accept comment "STUN"
+                  iifname "${vpn.vars.interface}" tcp dport ${toString port} accept comment "web UI"
+                  drop
+                }
+              '';
+            };
+          }
+        ))
       ];
+  });
+
+  unit = define.group (input: {
+    type = {
+      inherit data-dir;
+
+      # The database's passwords, as an encrypted file of two lines:
+      # `MONGO_INITDB_ROOT_PASSWORD=` and `MONGO_PASS=`. Letters and
+      # digits only: the controller pastes its own into a URL.
+      # Generate each with: `openssl rand -hex 24`
+      database = t.path;
+    };
+
+    includes = [
+      (secrets.use {
+        name = secret;
+        file = input.database;
+      })
+
+      (wifi.controller { inherit (input) data-dir; })
+    ];
   });
 }
