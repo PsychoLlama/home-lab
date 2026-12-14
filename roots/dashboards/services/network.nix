@@ -1,5 +1,6 @@
 # The network: what crosses the line to the internet, how near its
-# throughput is to what the ISP sells, and what each Wi-Fi client moved.
+# throughput is to what the ISP sells, and what Wi-Fi carries: by
+# network, by client, and how the access point is doing.
 {
   nova,
   root,
@@ -32,13 +33,26 @@ let
     upload = ''node_network_transmit_bytes_total{device="${wan}"}'';
   };
 
-  # The same for each Wi-Fi client, as the access point counts them: what
-  # it transmits to a client is downloaded. All of it, wherever it went:
-  # the internet for the most part, and the rest of the lab too.
+  # The same over Wi-Fi, as the access point counts it: what it transmits
+  # is downloaded. All of it, wherever it went: the internet for the most
+  # part, and the rest of the lab too.
   wifi = {
-    download = "unpoller_client_transmit_bytes_total";
-    upload = "unpoller_client_receive_bytes_total";
+    # By the client it was for, under `name`.
+    client = {
+      download = "unpoller_client_transmit_bytes_total";
+      upload = "unpoller_client_receive_bytes_total";
+    };
+
+    # By the network it was on, under `essid`. A network is broadcast on
+    # both bands, and counted on each.
+    network = {
+      download = "unpoller_device_vap_transmit_bytes_total";
+      upload = "unpoller_device_vap_receive_bytes_total";
+    };
   };
+
+  # What the access point says of itself.
+  access-point = metric: ''unpoller_device_${metric}{type="uap"}'';
 
   # Bits a second, of a count of bytes.
   throughput = counter: "rate(${counter}[5m]) * 8";
@@ -63,8 +77,10 @@ let
       max = plan.${direction};
     };
 
-  by-client =
-    title: direction:
+  # Throughput over Wi-Fi, a line for each value of `label`: each
+  # client, or each network.
+  split =
+    label: counters: title: direction:
     timeseries {
       inherit title;
       unit = "bps";
@@ -72,11 +88,14 @@ let
 
       series = [
         {
-          expr = "sum by (name) (${throughput wifi.${direction}})";
-          legend = "{{name}}";
+          expr = "sum by (${label}) (${throughput counters.${direction}})";
+          legend = "{{${label}}}";
         }
       ];
     };
+
+  by-client = split "name" wifi.client;
+  by-network = split "essid" wifi.network;
 in
 
 {
@@ -153,6 +172,88 @@ in
           }
 
           {
+            title = "Wi-Fi";
+
+            panels = [
+              (stat {
+                title = "Clients";
+                width = 4;
+                expr = ''sum(unpoller_site_users{subsystem="wlan"})'';
+                decimals = 0;
+                trend = true;
+              })
+
+              (table {
+                title = "By Network";
+                width = 10;
+
+                labels = [
+                  {
+                    name = "essid";
+                    title = "Network";
+                  }
+                ];
+
+                values = [
+                  {
+                    expr = "sum by (essid) (${total wifi.network.download})";
+                    title = "Downloaded";
+                    unit = "bytes";
+                  }
+                  {
+                    expr = "sum by (essid) (${total wifi.network.upload})";
+                    title = "Uploaded";
+                    unit = "bytes";
+                  }
+                  {
+                    # Named for what it is counted for. It is how many
+                    # are connected.
+                    expr = "sum by (essid) (unpoller_device_vap_satisfaction_stations)";
+                    title = "Clients";
+                  }
+                ];
+              })
+
+              # How much of the time a channel is in use, by anyone: the
+              # neighbours' networks too.
+              (timeseries {
+                title = "Channel in Use";
+                width = 10;
+                unit = "percentunit";
+                min = 0;
+                max = 1;
+
+                series = [
+                  {
+                    expr = "sum by (band) (unpoller_device_radio_channel_utilization_total_ratio)";
+                    legend = "{{band}} GHz";
+                  }
+                ];
+              })
+            ];
+          }
+
+          {
+            panels = [
+              (by-network "Download" "download")
+              (by-network "Upload" "upload")
+
+              (timeseries {
+                title = "Clients";
+                decimals = 0;
+                min = 0;
+
+                series = [
+                  {
+                    expr = "sum by (essid) (unpoller_device_vap_satisfaction_stations)";
+                    legend = "{{essid}}";
+                  }
+                ];
+              })
+            ];
+          }
+
+          {
             title = "Wi-Fi Clients";
 
             panels = [
@@ -169,12 +270,12 @@ in
 
                 values = [
                   {
-                    expr = "sum by (name) (${total wifi.download})";
+                    expr = "sum by (name) (${total wifi.client.download})";
                     title = "Downloaded";
                     unit = "bytes";
                   }
                   {
-                    expr = "sum by (name) (${total wifi.upload})";
+                    expr = "sum by (name) (${total wifi.client.upload})";
                     title = "Uploaded";
                     unit = "bytes";
                   }
@@ -183,6 +284,111 @@ in
 
               (by-client "Download" "download")
               (by-client "Upload" "upload")
+            ];
+          }
+
+          {
+            panels = [
+              (table {
+                title = "Connections";
+                width = 12;
+
+                labels = [
+                  {
+                    name = "name";
+                    title = "Name";
+                  }
+                  {
+                    name = "essid";
+                    title = "Network";
+                  }
+                  {
+                    name = "channel";
+                    title = "Channel";
+                  }
+                ];
+
+                values = [
+                  {
+                    expr = "sum by (name, essid, channel) (unpoller_client_radio_signal_db)";
+                    title = "Signal";
+                    unit = "dBm";
+                  }
+                  {
+                    # The controller's own score of how well it goes.
+                    expr = "sum by (name, essid, channel) (unpoller_client_satisfaction_ratio)";
+                    title = "Experience";
+                    unit = "percentunit";
+                  }
+                  {
+                    expr = "sum by (name, essid, channel) (unpoller_client_uptime_seconds)";
+                    title = "Connected For";
+                    unit = "s";
+                  }
+                ];
+              })
+
+              (timeseries {
+                title = "Signal";
+                width = 12;
+                unit = "dBm";
+
+                series = [
+                  {
+                    expr = "sum by (name) (unpoller_client_radio_signal_db)";
+                    legend = "{{name}}";
+                  }
+                ];
+              })
+            ];
+          }
+
+          {
+            title = "Access Point";
+
+            panels = [
+              (stat {
+                title = "Firmware";
+                expr = access-point "info";
+                label = "{{version}}";
+              })
+
+              (stat {
+                title = "Up For";
+                expr = access-point "uptime_seconds";
+                unit = "s";
+              })
+
+              (stat {
+                title = "Processor";
+                expr = access-point "cpu_utilization_ratio";
+                unit = "percentunit";
+                trend = true;
+              })
+
+              (stat {
+                title = "Memory";
+                expr = access-point "memory_utilization_ratio";
+                unit = "percentunit";
+                trend = true;
+              })
+
+              (stat {
+                title = "Update";
+                expr = access-point "upgradable";
+
+                values = {
+                  "0" = {
+                    text = "None";
+                    color = "green";
+                  };
+
+                  "1" = {
+                    text = "Waiting";
+                    color = "yellow";
+                  };
+                };
+              })
             ];
           }
         ];
