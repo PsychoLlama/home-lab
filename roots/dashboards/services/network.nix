@@ -1,5 +1,5 @@
-# The network: what crosses the line to the internet, and how near that
-# is to what the ISP sells.
+# The network: what crosses the line to the internet, and how near its
+# throughput is to what the ISP sells.
 {
   nova,
   root,
@@ -32,43 +32,26 @@ let
   };
 
   # Bits a second, of a count of bytes.
-  speed = counter: "rate(${counter}[5m]) * 8";
+  throughput = counter: "rate(${counter}[5m]) * 8";
 
   # Bytes over the period the board looks at.
   total = counter: "increase(${counter}[$__range])";
 
-  # A speed against what the plan allows: the dial ends there, and the
-  # graph draws a line across.
+  # The colour of each direction: of its line, and of the plan's.
+  color = {
+    download = "blue";
+    upload = "orange";
+  };
+
+  # Throughput against what the plan allows: the dial ends there.
   dial =
     title: direction:
     gauge {
       inherit title;
-      expr = speed line.${direction};
+      expr = throughput line.${direction};
       unit = "bps";
       min = 0;
       max = plan.${direction};
-    };
-
-  history =
-    title: direction:
-    timeseries {
-      inherit title;
-      unit = "bps";
-      min = 0;
-
-      thresholds = [
-        {
-          above = plan.${direction};
-          color = "red";
-        }
-      ];
-
-      series = [
-        {
-          expr = speed line.${direction};
-          legend = "Speed";
-        }
-      ];
     };
 in
 
@@ -111,8 +94,37 @@ in
 
           {
             panels = [
-              (history "Download" "download")
-              (history "Upload" "upload")
+              # A line across for what the plan allows of each, in its
+              # colour.
+              (timeseries {
+                title = "Throughput";
+                unit = "bps";
+                min = 0;
+
+                thresholds = [
+                  {
+                    above = plan.upload;
+                    color = color.upload;
+                  }
+                  {
+                    above = plan.download;
+                    color = color.download;
+                  }
+                ];
+
+                series = [
+                  {
+                    expr = throughput line.download;
+                    legend = "Download";
+                    color = color.download;
+                  }
+                  {
+                    expr = throughput line.upload;
+                    legend = "Upload";
+                    color = color.upload;
+                  }
+                ];
+              })
             ];
           }
         ];
