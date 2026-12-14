@@ -4,6 +4,10 @@
 # Both are containers. Neither is in the binary cache, and MongoDB would
 # take a small machine hours to compile. The database only runs on
 # ARMv8.2 or newer: not on a Raspberry Pi 4.
+#
+# What the controller knows of its access points and their clients is
+# only in its web UI. `metrics` serves it to monitoring too: UnPoller,
+# which asks the controller whenever it is scraped.
 {
   types,
   host,
@@ -18,6 +22,7 @@ let
   wifi = self;
   inherit (root)
     datacenter
+    metrics
     network
     pkgs
     secrets
@@ -25,6 +30,7 @@ let
   inherit (host) nixos;
   inherit (root.services) vpn;
   inherit (wifi.vars) port ports secret;
+  inherit (wifi.vars.poller) user;
 
   # Where the controller and its database keep everything, in a `config`
   # and a `db` that are already there.
@@ -48,6 +54,16 @@ in
 
     # The name the database's passwords are decrypted under.
     secret = "unifi-database";
+
+    poller = {
+      # Where UnPoller serves metrics.
+      port = 9130;
+
+      # The account it reads the controller with, and the name its
+      # password is decrypted under.
+      user = "unpoller";
+      secret = "unifi-poller";
+    };
 
     # The systemd units that need the data directory, for whoever must
     # hold them back until it is there.
@@ -189,6 +205,74 @@ in
         ))
       ];
   });
+
+  # Serves what the controller knows as metrics, on the machine it runs on.
+  #
+  # The controller has no way to declare an account. Make this one by
+  # hand, under Admins: named as `vars.poller.user`, restricted to local
+  # access, and view only.
+  metrics = define.group (input: {
+    type = {
+      # The account's password, as an encrypted file holding only that.
+      password = t.path;
+    };
+
+    includes = [
+      (secrets.use {
+        name = wifi.vars.poller.secret;
+        file = input.password;
+        owner = "unpoller-exporter";
+      })
+
+      wifi.poller
+    ];
+  });
+
+  poller = define.component {
+    uses = { inherit (host) name; };
+
+    provides =
+      { name }:
+      [
+        (metrics.scrape {
+          job = "unifi";
+          host = name;
+          inherit (wifi.vars.poller) port;
+
+          # Every scrape asks the controller, which hears from an access
+          # point no more often than this.
+          interval = "30s";
+        })
+
+        (nixos.module (
+          { config, ... }:
+
+          {
+            services.prometheus.exporters.unpoller = {
+              enable = true;
+              inherit (wifi.vars.poller) port;
+
+              # Whoever scrapes it is on this machine.
+              listenAddress = "127.0.0.1";
+
+              # It would say so each time it is scraped.
+              log.quiet = true;
+
+              controllers = [
+                {
+                  inherit user;
+                  pass = config.age.secrets.${wifi.vars.poller.secret}.path;
+                  url = "https://127.0.0.1:${toString port}";
+
+                  # The controller signs its own certificate.
+                  verify_ssl = false;
+                }
+              ];
+            };
+          }
+        ))
+      ];
+  };
 
   unit = define.group (input: {
     type = {

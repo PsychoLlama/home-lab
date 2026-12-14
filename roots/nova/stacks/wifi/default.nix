@@ -63,6 +63,10 @@ in
         database = ./database.age;
       })
 
+      # The password of the account UnPoller reads the controller with.
+      # Generate with: `openssl rand -hex 24`
+      (wifi.metrics { password = ./poller.age; })
+
       (stacks.wifi.main { inherit (input) data-dir; })
     ];
   });
