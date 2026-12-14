@@ -1,5 +1,5 @@
-# The network: what crosses the line to the internet, and how near its
-# throughput is to what the ISP sells.
+# The network: what crosses the line to the internet, how near its
+# throughput is to what the ISP sells, and what each Wi-Fi client moved.
 {
   nova,
   root,
@@ -12,6 +12,7 @@ let
   inherit (dashboards.lib)
     gauge
     stat
+    table
     timeseries
     ;
   inherit (nova.stacks.router.vars) wan;
@@ -29,6 +30,14 @@ let
   line = {
     download = ''node_network_receive_bytes_total{device="${wan}"}'';
     upload = ''node_network_transmit_bytes_total{device="${wan}"}'';
+  };
+
+  # The same for each Wi-Fi client, as the access point counts them: what
+  # it transmits to a client is downloaded. All of it, wherever it went:
+  # the internet for the most part, and the rest of the lab too.
+  wifi = {
+    download = "unpoller_client_transmit_bytes_total";
+    upload = "unpoller_client_receive_bytes_total";
   };
 
   # Bits a second, of a count of bytes.
@@ -52,6 +61,21 @@ let
       unit = "bps";
       min = 0;
       max = plan.${direction};
+    };
+
+  by-client =
+    title: direction:
+    timeseries {
+      inherit title;
+      unit = "bps";
+      min = 0;
+
+      series = [
+        {
+          expr = "sum by (name) (${throughput wifi.${direction}})";
+          legend = "{{name}}";
+        }
+      ];
     };
 in
 
@@ -125,6 +149,40 @@ in
                   }
                 ];
               })
+            ];
+          }
+
+          {
+            title = "Wi-Fi Clients";
+
+            panels = [
+              (table {
+                title = "By Client";
+                width = 8;
+
+                labels = [
+                  {
+                    name = "name";
+                    title = "Name";
+                  }
+                ];
+
+                values = [
+                  {
+                    expr = "sum by (name) (${total wifi.download})";
+                    title = "Downloaded";
+                    unit = "bytes";
+                  }
+                  {
+                    expr = "sum by (name) (${total wifi.upload})";
+                    title = "Uploaded";
+                    unit = "bytes";
+                  }
+                ];
+              })
+
+              (by-client "Download" "download")
+              (by-client "Upload" "upload")
             ];
           }
         ];
