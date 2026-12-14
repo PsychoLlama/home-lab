@@ -89,6 +89,7 @@ in
       services.dns.unit
       services.home-automation.unit
       services.monitoring.unit
+      services.network.unit
       services.notifications.unit
       services.proxy.unit
       services.relay.unit
