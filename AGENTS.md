@@ -152,7 +152,6 @@ Stop and discuss if a change would break any of these invariants.
 ### Deployment
 
 - See nixpkgs/repo git revision a lab runs with `lab version`.
-- Use `test` activations unless given approval to `switch`.
 - SSH happens through the tailnet. SSH is also bound to the LAN IPv4 for redundancy.
 - The tailnet is the lab's own: Headscale, on the host with the tailnet stack. Its policy is compiled from `vpn.server.grant`, and a host joins with a key of its own (see `platform.services.vpn`).
 - A bad change to that host can take the tailnet down for every host that restarts. Reach hosts by `<name>.host.nova.selfhosted.city` from the LAN to recover.
