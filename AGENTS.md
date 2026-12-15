@@ -23,7 +23,6 @@ Stop and discuss if a change would break any of these invariants.
 - NixOS rollbacks stay safe. No change risks permanently breaking a node.
 - No dead code or unused features left in the repo.
 - No node evaluates the config of another. Shared values travel through Rhizome instead.
-- No IFD.
 
 ## Structure
 
